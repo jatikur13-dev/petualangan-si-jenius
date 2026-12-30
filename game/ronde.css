@@ -76,3 +76,18 @@
  .long .answer b{height:1.96rem;width:2.1rem}
  .bar.response>div{font-size:1.42rem}
 }
+
+.hud .lifeTag,.hud .paceTag{white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.18}
+.hud .lifeTag{display:flex;align-items:center;gap:.22em;color:white;background:#82204c}
+.lifeTag .ico{width:1.22em;height:1.22em;fill:#ff536b;stroke:white;stroke-width:1.8;transition:fill .15s}
+.lifeTag .ico.empty{fill:none;stroke:#ffcfdf}
+.hud .paceTag{display:flex;align-items:center;gap:.52em;background:#ffdf58;color:#523607}
+.hud .paceTag b{font-weight:400}
+.split .answer.pulse{animation-duration:.31s}
+@media(max-width:540px),(max-height:440px){
+ .single .hud{gap:.26rem}
+ .single .hud .tag,.single .hud .counter{padding:.29em .48em;white-space:nowrap}
+ .single .hud .paceTag{gap:.28em}
+ .single .hud .counter .ico{display:none}
+ .single .hud .counter{min-width:3.65em}
+}

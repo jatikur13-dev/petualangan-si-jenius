@@ -2,7 +2,7 @@
 
 Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung kembalian di kios, atau tantang teman dalam duel yang dimulai dengan dua menit per pemain. Setiap pemain mendapat soal berbeda dan bisa langsung lanjut setelah menjawab.
 
-**[Unduh EXE Windows 4.5](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.5/Petualangan-Si-Jenius-4.5.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.5](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.5/Petualangan-Si-Jenius-4.5.html)**
+**[Unduh EXE Windows 4.6](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.6/Petualangan-Si-Jenius-4.6.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.6](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.6/Petualangan-Si-Jenius-4.6.html)**
 
 [Semua rilis dan SHA-256](https://github.com/jatikur13-dev/petualangan-si-jenius/releases) · [Panduan keluarga dan guru](docs/Cara-Main.txt)
 
@@ -18,14 +18,37 @@ Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung ke
 
 Pilih Geografi, Matematika, IPA, Bahasa Indonesia, Bahasa Inggris, Sejarah Indonesia, atau Pengetahuan Umum. Coba juga Campuran, Peta Interaktif, dan Misi Sehari-hari.
 
+## Aturan Windows dan HTML 4.6
+
+Tidak ada batas jumlah soal. Ketika satu kelompok soal habis, game mengacaknya lagi. Soal yang pernah kamu lihat bisa muncul kembali. Tiap 10 jawaban benar, soal berikutnya adalah **Boss** senilai 500 poin. Setelah itu ronde berlanjut.
+
 | Mode | Aturan |
 | --- | --- |
 | Belajar | Jawab sebanyak mungkin dalam 5 menit. |
-| Tantangan | Mudah 3 menit, Sedang 2 menit, Sulit 1 menit. Benar menambah 1 detik, salah mengurangi 3 detik. |
-| Survival | Mulai dengan 3 nyawa. Setiap jawaban salah mengurangi satu nyawa. |
+| Tantangan | Mudah 3 menit, Sedang 2 menit, Sulit 1 menit. Benar menambah 1 detik, salah mengurangi 3 detik. Kecepatan jam naik setiap 5 jawaban. |
+| Survival | Selalu 20 detik per soal, termasuk Boss. Salah atau kehabisan waktu mengosongkan satu hati. Ronde berakhir ketika ketiga hati kosong. |
 | Duel | Di PC, masing-masing mulai dengan 2 menit. Benar +1 detik, salah −3 detik. Skor tertinggi menang. |
 
 Jawaban benar bernilai **100 poin**. Setiap lima jawaban benar beruntun memberi bonus **250 poin**. Setelah sepuluh jawaban benar, kamu mendapat soal Boss bernilai **500 poin**. Buka rapor di akhir ronde untuk melihat soal yang salah dan cara menjawabnya. Saat bermain lagi, soal diacak dan hasil lama tidak disimpan.
+
+![Survival dengan dua nyawa tersisa dan satu hati kosong](docs/16-Survival.png)
+
+### Kecepatan jam Tantangan
+
+| Soal | Level | Waktu yang terpakai dalam 10 detik nyata |
+| --- | --- | --- |
+| 1–5 | 1 | 10 detik |
+| 6–10 | 2 | 11 detik |
+| 11–15 | 3 | 12 detik |
+| 16 dan seterusnya | 4 | 13 detik |
+
+Jam Tantangan berhenti sebentar saat game menampilkan hasil jawaban. Angka di atas berlaku untuk ketiga pilihan durasi. Memulai ronde baru mengembalikan kecepatan awal.
+
+![Tantangan pada level empat](docs/17-Tantangan.png)
+
+### Memeriksa versi
+
+Judul jendela dan menu Pengaturan menampilkan versi 4.6. Game berjalan luring. Untuk memperbarui, unduh dan buka EXE atau HTML yang baru. Rilis ini tidak mengganti salinan lama di perangkat.
 
 ## Duel dengan dua HP
 
@@ -36,16 +59,15 @@ Jawaban benar bernilai **100 poin**. Setiap lima jawaban benar beruntun memberi 
 
 HP pertama menjadi tuan rumah sementara. Kedua HP bertukar pengaturan ronde dan skor melalui jaringan lokal. Izin kamera hanya diperlukan untuk pemindaian QR. Jika ada beberapa alamat jaringan, coba **Ganti alamat** dan pindai QR baru. Jika Wi-Fi membatasi hubungan antarperangkat, coba hotspot pribadi. Bluetooth langsung belum didukung.
 
-## Duel dua stik di Windows dan HTML 4.5
+## Duel dua stik di Windows dan HTML 4.6
 
 1. Gunakan **mouse, keyboard atau stik** untuk memilih **Duel 2 Pemain** dan pelajaran. Klik **Mulai Duel** atau tekan Enter kapan saja. Stik tetap bisa didaftarkan setelah soal tampil.
 2. P1 menekan **A / ✕** di stik yang diinginkan. Lepaskan, lalu P2 menekan **A / ✕** di stik lain. Dua tombol pendaftaran ini tidak dihitung sebagai jawaban. Stik lain boleh tetap aktif.
-3. Jika masih di lobi, tekan **Start** atau klik **Mulai Duel**. Tekan **R2 / RT** untuk mengubah mode tiap pemain sebelum bermain.
-4. Waktu, soal dan bantuan tiap pemain terpisah. Rapor P1 dan P2 tersedia setelah kedua jam habis.
+3. Pilih kelas 4, 5 atau 6 untuk setiap pemain. Klik angkanya atau gunakan kiri dan kanan di stikmu setelah terdaftar. Kelas kalian bisa sama atau berbeda. Soal Matematika mengikuti bank kelas masing-masing. Pada materi bersama, kelas menentukan tingkat awal dan selanjutnya kesulitan menyesuaikan jawaban.
+4. Jika masih di lobi, tekan **Start** atau klik **Mulai Duel**. Tekan **R2 / RT** untuk mengubah mode tiap pemain sebelum bermain.
+5. Waktu, soal dan bantuan tiap pemain terpisah. Rapor P1 dan P2 tersedia setelah kedua jam habis.
 
-![Contoh uji simulasi dengan stik kedua dan ketiga terdaftar](docs/13-Stik-Windows.png)
-
-Dalam contoh simulasi ini, perangkat diberi nama Bawaan, Dongle dan Bluetooth. Nama asli di PC mengikuti pembaca yang aktif.
+![Contoh simulasi kelas 4 melawan kelas 6 dengan stik kedua dan ketiga](docs/15-Lintas-Kelas.png)
 
 ### Jika stik terdaftar tapi tombolnya tidak bereaksi
 
@@ -89,6 +111,6 @@ Pada ROG Ally, gunakan [Gamepad Mode di Command Center](https://rog.asus.com/uk/
 - [Membuat HTML, EXE, dan APK serta menjalankan pengujian](docs/BUILD.md)
 - [Sumber materi, kredit foto, musik, dan lisensi komponen](docs/KREDIT.md)
 
-**Pengujian PC 4.5** — Pembaca C# mendeteksi dua stik fisik saat diam. Uji gerakan dan jawaban menggunakan tiga stik virtual SDL, termasuk satu stik dengan 16 tombol dan tombol arah terpisah. Pengujian mencakup P2 menjawab lebih dulu, kedua pemain menjawab bersamaan, tukar stik, serta putus dan sambung kembali. Respons tombol fisik di ROG Ally masih perlu diuji.
+**Pengujian PC 4.6** — Pembaca C# mendeteksi dua stik fisik saat diam. Tiga stik virtual SDL menguji input singkat di antara dua pembacaan, gerakan P2 lalu konfirmasi, pendaftaran bersamaan, pergantian peran dan sambung ulang. Uji HTML memeriksa sembilan pasangan kelas, jeda, putaran panjang, hitung mundur dan tiga hati. Tombol fisik pada ROG Ally belum diuji langsung.
 
 Game Windows menggunakan WebView2 untuk tampilan dan C# untuk membaca stik. HTML mandiri menggunakan Gamepad API browser. APK 4.1 diuji pada emulator Android 15 sebagai tamu dengan lawan simulasi di PC. Duel dua HP fisik belum diuji.

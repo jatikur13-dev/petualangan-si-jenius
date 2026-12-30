@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 const icons={
+ heart:'<path d="M12 21 3.8 13C-2 6.7 6.4-1.1 12 5.4 17.6-1.1 26 6.7 20.2 13Z"/>',
  globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12H22M5 5Q12 9 19 5M5 19Q12 15 19 19"/>',
  calc:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6H16M8 11h1M12 11h.2M16 11h.2M8 15h1M12 15h.2M16 15v3M8 18h1M12 18h.2"/>',
  note:'<path d="M9 18V6L20 3V15M9 10L20 7"/><ellipse cx="5.8" cy="18" rx="3.2" ry="2.6" fill="currentColor"/><ellipse cx="16.8" cy="15" rx="3.2" ry="2.6" fill="currentColor"/>',
@@ -86,10 +87,10 @@ function dialog(mode){
   title='Cara Main';
   content=guideText();
  }else if(mode==='settings'){
-  title='Pengaturan';content=settingsSound+rule('time','Pilih durasi saat masuk mode Tantangan. Mode Belajar selalu 5 menit.')+rule('again','Soal diacak saat bermain. Skor dan riwayat tidak disimpan.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
+  title='Pengaturan • v4.6';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Soal diacak saat bermain. Skor dan riwayat tidak disimpan.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
  }else if(mode==='pause'){
   title='Jeda';defaultBtn='resume';
-  content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost|| (duel?players.map(p=>'P'+(p.i+1)+' • '+padTime(remainAt(pausedAt,p))).join('&ensp; |&ensp; '):timed()?'Sisa '+padTime(remainAt(pausedAt)):'Sisa '+players[0].lives+' nyawa'))+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'+(duel?button('pairAgain','Pasangkan ulang stik','pad'):'')+(native?button('diagnostics','Cek stik · F2','gear'):'')
+  content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost||pauseSummary())+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'+(duel?button('pairAgain','Pasangkan ulang stik','pad'):'')+(native?button('diagnostics','Cek stik · F2','gear'):'')
  }else if(mode==='exitGame'&&native){
   title='Keluar dari game?';defaultBtn='back';
   content='<div class="actions">'+button('back','Tetap Main','play','primary')+button('exitNow','Keluar','close')+'</div>'
@@ -106,7 +107,7 @@ function dialog(mode){
  if(mode==='practice')wirePractice();
  if($('padMeter'))wireMeter();
  if(mode==='ready'){
-   bindSwitches('ready');beginPairing();on('newPads',pairAgain)
+   bindSwitches('ready');wireGrades();beginPairing();on('newPads',pairAgain)
  }
  bind('pairAgain',pairAgain);bind('diagnostics',()=>native.postMessage('diagnostics'));
  bind('launch',launchDuel);bind('survival',()=>start('survival'));status();
@@ -115,7 +116,7 @@ function dialog(mode){
  bind('sound2',toggleSound);bind('refs',()=>{prev=mode;dialog('refs')});bind('retire',()=>dialog('quit'));bind('quit',()=>finish(false));
  bind('back',()=>cancel());
  bind('exitNow',()=>{if(native&&modal==='exitGame')native.postMessage('exit')});
- for(let g=4;g<=6;g++)bind('grade'+g,()=>{grade=g;dialog(duel?readyScreen():'mode')});
+ for(let g=4;g<=6;g++)bind('grade'+g,()=>{grade=g;dialog('mode')});
  for(let i=0;i<3;i++)bind('music'+i,()=>setMusic(i));
  bind('learn',()=>start('belajar'));bind('challenge',()=>dialog('level'));
  for(let k of ['easy','medium','hard'])bind(k,()=>start(k));
@@ -150,5 +151,5 @@ $('scene').style.setProperty('--sea','url("'+photos.raja+'")');
 $('sparks').innerHTML=[[26,18,1.7],[71,13,1.3],[19,33,1],[82,28,.9],[69,67,1.3],[30,78,.9],[76,73,.72],[37,9,.65],[12,75,1.1],[88,61,.8]].map(([x,y,w],i)=>'<i style="left:'+x+'%;top:'+y+'%;width:'+w+'rem;animation-delay:-'+(i*.63)+'s"></i>').join('');
 // KONTROL
 home();
-setInterval(refresh,60);if(!native)setInterval(pollWebPads,25);
+setInterval(refresh,30);if(!native)setInterval(pollWebPads,12);
 

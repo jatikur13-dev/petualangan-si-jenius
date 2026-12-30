@@ -76,6 +76,11 @@ function pairAgain(){
 function padAction(id,key){
  if(paired){
    const seat=paired.indexOf(id),open=paired.includes(null);
+   if(modal==='ready'&&seat>=0&&(key==='left'||key==='right')){
+     setBattleGrade(seat,battleGrades[seat]+(key==='left'?-1:1));
+     if(!open)focus('launch');
+     return
+   }
    if(modal==='ready'&&open){
      if(key==='ok')registerPad(id);
      if(key==='trigger'&&seat>=0)toggleLayout(seat);
@@ -102,6 +107,7 @@ function padAction(id,key){
      paired[missing]=id;joinFrame=true;updateLost();showSeats();return
    }
    if(seat<0)return;
+   if(modal==='ready'&&key==='ok'&&menuTarget.startsWith('student')){focus('launch');return}
    if(modal==='ready'&&key==='ok'&&['ready0','ready1'].includes(menuTarget)){toggleLayout(seat);return}
    input(seat,key,seat);return
  }

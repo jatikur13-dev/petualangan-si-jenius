@@ -146,6 +146,25 @@ html.idleMouse,html.idleMouse body,html.idleMouse body *{cursor:none!important}
 .padSignal,.pscore:has(.padSignal.active) .layoutName{display:none}
 .padSignal.active{display:inline-block;color:#123452;background:#ffeb70}
 .steering .answer .face{display:none}
+.battleGrades,.gradeBar{display:flex;align-items:center;justify-content:center;gap:.45rem}
+.battleGrades{gap:1rem;margin:.42rem 0}
+#popup:has(.battleGrades){padding-block:.58rem .52rem}
+#popup:has(.battleGrades) .switches{margin:.48rem auto .3rem}
+#popup:has(.battleGrades) .meter{padding:.32rem;margin:.36rem 0}
+#popup:has(.battleGrades) .rule{margin:.38rem auto;padding:.36rem .62rem}
+#popup:has(.battleGrades) #joinNote{margin-top:.32rem}
+#popup:has(.battleGrades) #launch{margin-top:.2rem}
+#popup:has(.battleGrades) #newPads{margin-top:.5rem}
+.gradeBar{--team:#00679e;flex:1;padding:.36rem .25rem;border-radius:.9rem;background:#dff4ff;color:var(--team);font-size:1rem}
+.gradeBar.team1{--team:#a41e57;background:#ffe4ed}
+.gradeBar button{background:#fff;color:var(--team);border:.11em solid var(--team);border-radius:50%;font:400 1.18em Lilita;width:1.92em;height:1.92em;padding:0}
+.gradeBar button[aria-pressed=true]{background:var(--team);color:white;box-shadow:0 .12em #15334c}
+.gradeBar button:focus-visible{outline:.14em solid #ffad0a;outline-offset:.06em}
+@media(max-width:520px),(max-height:450px){
+ .battleGrades{gap:.35rem}
+ .gradeBar{gap:.24em;font-size:.94rem}
+ .gradeBar strong{max-width:3.1em;line-height:1.06}
+}
 .steering .answer.marked:after{content:'A / ✕';margin-left:auto;white-space:nowrap;color:#12476b;font:400 1em Lilita}
 @media(max-aspect-ratio:1/1){
  .layoutName,.padSignal.active{display:none}

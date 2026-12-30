@@ -104,7 +104,7 @@ function takeCard(tag,items){
  if(!bags[tag]?.length)bags[tag]=shuffle(items);
  return bags[tag].pop()
 }
-function ordinary(k,tier){
+function ordinary(k,tier,schoolGrade=grade){
  const n=source.count[k]=(source.count[k]||0)+1;
  if(k==='geo'){
    if(trackMode==='map'||n%5===2)return mapPuzzle(takeCard('map',cities),tier);
@@ -117,21 +117,21 @@ function ordinary(k,tier){
  if(k==='math'){
    if(trackMode==='daily'||n%4===2){const kind=takeCard('life',[0,1,2]);return mathLife(kind,takeCard('life'+kind,band(0,99)),tier)}
    const levels={4:[[0,1,3,4,5],[2,6,7,8,9],[2,4,6,7,8,9]],5:[[0,1,4,7],[1,2,4,7,8,9],[3,5,6,8,9]],6:[[0,1,5,6],[1,3,4,5,7],[2,3,4,7,8,9]]};
-   const t=n%5===0?takeCard('allMath',band(0,9)):takeCard('m'+tier,levels[grade][tier]);
+   const t=n%5===0?takeCard('allMath',band(0,9)):takeCard('m'+tier,levels[schoolGrade][tier]);
    const i=takeCard('mt'+t,band(0,99));
-   return {...makeMath(grade,t,i),course:k,mathT:t,mathN:i}
+   return {...makeMath(schoolGrade,t,i),course:k,mathT:t,mathN:i}
  }
  const row=takeCard('word'+k,pools[k]);
  return wordPuzzle(row,tier)
 }
-function retryQuestion(o){
+function retryQuestion(o,schoolGrade=grade){
  let q;
  if(o.entry)q=wordPuzzle({...o.entry,flip:!o.reverse,wasReverse:o.reverse},o.tier,true);
  else if(o.type==='daily')q=mathLife(o.lifeKind,source?.side!=null?takeCard('life'+o.lifeKind,band(0,99)):(o.lifeN+13)%100,o.tier);
  else if(o.type==='mapgame')q=mapPuzzle(o.target,(o.tier+1)%3);
  else if(o.course==='math'){
    const next=source?.side!=null?takeCard('mt'+o.mathT,band(0,99)):(o.mathN+7)%100;
-   q={...makeMath(grade,o.mathT,next),course:'math',mathT:o.mathT,mathN:next}
+   q={...makeMath(schoolGrade,o.mathT,next),course:'math',mathT:o.mathT,mathN:next}
  }else{
    q={...o,opts:shuffle(o.opts)};
    if(o.visual.trio)q.q='Pin mana yang paling '+o.subject+'? Bandingkan letak keempat ujung pin.';
@@ -147,11 +147,11 @@ function questionForTurn(p=players[0],number=turn,other=null){
  let boss=p.bossDue,q;
  p.bossDue=false;
  const tier=boss?2:p.tier;
- if(!boss&&source.retry.length&&source.retry[0].due<=number)q=retryQuestion(source.retry.shift().q);
+ if(!boss&&source.retry.length&&source.retry[0].due<=number)q=retryQuestion(source.retry.shift().q,p.grade);
  else{
    const k=course==='mix'?takeCard('mix',mainKeys):course;
-   q=ordinary(k,tier);
-   for(let j=0;j<12&&(source.last.includes(k+q.id)||(other&&other.course===k&&other.correct===q.correct));j++)q=ordinary(k,tier)
+   q=ordinary(k,tier,p.grade);
+   for(let j=0;j<12&&(source.last.includes(k+q.id)||(other&&other.course===k&&other.correct===q.correct));j++)q=ordinary(k,tier,p.grade)
  }
  source.last.push(q.course+q.id);if(source.last.length>8)source.last.shift();
  q.boss=boss;q.tier=q.retry?q.tier??tier:tier;q.skill=q.skill||q.title;q.reason=q.reasonText||pick(q.explain);q.clue=pick(q.hints);

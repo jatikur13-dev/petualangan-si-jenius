@@ -129,7 +129,7 @@ internal sealed class Game: Form {
     }
 
     public Game() {
-        Text="Petualangan Si Jenius 4.4";
+        Text="Petualangan Si Jenius 4.6";
         BackColor=Color.FromArgb(30,174,228);
         StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(1280,720);
@@ -278,6 +278,7 @@ internal sealed class Game: Form {
         Press(0,0,start);Press(a,8192);
         await ExpectPad("late answers","players[0].log[0]?.chosen===0&&players[1].log[0]?.chosen===1");
         await TestDuelDirections();
+        await TestFastDuel();
         await view.CoreWebView2.ExecuteScriptAsync("home()");
         Press(b,0);Press(2,0);
         await ExpectPad("exit","modal==='exitGame'&&menuTarget==='exitNow'");
@@ -327,6 +328,23 @@ internal sealed class Game: Form {
         await ExpectPad("P2 swapped","players[1].log[0]?.chosen===1&&!players[0].lock");
         Console.WriteLine("PASS mixed SDL layouts, P2 normal, one step per tilt, D-pad, limits, simultaneous answers, swapped seats");
     }
+    async Task TestFastDuel(){
+        await view.CoreWebView2.ExecuteScriptAsync("home();alternate.fill(false);$('duel').click();$('go-math').click()");
+        controllers.TestTap(1,4096);controllers.TestTap(2,4096);SendInput();
+        await ExpectPad("short join","paired.every(Boolean)");
+        controllers.TestTap(1,4);controllers.TestTap(2,8);SendInput();
+        await ExpectPad("two grades","battleGrades[0]===4&&battleGrades[1]===6");
+        controllers.TestTap(1,16);SendInput();
+        await ExpectPad("mixed launch","stage==='ask'&&players[0].q.grade===4&&players[1].q.grade===6");
+        controllers.TestTap(2,2);controllers.TestTap(2,4096);
+        controllers.TestTap(1,4096);controllers.TestTap(0,16);SendInput();
+        await ExpectPad("fast A and down-A","!modal&&players[0].log[0]?.chosen===0&&players[1].log[0]?.chosen===1");
+        await Task.Delay(560);
+        await ExpectPad("second questions","players.every(p=>p.number===2&&!p.lock)");
+        Press(0,4096);
+        await ExpectPad("single count","players[1].log.length===2&&players[0].log.length===1");
+        Console.WriteLine("PASS SDL short taps between frames, simultaneous join, grade 4 vs 6, P2 down+A, no duplicate");
+    }
     async void Ready(object sender, CoreWebView2NavigationCompletedEventArgs e){
         try{
             if(!e.IsSuccess)throw new Exception(e.WebErrorStatus.ToString());
@@ -356,6 +374,25 @@ internal sealed class Game: Form {
                  finish();if(stage!=='done'||players[0].score!==2000||players[0].hits!==11)return 'report';
                  $('again').click();if(turn!==1||players[0].score!==0)return 'reset'
                 }
+                home();$('solo').click();$('go-geo').click();$('survival').click();
+                const survivor=players[0];
+                for(let n=0;n<21;n++){
+                    if(survivor.expires-survivor.q.opened!==20000||survivor.q.boss!==(n===10||n===20))return '20s per question';
+                    choose(0,survivor.q.opts.indexOf(survivor.q.correct));feedbackDue=0;refresh();
+                }
+                for(let n=1;n<=3;n++){
+                    survivor.expires=0;refresh();refresh();
+                    if(survivor.lives!==3-n||document.querySelectorAll('#lives .empty').length!==n)return 'hearts';
+                    feedbackDue=0;refresh();
+                }
+                if(stage!=='done'||survivor.log.length!==24)return 'survival report';
+                home();$('solo').click();$('go-geo').click();$('challenge').click();$('hard').click();
+                const racer=players[0];
+                for(let n=0;n<=16;n++){
+                    const rate=(10+Math.min(3,Math.floor(n/5)))/10;
+                    if(racer.rate!==rate||Math.abs(remainAt(racer.q.opened,racer)-remainAt(racer.q.opened+1000,racer)-1000*rate)>.01)return 'pace';
+                    choose(0,racer.q.opts.indexOf(racer.q.correct));feedbackDue=0;refresh();
+                }
                 home();$('duel').click();$('go-geo').click();$('launch').click();
                 if(players.length!==2||document.querySelectorAll('.lane').length!==2)return 'duel';
                 if(connected.length!==3)return 'native';
@@ -370,7 +407,7 @@ internal sealed class Game: Form {
                 if(!document.getElementById('report1'))return 'duel report';
                 return 'PASS';
             })()");
-            Console.WriteLine("10 ROUTES + BOSS + RESTART + DUEL "+result);
+            Console.WriteLine("10 ROUTES + BOSS + RESTART + SURVIVAL 20s + HEARTS + PACE + DUEL "+result);
             code=result=="\"PASS\""?0:3;
             Close();
         }catch(Exception ex){code=Bootstrap.Fail(ex);Close();}

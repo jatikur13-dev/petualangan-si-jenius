@@ -16,7 +16,14 @@ internal sealed class Stik: IDisposable, IPadReader {
     [DllImport(Lib)] static extern byte SDL_Init(uint flags);
     [DllImport(Lib)] static extern void SDL_Quit();
     [DllImport(Lib)] static extern void SDL_PumpEvents();
-    [DllImport(Lib)] static extern void SDL_FlushEvents(uint from,uint to);
+    // SDL3 SDL_Event union. Joystick and Gamepad button events share these offsets.
+    [StructLayout(LayoutKind.Explicit,Size=128)]
+    struct InputEvent {
+        [FieldOffset(0)] public uint type;
+        [FieldOffset(16)] public uint which;
+        [FieldOffset(20)] public byte button;
+    }
+    [DllImport(Lib)] static extern int SDL_PeepEvents(out InputEvent ev,int count,int action,uint min,uint max);
     [DllImport(Lib)] static extern void SDL_UpdateGamepads();
     [DllImport(Lib)] static extern IntPtr SDL_GetJoysticks(out int count);
     [DllImport(Lib)] static extern void SDL_free(IntPtr memory);
@@ -61,6 +68,7 @@ internal sealed class Stik: IDisposable, IPadReader {
         public IntPtr pad,joy;
         public string name;
         public bool sony;
+        public List<int> presses;
         public int count;
         public void Close(){
             if(pad!=IntPtr.Zero)SDL_CloseGamepad(pad);
@@ -102,14 +110,34 @@ internal sealed class Stik: IDisposable, IPadReader {
         if(SDL_GetGamepadAxis(d.pad,5)>16383)mask|=2048;
         return mask;
     }
+    void ReadPresses(){
+        const uint PadDown=0x651,JoyDown=0x603;
+        const int GetEvent=2;
+        InputEvent ev;
+        while(SDL_PeepEvents(out ev,1,GetEvent,0,0xffff)>0){
+            if(ev.type!=PadDown&&ev.type!=JoyDown)continue;
+            Device d;
+            if(!devices.TryGetValue(ev.which,out d))continue;
+            // SDL emits raw joystick events too. Take exactly one representation.
+            int bit=0;
+            if(d.pad!=IntPtr.Zero){
+                if(ev.type==PadDown&&ev.button<map.Length)bit=map[ev.button];
+            }else if(ev.type==JoyDown&&ev.button<12){
+                bit=PadReading.Generic(1u<<ev.button,0,d.sony);
+            }
+            if(bit==0)continue;
+            if(d.presses==null)d.presses=new List<int>();
+            d.presses.Add(bit);
+        }
+    }
     public List<PadReading> Read(){
         var output=new List<PadReading>();
         if(!ready)return output;
         SDL_PumpEvents();
         SDL_UpdateGamepads();
-        SDL_FlushEvents(0,0xffff);
         long now=clock.ElapsedMilliseconds;
-        if(now>=nextScan){nextScan=now+350;Discover();}
+        if(now>=nextScan){nextScan=now+200;Discover();}
+        ReadPresses();
         List<uint> gone=null;
         foreach(var item in devices){
             var d=item.Value;
@@ -121,7 +149,8 @@ internal sealed class Stik: IDisposable, IPadReader {
             // SDL uses positive Y down. PadReading uses positive Y up (like XInput).
             int y=-(int)(d.pad==IntPtr.Zero?SDL_GetJoystickAxis(d.joy,1):SDL_GetGamepadAxis(d.pad,1));
             if(!Bootstrap.check||testIds.Contains(item.Key))
-                output.Add(new PadReading("s"+item.Key,d.name,ReadButtons(d),x,y));
+                output.Add(new PadReading("s"+item.Key,d.name,ReadButtons(d),x,y,d.presses));
+            d.presses=null;
         }
         if(gone!=null)foreach(var id in gone)devices.Remove(id);
         return output;
@@ -176,6 +205,11 @@ internal sealed class Stik: IDisposable, IPadReader {
         for(int n=0;n<map.Length;n++)
             SDL_SetJoystickVirtualButton(device,n,(byte)((map[n]&mask)!=0?1:0));
         SDL_SetJoystickVirtualAxis(device,5,(short)((mask&2048)!=0?32767:-32768));
+    }
+    public void TestTap(int slot,int mask){
+        // Press and release before the host asks for the next state.
+        TestInput(slot,mask);SDL_UpdateGamepads();
+        TestInput(slot,0);SDL_UpdateGamepads();
     }
     public void TestTilt(int slot,short x,short y){
         if(!Bootstrap.check)throw new InvalidOperationException();

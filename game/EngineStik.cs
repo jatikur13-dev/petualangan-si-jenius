@@ -8,8 +8,9 @@ using System.Web.Script.Serialization;
 internal sealed class PadReading {
     internal readonly string id,name;
     internal readonly int keys,x,y;
-    internal PadReading(string id,string name,int keys,int x=0,int y=0){
-        this.id=id;this.name=name;this.keys=keys;this.x=x;this.y=y;
+    internal readonly List<int> presses;
+    internal PadReading(string id,string name,int keys,int x=0,int y=0,List<int> presses=null){
+        this.id=id;this.name=name;this.keys=keys;this.x=x;this.y=y;this.presses=presses;
     }
     internal static int Generic(uint bits,uint hat,bool sony){
         int mask=(int)(bits&0x30)<<4;
@@ -112,6 +113,21 @@ internal sealed class EngineStik {
             if(!states.TryGetValue(p.id,out s))states.Add(p.id,s=new State());
             int direction=s.Direction(p,now,resync);
             int edge=resync?0:(p.keys&~s.keys&~15)|direction;
+            // SDL can deliver down and up between two reads. Keep button order,
+            // and suppress duplicates from the current state of that same device.
+            if(!resync&&p.presses!=null){
+                foreach(int pressed in p.presses){
+                    if((pressed&15)!=0){
+                        if((p.keys&15)!=0&&direction!=pressed)continue;
+                        if((p.keys&15)==0&&(s.keys&15)!=0)continue;
+                    }
+                    int index=Array.IndexOf(bits,pressed);
+                    if(index<0)continue;
+                    actions.Add(new[]{p.id,names[index]});
+                    lastPress[p.id]=display[index];
+                    edge&=~pressed;
+                }
+            }
             s.keys=p.keys;
             string held="";
             bool sent=false;

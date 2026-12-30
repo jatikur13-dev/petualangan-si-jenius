@@ -3,12 +3,12 @@ function modeCard(id,name,description,symbol,accent){
 }
 function modeMenu(){
  return '<div class="lesson">'+icon(grade?'calc':'globe')+subject()+'</div><div class="gradecards modes">'+
- modeCard('learn','Belajar • 5 menit','Jawab sepuasmu. Kalau salah, waktumu tetap aman.','book','mint')+
- modeCard('challenge','Tantangan','Pilih tingkat waktu. Benar +1 detik, salah −3 detik.','time','sun')+
- modeCard('survival','Survival • 3 nyawa','Tanpa batas waktu. Tiga kali salah, ronde selesai.','star','rose')+'</div>'
+ modeCard('learn','Belajar • 5 menit','Soal tanpa batas. Salah pun waktumu tidak dipotong.','book','mint')+
+ modeCard('challenge','Tantangan','Tiap 5 jawaban, jam makin cepat sampai 1,3×.','time','sun')+
+ modeCard('survival','Survival • 3 nyawa','20 detik tiap soal. Salah atau waktu habis, hilang 1 nyawa.','heart','rose')+'</div>'
 }
 function difficultyMenu(){
- return '<div class="lesson">'+icon(grade?'calc':'globe')+subject()+'</div><div class="gradecards levels">'+
+ return '<div class="lesson">'+icon('time')+'Jam makin cepat tiap 5 jawaban</div><div class="gradecards levels">'+
  ['easy','medium','hard'].map((k,i)=>'<button class="gradecard levelcard '+['mint','sun','rose'][i]+'" id="'+k+'"><b>'+icon('time')+'</b><span><strong>'+modes[k].label+'</strong><small>'+['Easy','Medium','Hard'][i]+'</small></span><em>'+['3 menit','2 menit','60 detik'][i]+'</em></button>').join('')+
  '</div><div class="timing bonus-rule"><span>'+icon('ok')+' Benar +1 detik</span><span>'+icon('close')+' Salah −3 detik</span></div>'
 }

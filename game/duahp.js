@@ -17,10 +17,10 @@ function netPage(m){
    modeCard('together','Satu layar','Dua pemain di satu perangkat.','pad','mint'),
    modeCard('create','Buat ruang','HP pertama memilih pelajaran.','star','sun'),
    modeCard('join','Gabung ruang','HP kedua memindai QR atau mengetik PIN.','pin','rose'))+netIntro,'together'];
- if(m==='netOpen')return ['Ruang duel', '<div class="lesson">'+subject()+' • 2 menit</div><div id="invitation"><p>Menyiapkan kode…</p></div>','close'];
+ if(m==='netOpen')return ['Ruang duel', '<div class="lesson">'+courseName()+' • 2 menit</div><div id="invitation"><p>Menyiapkan kode…</p></div>','close'];
  if(m==='netJoin')return ['Gabung ruang',netIntro+button('scan','Pindai QR','photo','primary')+
  '<div class="manual"><b>Atau masukkan kode dari HP teman</b><label>Alamat HP<input id="hostIP" autocomplete="off" inputmode="decimal" placeholder="192.168.1.10" maxlength="15"></label><label>PIN ruang<input id="roomPin" autocomplete="off" type="tel" inputmode="numeric" maxlength="6" placeholder="6 angka"></label></div><p role="status" id="netStatus"></p>'+button('joinNow','Gabung','play','primary'),'scan'];
- if(m==='netWait')return ['Duel 2 HP','<div class="lesson">'+subject()+' • 2 menit</div><p>Soal kalian berbeda. Jawab sebanyak mungkin. Poin tertinggi menang!</p><p>Waktu terus berjalan tanpa jeda atau beku.</p><div id="readyBox">'+(room.side?button('imReady','Aku Siap','ok','primary'):'<p>Menunggu teman siap…</p>')+'</div>',room.side?'imReady':'close'];
+ if(m==='netWait')return ['Duel 2 HP','<div class="lesson">'+courseName()+' • 2 menit</div><p>Pilih kelasmu. Kelas lawan boleh berbeda.</p>'+gradeBar(room.side)+'<p>Jawab sebanyak mungkin. Jam terus berjalan tanpa jeda.</p><div id="readyBox">'+(room.side?button('imReady','Aku Siap','ok','primary'):'<p>Menunggu teman siap…</p>')+'</div>',room.side?'imReady':'close'];
  if(m==='netCount')return ['Bersiap!','<div class="bigCount" id="count">3</div><p>'+subject()+'</p>','close'];
  if(m==='netLeave')return ['Keluar duel?', '<p>Waktu tetap berjalan. Kalau keluar, duel berakhir untuk kalian berdua.</p><div class="actions">'+button('backPlay','Tetap Main','play','primary')+button('stopDuel','Keluar','close')+'</div>','backPlay'];
  if(m==='netResult')return ['Waktu habis!','<p>Mencocokkan skor akhir…</p>','close'];
@@ -43,6 +43,7 @@ function joinRoom(ip,pin){
 }
 function openRoom(){window.Lokal.host(room.address)}
 function bindNet(m){
+ if(m==='netWait')wireGrades();
  bind('together',()=>{leaveRoom();duel=true;dialog('courses')});
  bind('create',()=>{makeRoom(0);duel=true;dialog('courses')});
  bind('join',()=>{makeRoom(1);dialog('netJoin')});
@@ -50,8 +51,12 @@ function bindNet(m){
  if(m==='netResult')$('close').hidden=true;
  bind('scan',()=>window.Lokal.scan());
  bind('joinNow',()=>joinRoom($('hostIP').value.trim().replaceAll(',','.'),$('roomPin').value.trim()));
- bind('imReady',()=>{$('readyBox').innerHTML='<p>Menunggu teman memulai…</p>';lanSend('ready')});
+ bind('imReady',()=>{lockGrade();$('readyBox').innerHTML='<p>Menunggu teman memulai…</p>';lanSend('ready',grade)});
  bind('netAgain',cancelNet);bind('backPlay',cancelNet);bind('stopDuel',()=>finish(false))
+}
+function lockGrade(){
+ grade=battleGrades[room.side];
+ for(const b of document.querySelectorAll('.gradeBar button'))b.disabled=true
 }
 function lanSend(type,...args){
  if(room)window.Lokal.send([type,...args].join('|'))
@@ -112,22 +117,22 @@ window.lanEvent=(type,...args)=>{
   lostRoom(modal==='netOpen'?'Aktifkan Wi-Fi atau hotspot lalu buat ruang lagi.':'Koneksi terputus');return
  }
  if(type==='peer'&&r.side===0&&modal==='netOpen'){
-  dialog('netWait');lanSend('config',trackMode||course,grade,r.seed);return
+  dialog('netWait');lanSend('config',trackMode||course,battleGrades[0],r.seed);return
  }
  if(type!=='data')return;
  const [op,x,y,z]=args[0].split('|'),v=Number(x);
  if(op==='quit'){lostRoom('Teman keluar');return}
  if(op==='config'&&r.side===1&&modal==='netJoin'&&[...Object.keys(courses),'daily','map'].includes(x)&&[4,5,6].includes(+y)&&Number.isInteger(+z)&&+z>=0&&+z<2147483648){
-  trackMode=['daily','map'].includes(x)?x:'';course=x==='map'?'geo':x==='daily'?'math':x;grade=+y;r.seed=+z;dialog('netWait')
+  trackMode=['daily','map'].includes(x)?x:'';course=x==='map'?'geo':x==='daily'?'math':x;r.seed=+z;dialog('netWait')
  }else if(op==='ready'&&r.side===0&&modal==='netWait'){
-  $('readyBox').innerHTML=button('goLan','Mulai Duel','play','primary');
-  on('goLan',()=>{r.ping=performance.now();$('goLan').disabled=true;lanSend('ping')})
+  $('readyBox').innerHTML=([4,5,6].includes(v)?'<p>P2 siap • Kelas '+v+'</p>':'')+button('goLan','Mulai Duel','play','primary');
+  on('goLan',()=>{lockGrade();r.ping=performance.now();$('goLan').disabled=true;lanSend('ping')})
  }else if(op==='ping'&&r.side===1&&modal==='netWait'){lanSend('pong')}
  else if(op==='pong'&&r.side===0&&r.ping&&modal==='netWait'){
   const wait=Math.min(400,Math.round((performance.now()-r.ping)/2));
   lanSend('go',3000-wait);countdown(3000)
  }else if(op==='go'&&r.side===1&&modal==='netWait'&&v>=2600&&v<=3000)countdown(v);
- else if(['score','final'].includes(op)&&['count','playing','waiting'].includes(r.state)&&Number.isInteger(v)&&v>=r.rival&&v<=50000&&v%50===0){
+ else if(['score','final'].includes(op)&&['count','playing','waiting'].includes(r.state)&&Number.isSafeInteger(v)&&v>=r.rival&&v%50===0){
   r.rival=v;if($('roundtag'))$('roundtag').textContent='Lawan • '+v;
   if(op==='final'){r.final=true;if(r.state==='waiting')compareFinal()}
  }

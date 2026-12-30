@@ -141,8 +141,8 @@ function explainGeo(o){
  return ['Ibu kota adalah tempat pemerintah provinsi bekerja.','Di '+a.prov+', tempat itu ada di '+a.name+'. Lihat letaknya di ujung pin merah.']
 }
 function reviewCard(o,i){
- const caption=o.hit?'Benar':o.chosen<0?'Belum dijawab':'Salah';
- const choice=o.chosen<0?'Belum dijawab':'ABCD'[o.chosen]+'. '+o.opts[o.chosen];
+ const caption=o.hit?'Benar':o.timedOut?'Waktu habis':o.chosen<0?'Belum dijawab':'Salah';
+ const choice=o.timedOut?'Waktu habis':o.chosen<0?'Belum dijawab':'ABCD'[o.chosen]+'. '+o.opts[o.chosen];
  const explain=o.explanation||(o.grade?explainMath(o):explainGeo(o));
  const extra='<details><summary>'+(o.course==='math'?'Cek hitungannya':'Baca lagi')+'</summary><p>'+o.reason+'</p></details>';
  const good='ABCD'[o.opts.indexOf(o.correct)]+'. '+o.correct;
