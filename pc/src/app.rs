@@ -1,0 +1,659 @@
+use crate::{bank::*, pads::Key};
+use std::path::PathBuf;
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum Page {
+    Home,
+    Grade,
+    Course,
+    Chapter,
+    Book,
+    Mode,
+    Level,
+    Lobby,
+    Play,
+    Pause,
+    Result,
+    Review,
+    Help,
+    Error,
+}
+use Page::*;
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum ModeKind {
+    Learn,
+    Challenge,
+    Survival,
+}
+pub const MODE_NAMES: [&str; 3] = ["Belajar", "Tantangan", "Survival"];
+pub const LEVELS: [&str; 3] = ["Mudah", "Sedang", "Sulit"];
+pub const CHAPTERS: [&str; 7] = [
+    "Semua bab",
+    "Aksara Jawa",
+    "Unggah-ungguh",
+    "Wayang",
+    "Kawruh basa",
+    "Kasusastran",
+    "Buka Pepak",
+];
+#[derive(Default)]
+pub struct Player {
+    pub q: Question,
+    pub time: f32,
+    pub lives: u8,
+    pub score: usize,
+    pub streak: usize,
+    pub best: usize,
+    pub total: usize,
+    pub hits: usize,
+    pub cursor: usize,
+    pub hidden: Vec<usize>,
+    pub hint: usize,
+    pub feedback: f32,
+    pub chosen: Option<usize>,
+    pub done: bool,
+    pub mistakes: Vec<(Question, Option<usize>)>,
+    pub freeze: f32,
+    pub ice: bool,
+    pub delay: f32,
+    pub moved: bool,
+}
+impl Player {
+    pub fn title(&self) -> &'static str {
+        match (self.total, self.pct()) {
+            (0, _) => "Siap mencoba",
+            (_, 90..) => "Jenius!",
+            (_, 75..) => "Bintang Kelas",
+            (_, 55..) => "Penjelajah Hebat",
+            (10.., 0..=24) => "Tukang Ngasal",
+            _ => "Pejuang Belajar",
+        }
+    }
+    pub fn pct(&self) -> usize {
+        (self.hits * 100)
+            .checked_div(self.total)
+            .unwrap_or_default()
+    }
+    pub fn stage(&self) -> usize {
+        (self.total / 5).min(3)
+    }
+    pub fn ready(&self) -> bool {
+        !self.done && self.feedback <= 0.
+    }
+    fn new_question(&mut self, q: Question) {
+        self.q = q;
+        self.cursor = 0;
+        self.hidden.clear();
+        self.hint = 0;
+        self.chosen = None;
+        self.delay = 0.52;
+        self.moved = false
+    }
+}
+pub struct Game {
+    pub lib: Library,
+    pub page: Page,
+    pub sel: usize,
+    pub duel: bool,
+    pub grade: [u8; 2],
+    pub course: usize,
+    pub chapter: u8,
+    pub mode: ModeKind,
+    pub level: usize,
+    pub seats: [Option<u32>; 2],
+    pub alt: [bool; 2],
+    pub player: [Player; 2],
+    pub review: usize,
+    pub devices: Vec<(u32, String)>,
+    pub music: bool,
+    pub sound: bool,
+    pub exit: bool,
+    pub msg: String,
+    pub sfx: Vec<&'static str>,
+    pub switch: bool,
+    pub fullscreen: bool,
+    pub speaking: Option<usize>,
+    pub remaining: f32,
+    pub hush: bool,
+    pub last: [Option<Key>; 2],
+    pub kb: bool,
+    pub resume: bool,
+}
+impl Game {
+    pub fn new(root: PathBuf) -> Self {
+        Self {
+            lib: Library::new(root),
+            page: Home,
+            sel: 0,
+            duel: false,
+            grade: [4, 4],
+            course: 0,
+            chapter: 0,
+            mode: ModeKind::Learn,
+            level: 0,
+            seats: [None; 2],
+            alt: [false; 2],
+            player: Default::default(),
+            review: 0,
+            devices: vec![],
+            music: true,
+            sound: true,
+            exit: false,
+            msg: String::new(),
+            sfx: vec![],
+            switch: false,
+            fullscreen: false,
+            speaking: None,
+            remaining: 0.,
+            hush: false,
+            last: [None; 2],
+            kb: false,
+            resume: false,
+        }
+    }
+    pub fn n(&self) -> usize {
+        if self.duel {
+            2
+        } else {
+            1
+        }
+    }
+    pub fn seconds(&self) -> f32 {
+        match self.mode {
+            ModeKind::Learn => 300.,
+            ModeKind::Survival => 20.,
+            ModeKind::Challenge => [180., 120., 60.][self.level],
+        }
+    }
+    pub fn stage(&self) -> usize {
+        if matches!(self.page, Play | Pause | Result | Review) {
+            self.player.iter().map(Player::stage).max().unwrap_or(0)
+        } else {
+            0
+        }
+    }
+    pub fn goto(&mut self, page: Page) {
+        self.page = page;
+        self.sel = 0
+    }
+    fn fail(&mut self, e: String) {
+        self.msg = e;
+        self.goto(Error)
+    }
+    pub fn reset_seats(&mut self) {
+        self.seats = [None; 2];
+        self.last = [None; 2];
+        self.kb = false
+    }
+    fn home(&mut self) {
+        self.reset_seats();
+        self.hush = true;
+        self.speaking = None;
+        self.resume = false;
+        self.goto(Home)
+    }
+    fn next(&mut self, i: usize) {
+        match self.lib.next(
+            self.course,
+            self.grade[i],
+            self.chapter,
+            if self.duel { i as u8 + 1 } else { 0 },
+        ) {
+            Ok(q) => self.player[i].new_question(q),
+            Err(e) => self.fail(e),
+        }
+    }
+    pub fn start(&mut self) {
+        if self.duel && !self.kb && self.seats.iter().any(Option::is_none) {
+            self.goto(Lobby);
+            return;
+        }
+        if self.resume {
+            self.resume = false;
+            self.goto(Play);
+            return;
+        }
+        self.goto(Play);
+        self.hush = true;
+        self.speaking = None;
+        self.remaining = 0.;
+        self.player = Default::default();
+        for i in 0..self.n() {
+            self.player[i] = Player {
+                lives: 3,
+                time: self.seconds(),
+                ice: true,
+                ..Default::default()
+            };
+            self.next(i);
+            if self.page == Error {
+                return;
+            }
+        }
+        self.sfx.push("go");
+    }
+    fn ready(&mut self) {
+        if self.duel {
+            self.reset_seats();
+            self.goto(Lobby)
+        } else {
+            self.start()
+        }
+    }
+    pub fn back(&mut self) {
+        match self.page {
+            Home => (),
+            Grade | Help | Result | Error => self.home(),
+            Course => {
+                if self.duel {
+                    self.home()
+                } else {
+                    self.goto(Grade)
+                }
+            }
+            Mode => {
+                if self.course == JAWA {
+                    self.goto(Chapter)
+                } else {
+                    self.goto(Course)
+                }
+            }
+            Chapter => self.goto(Course),
+            Book => self.goto(Chapter),
+            Level => self.goto(Mode),
+            Lobby => {
+                self.reset_seats();
+                if self.resume {
+                    self.home()
+                } else if self.mode == ModeKind::Challenge {
+                    self.goto(Level)
+                } else {
+                    self.goto(Mode)
+                }
+            }
+            Play => self.goto(Pause),
+            Pause => self.goto(Play),
+            Review => self.goto(Result),
+        }
+    }
+    pub fn activate(&mut self, k: usize) {
+        match self.page {
+            Home => match k {
+                0 | 1 => {
+                    self.duel = k == 1;
+                    self.resume = false;
+                    self.goto(if self.duel { Course } else { Grade })
+                }
+                2 => self.goto(Help),
+                3 => self.music = !self.music,
+                4 => self.sound = !self.sound,
+                5 => self.fullscreen = true,
+                6 => self.exit = true,
+                _ => (),
+            },
+            Grade => {
+                self.grade[0] = 4 + k as u8;
+                self.goto(Course)
+            }
+            Course => {
+                self.course = k;
+                self.chapter = 0;
+                self.goto(if k == JAWA { Chapter } else { Mode })
+            }
+            Chapter => {
+                if k == 6 {
+                    self.goto(Book)
+                } else {
+                    self.chapter = k as u8;
+                    self.goto(Mode)
+                }
+            }
+            Book => self.sel = k % 9,
+            Mode => {
+                self.mode = [ModeKind::Learn, ModeKind::Challenge, ModeKind::Survival][k];
+                if k == 1 {
+                    self.goto(Level)
+                } else {
+                    self.ready()
+                }
+            }
+            Level => {
+                self.level = k;
+                self.ready()
+            }
+            Lobby => match k {
+                0 => self.start(),
+                1 => self.reset_seats(),
+                2 => {
+                    self.reset_seats();
+                    self.switch = true
+                }
+                3 if self.seats == [None; 2] => {
+                    self.kb = true;
+                    self.start()
+                }
+                4..=7 => self.grade_step((k - 4) / 2, k % 2 == 1),
+                8 | 9 => self.alt[k - 8] = !self.alt[k - 8],
+                _ => (),
+            },
+            Play => (),
+            Pause => match k {
+                0 => self.goto(Play),
+                1 => self.music = !self.music,
+                2 => self.sound = !self.sound,
+                3 if self.duel => {
+                    self.resume = true;
+                    self.reset_seats();
+                    self.goto(Lobby)
+                }
+                4 => self.finish(),
+                _ => self.home(),
+            },
+            Result => match k {
+                0 => self.start(),
+                1 | 2 if k <= self.n() => {
+                    self.review = k - 1;
+                    self.goto(Review)
+                }
+                _ => self.home(),
+            },
+            Review => self.sel = k.min(self.player[self.review].mistakes.len().saturating_sub(1)),
+            Help | Error => self.back(),
+        }
+    }
+    fn grade_step(&mut self, i: usize, right: bool) {
+        if !self.resume {
+            self.grade[i] = 4 + (self.grade[i] - 4 + if right { 1 } else { 2 }) % 3
+        }
+    }
+    pub fn device_update(&mut self, list: Vec<(u32, String)>) {
+        self.devices = list;
+        for i in 0..2 {
+            if self.seats[i].is_some_and(|id| !self.devices.iter().any(|d| d.0 == id)) {
+                self.seats[i] = None;
+                self.last[i] = None;
+                if self.duel && matches!(self.page, Play | Pause) {
+                    self.resume = true;
+                    self.goto(Lobby)
+                }
+            }
+        }
+    }
+    pub fn pads(&mut self, events: Vec<(u32, Key)>) {
+        let initial = self.page;
+        let mut joined = false;
+        for (id, key) in events {
+            if initial != self.page {
+                break;
+            }
+            let seat = self.seats.iter().position(|s| *s == Some(id));
+            if initial == Lobby {
+                if let Some(i) = seat {
+                    self.last[i] = Some(key);
+                    match key {
+                        Key::Left => self.grade_step(i, false),
+                        Key::Right => self.grade_step(i, true),
+                        Key::Rt => self.alt[i] = !self.alt[i],
+                        Key::Start if !joined => self.start(),
+                        Key::View => self.seats[i] = None,
+                        Key::B => self.back(),
+                        _ => (),
+                    }
+                } else if !joined && key == Key::A {
+                    if let Some(i) = self.seats.iter().position(Option::is_none) {
+                        self.seats[i] = Some(id);
+                        self.last[i] = Some(key);
+                        joined = true;
+                        self.sfx.push("ok")
+                    }
+                } else if self.seats == [None; 2] && key == Key::B {
+                    self.back()
+                }
+                continue;
+            }
+            if self.duel && self.seats.iter().any(Option::is_some) && seat.is_none() {
+                continue;
+            }
+            if initial == Play && self.kb {
+                continue;
+            }
+            let i = seat.unwrap_or(0);
+            self.last[i] = Some(key);
+            self.key(i, key);
+        }
+    }
+    pub fn key(&mut self, i: usize, key: Key) {
+        use Key::*;
+        if self.page == Play {
+            if matches!(key, Start | View) {
+                self.back();
+                return;
+            }
+            if i >= self.n() || !self.player[i].ready() {
+                return;
+            }
+            match key {
+                Left | Up | Right | Down => {
+                    let p = &mut self.player[i];
+                    p.moved = true;
+                    for _ in 0..4 {
+                        p.cursor = (p.cursor + if matches!(key, Left | Up) { 3 } else { 1 }) % 4;
+                        if !p.hidden.contains(&p.cursor) {
+                            break;
+                        }
+                    }
+                    self.sfx.push("tick")
+                }
+                A | B | X | Y if self.alt[i] => self.answer(
+                    i,
+                    Some(match key {
+                        A => 0,
+                        B => 1,
+                        X => 2,
+                        _ => 3,
+                    }),
+                ),
+                A => self.answer(i, Some(self.player[i].cursor)),
+                Lb => self.help(i, 0),
+                Rb => self.help(i, 1),
+                Lt => self.help(i, 2),
+                _ => (),
+            }
+            return;
+        }
+        if matches!(key, B | View) || key == Start && self.page == Pause {
+            self.back();
+            return;
+        }
+        if key == Rt {
+            self.alt[i] = !self.alt[i];
+            return;
+        }
+        if matches!(key, A | Start) {
+            if self.page == Lobby {
+                self.start()
+            } else if matches!(self.page, Review | Book) {
+                self.back()
+            } else {
+                self.activate(self.sel)
+            }
+            return;
+        }
+        let (count, cols) = match self.page {
+            Home => (7, 1),
+            Course => (12, 4),
+            Grade | Mode | Level => (3, 3),
+            Chapter => (7, 3),
+            Book => (9, 1),
+            Pause => (6, 3),
+            Result => (4, 1),
+            Review => (self.player[self.review].mistakes.len().max(1), 1),
+            _ => return,
+        };
+        if matches!(key, Up | Left | Right | Down | Lb | Rb) {
+            let delta = match key {
+                Up | Down if cols < count => cols,
+                _ => 1,
+            };
+            let forward = matches!(key, Down | Right | Rb);
+            if self.page == Chapter && matches!(key, Up | Down) {
+                self.sel = match (self.sel, forward) {
+                    (6, true) => 1,
+                    (6, false) => 4,
+                    (0..=2, false) | (3..=5, true) => 6,
+                    (k, true) => k + 3,
+                    (k, false) => k - 3,
+                };
+            } else if self.page == Home {
+                self.sel = match (self.sel, key) {
+                    (3, Right) | (5, Left) => 4,
+                    (4, Left) => 3,
+                    (4, Up) => 2,
+                    (3 | 4, Down) => 0,
+                    (0, Up) => 5,
+                    (5 | 6, Down) => 0,
+                    (5 | 6, Up) => 3,
+                    (k, true_key) if matches!(true_key, Down | Right | Rb) => (k + 1) % count,
+                    (k, _) => (k + count - 1) % count,
+                };
+            } else {
+                self.sel = (self.sel + if forward { delta } else { count - delta }) % count;
+                if (self.page == Result && !self.duel && self.sel == 2)
+                    || (self.page == Pause && !self.duel && self.sel == 3)
+                {
+                    self.sel = if forward { self.sel + 1 } else { self.sel - 1 }
+                }
+            }
+            self.sfx.push("tick")
+        }
+    }
+    pub fn help(&mut self, i: usize, k: usize) {
+        let p = &mut self.player[i];
+        if !p.ready() {
+            return;
+        }
+        match k {
+            0 => p.hint = (p.hint + 1) % (p.q.hints.len() + 1),
+            1 if p.hidden.is_empty() => {
+                let keep = (p.q.correct + macroquad::rand::gen_range(1, 4)) % 4;
+                p.hidden = (0..4).filter(|&a| a != p.q.correct && a != keep).collect();
+                if p.hidden.contains(&p.cursor) {
+                    p.cursor = (0..4).find(|a| !p.hidden.contains(a)).unwrap()
+                }
+            }
+            2 if self.mode != ModeKind::Survival && p.ice => {
+                p.ice = false;
+                p.freeze = 5.
+            }
+            _ => (),
+        }
+    }
+    pub fn answer(&mut self, i: usize, ans: Option<usize>) {
+        if self.page != Play || i >= self.n() {
+            return;
+        }
+        let p = &mut self.player[i];
+        if !p.ready() || ans.is_some_and(|a| a > 3 || p.hidden.contains(&a)) {
+            return;
+        }
+        if self.speaking == Some(i) {
+            self.speaking = None;
+            self.hush = true;
+            self.remaining = 0.35
+        }
+        p.chosen = ans;
+        p.total += 1;
+        if ans == Some(p.q.correct) {
+            p.hits += 1;
+            p.streak += 1;
+            p.best = p.best.max(p.streak);
+            p.score += 100 + (p.streak - 1).min(5) * 10;
+            if self.mode == ModeKind::Challenge {
+                p.time += 1.
+            }
+            p.feedback = 0.33;
+            self.sfx
+                .push(if p.streak % 10 == 0 { "boss" } else { "ok" });
+        } else {
+            p.mistakes.push((p.q.clone(), ans));
+            p.streak = 0;
+            if self.mode == ModeKind::Challenge {
+                p.time = (p.time - 3.).max(0.)
+            }
+            if self.mode == ModeKind::Survival {
+                p.lives -= 1
+            }
+            p.feedback = if ans.is_some() { 0.62 } else { 0.075 };
+            self.sfx.push("no");
+        }
+    }
+    pub fn finish(&mut self) {
+        self.hush = true;
+        self.speaking = None;
+        self.goto(Result);
+        self.sfx.push("end")
+    }
+    pub fn advance(&mut self, dt: f32) {
+        if self.page != Play {
+            return;
+        }
+        self.remaining -= dt;
+        if self.remaining <= 0. {
+            self.speaking = None
+        }
+        for i in 0..self.n() {
+            let p = &mut self.player[i];
+            if p.done {
+                continue;
+            }
+            if p.feedback > 0. {
+                p.feedback -= dt;
+                if p.feedback <= 0. {
+                    if p.lives == 0 || self.mode != ModeKind::Survival && p.time <= 0. {
+                        p.done = true;
+                        continue;
+                    }
+                    if self.mode == ModeKind::Survival {
+                        p.time = 20.
+                    }
+                    self.next(i);
+                }
+                continue;
+            }
+            p.delay -= dt;
+            if p.freeze > 0. {
+                p.freeze -= dt;
+                continue;
+            }
+            let speed = if self.mode == ModeKind::Challenge {
+                1. + p.stage() as f32 * 0.1
+            } else {
+                1.
+            };
+            p.time = (p.time - dt * speed).max(0.);
+            if p.time <= 0. {
+                if self.mode == ModeKind::Survival {
+                    self.answer(i, None)
+                } else {
+                    p.done = true;
+                }
+            }
+        }
+        if self.player[..self.n()].iter().all(|p| p.done) {
+            self.finish()
+        }
+    }
+    pub fn cue(&mut self) -> Option<(usize, PathBuf)> {
+        if self.page != Play || self.remaining > 0. {
+            return None;
+        }
+        let i = (0..self.n())
+            .filter(|&i| {
+                let p = &self.player[i];
+                p.ready() && p.delay <= 0. && p.q.audio().is_some()
+            })
+            .min_by(|&a, &b| self.player[a].delay.total_cmp(&self.player[b].delay))?;
+        self.speaking = Some(i);
+        self.player[i].delay = 3.6;
+        Some((i, audio_path(&self.lib.root, self.player[i].q.audio()?)))
+    }
+}

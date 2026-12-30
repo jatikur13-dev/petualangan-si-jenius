@@ -1,6 +1,21 @@
 # Petualangan Si Jenius
 
-Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung kembalian di kios, atau tantang teman dalam duel yang dimulai dengan dua menit per pemain. Setiap pemain mendapat soal berbeda dan bisa langsung lanjut setelah menjawab.
+Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kios, atau bedakan bunyi *listen* dan *lesson*. Main sendiri atau berlomba di satu PC dengan dua stik. Kedua pemain bisa memilih kelas berbeda.
+
+**[Pasang di Windows x64](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.0/Petualangan-Si-Jenius-5.0-Setup.exe) · [ZIP portabel](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.0/Petualangan-Si-Jenius-5.0-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
+
+## Windows 5.0 dalam Rust
+
+![Duel dua pemain kelas 4 dan 6 dengan peta regional](docs/30-Duel-Rust.png)
+
+Pilih **Duel 2 pemain**, pelajaran dan mode. Di lobi, P1 menekan A atau silang. Setelah panel P1 hijau, P2 menekan tombol yang sama pada stik kedua. Kiri dan kanan mengubah kelas. RT atau R2 memilih Normal atau Alternate. Tekan START untuk mulai. Setiap pemain memiliki soal, waktu dan skor sendiri.
+
+Ada sepuluh bank per kelas, 128 rekaman Listening ElevenLabs, dan satu pilihan Campuran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
+
+[Panduan PC 5.0](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
+
+<details>
+<summary>Versi terdahulu, panduan Windows 4.9 dan Android 4.1</summary>
 
 **[Unduh EXE Windows 4.9](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.9/Petualangan-Si-Jenius-4.9.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.9](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.9/Petualangan-Si-Jenius-4.9.html)**
 
@@ -171,3 +186,5 @@ Pada ROG Ally, gunakan [Gamepad Mode di Command Center](https://rog.asus.com/uk/
 **Pengujian PC 4.9** meliputi 33 kombinasi pilihan solo dan kelas, sembilan pasangan kelas pada duel, serta simulasi tiga stik SDL di EXE. Pengujian langsung tombol fisik di ROG Ally masih diperlukan untuk memastikan perilaku perangkat tersebut.
 
 Game Windows menggunakan WebView2 untuk tampilan dan C# untuk membaca stik. HTML mandiri menggunakan Gamepad API browser. APK 4.1 diuji pada emulator Android 15 sebagai tamu dengan lawan simulasi di PC. Duel dua HP fisik belum diuji.
+
+</details>

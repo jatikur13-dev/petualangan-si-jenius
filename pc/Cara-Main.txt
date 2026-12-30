@@ -1,0 +1,52 @@
+PETUALANGAN SI JENIUS 5.0    |    PC WINDOWS x64
+
+MULAI
+Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.
+Jika memilih ZIP portabel, ekstrak seluruh folder lalu buka Petualangan-Si-Jenius-5.0.exe.
+Biarkan SDL3.dll, assets, audio, dan bank bersama EXE. Game bisa dimainkan luring.
+Pembaruan dilakukan manual. Pemasang tidak mengganti instalasi lama.
+
+DUEL DENGAN DUA STIK
+1. Pilih Duel 2 pemain, pelajaran, lalu mode bermain.
+2. Di lobi, tekan A atau silang pada stik P1. Lepas tombol. Tunggu tanda P1 SIAP.
+3. Tekan A atau silang di stik kedua untuk P2. Stik bawaan Ally bisa tetap menyala.
+4. Masing-masing coba arah. Periksa tulisan tombol terakhir di panel sendiri.
+   Kiri atau kanan memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
+5. Setelah dua pemain siap, tekan START atau Options. Waktu setiap pemain terpisah.
+
+NORMAL       Naik atau kiri untuk pilihan sebelumnya, turun atau kanan untuk pilihan berikut.
+             Tekan A Xbox atau silang PS untuk mengunci jawaban. Lepaskan tuas setelah bergeser.
+ALTERNATE    Jawaban     A         B          C         D
+             Xbox        A         B          X         Y
+             PS          silang    lingkaran   kotak     segitiga
+BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 detik
+             sekali per pemain di luar Survival. START atau Esc untuk jeda.
+
+Jika stik terputus, waktu berhenti. Masukkan stik pengganti lalu tekan START.
+Salah memilih stik? Buka Jeda > Ganti stik. Masuk lagi tanpa mengulang nilai.
+Jika satu stik hilang, cek nama dan pembaca di lobi. Gunakan SDL3 untuk stik campuran.
+Ganti pembaca mengosongkan kursi. XInput hanya melihat perangkat yang mendukungnya.
+
+GURU DAN KEYBOARD
+Klik Jeda atau tekan Esc untuk membantu, menyambungkan ulang atau melihat hasil.
+Saat duel stik, klik pilihan atau pakai A–D dan 1–4 untuk menunjuk jawaban.
+Hanya stik yang terdaftar bisa mengirim jawaban. Kursor muncul saat mouse digerakkan.
+Tanpa stik, pilih Main pakai keyboard di lobi. P1 memakai A–D dan P2 memakai 1–4.
+Saat bermain sendiri, klik jawaban, tekan A–D, atau gunakan arah dan Enter.
+F11 mengubah layar penuh. F2 di menu mengubah gaya stik P1.
+
+MARI BERLATIH
+Belajar      Jawab sebanyak mungkin dalam 5 menit.
+Tantangan    Mudah 180, sedang 120, sulit 60 detik. Benar +1, salah -3 detik.
+             Setiap 5 soal jam naik 0,1 kali hingga 1,3 kali kecepatan awal.
+Survival     Tiga hati. Tiap soal selalu mendapat 20 detik. Salah atau kehabisan
+             waktu mengosongkan satu hati. Soal baru muncul otomatis.
+Listening    Kata bahasa Inggris diputar dan diulang otomatis. Saat duel,
+             perhatikan tanda P1 atau P2 di panel hijau. Suara bergantian.
+Peta Buta    Pilih huruf sesuai titik kecil di ujung garis. Kompas menunjukkan utara.
+Bahasa Jawa  Buka Pepak dari pilihan bab untuk membaca contoh aksara dan pasangan.
+
+Jawaban benar mendapat 100 poin. Tambahan 10 poin setiap sambungan jawaban benar
+sampai 50 poin tambahan. Dari hasil akhir, buka Pembahasan masing-masing pemain.
+Tombol arah menampilkan kesalahan berikutnya dan penjelasannya.
+
