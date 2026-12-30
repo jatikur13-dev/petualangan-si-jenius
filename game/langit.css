@@ -1,0 +1,178 @@
+/* The same pigments carry from the horizon into the prompt, frame and trail.
+   Only the sky changes brightness. Map pins and marked answers keep their meaning. */
+@property --zenith {syntax:"<color>";inherits:true;initial-value:#116ad9}
+@property --horizon {syntax:"<color>";inherits:true;initial-value:#52d5fb}
+@property --glow {syntax:"<color>";inherits:true;initial-value:#ffedbb}
+body[data-sky]{
+ --zenith:#0b66c7;--horizon:#4acfff;--glow:#fff3c0;--cloud:#fffde9;
+ --mist:#98dce4;--ridge:#568dc1;--hill:#187d99;--shore:#147885;--near:#09485c;--water:#4bd5dc;
+ --band:#103e73;--bright:#8bf3ff;--trim:#69cff6;--sun:#ffcf52;--frame:#11395a;
+ --wash:#edfcff;--surface:#fffdf2;--heading:#153c60;--label:#006989;--focus:#0f6ca9;
+ --air:.92;--dust:0;--birds:.83;--moon:0;--day:1;--fire:0;
+ transition:--zenith .82s,--horizon .9s,--glow .98s
+}
+body[data-sky="1"]{
+ --zenith:#4d2a99;--horizon:#a076e4;--glow:#ffc388;--cloud:#ffd7e9;
+ --mist:#c196d6;--ridge:#8554ad;--hill:#603992;--shore:#41216c;--near:#26144d;--water:#9379df;
+ --band:#372261;--bright:#ffc2f7;--trim:#b294f7;--sun:#ffdc73;--frame:#291743;
+ --wash:#efe6ff;--surface:#fffafd;--heading:#312354;--label:#6937a6;--focus:#7446c1;
+ --air:.69;--dust:.62;--birds:.76
+}
+body[data-sky="2"]{
+ --zenith:#601434;--horizon:#ca3643;--glow:#ffb564;--cloud:#ffb890;
+ --mist:#e86251;--ridge:#a02b43;--hill:#711b39;--shore:#501331;--near:#2a112a;--water:#e46454;
+ --band:#541534;--bright:#ffde99;--trim:#ff9a72;--sun:#ffdf65;--frame:#360e28;
+ --wash:#ffe2d0;--surface:#fff9f2;--heading:#521c35;--label:#982234;--focus:#b43338;
+ --air:.44;--dust:.47;--birds:0;--day:.87;--fire:1
+}
+body[data-sky="3"]{
+ --zenith:#040611;--horizon:#17234e;--glow:#4552a9;--cloud:#8ca3ff;
+ --mist:#4951a8;--ridge:#252c6a;--hill:#1b204b;--shore:#12162f;--near:#060815;--water:#303f84;
+ --band:#101533;--bright:#82ebff;--trim:#909cff;--sun:#ffe173;--frame:#050714;
+ --wash:#212b54;--surface:#131a34;--heading:#fffced;--label:#96e6ff;--focus:#8be3ff;
+ --air:.12;--dust:1;--birds:0;--day:0;--moon:1
+}
+body[data-sky] #scene{inset:0;filter:none;background:var(--zenith)}
+body[data-sky] #scene:after{background:radial-gradient(ellipse at 52% 42%,transparent 50%,#000e2e2b)}
+.skyPanorama{display:none;position:absolute;inset:0;overflow:hidden}
+body[data-sky] .skyPanorama{display:block}
+body[data-sky] .skyPanorama,body[data-sky] .arena .wordpic{
+ background:linear-gradient(180deg,var(--zenith) 0%,var(--horizon) 49%,var(--glow) 76%,var(--water) 78%)
+}
+.scenery{pointer-events:none;position:absolute;inset:0;height:100%;width:100%}
+.scenery :is(path,g,rect){transition:fill .82s,opacity .82s}
+.constellation{opacity:var(--dust)}
+.moonrise{opacity:var(--moon)}
+.lava{opacity:var(--fire)}
+.sunrise,.sail{opacity:var(--day)}
+.dayClouds{opacity:var(--air)}
+.flock{opacity:var(--birds)}
+.skyPanorama .dayClouds{opacity:calc(var(--air)*.55)}
+.skyPanorama .sunrise,.skyPanorama .moonrise{transform:translate(102px,-160px)}
+.skyPanorama .scenery{height:105%}
+.skyPanorama .flock{display:none}
+.skyPanorama .constellation{transform:translateY(-28px)}
+@media(min-aspect-ratio:2/1){.skyPanorama .scenery{height:100%}}
+@media(max-aspect-ratio:1/1){.skyPanorama .scenery{width:148%;left:-23%}}
+
+
+/* The stage is spelled out as well as shown in color. */
+.single .lane-top{position:relative}
+.single .turnname:not(.boss),.single .pscore,.single .hud .counter:not(.cold,.urgent),.single .hud .tag:not(.lifeTag,.paceTag){
+ background:var(--band);border:.1rem solid #ffffff63;box-shadow:0 .16rem #070f2c42
+}
+.skyBadge{
+ display:flex;align-items:center;justify-content:center;gap:.48rem;white-space:nowrap;
+ position:absolute;left:50%;transform:translateX(-50%);font:400 1.06rem/1 Lilita;letter-spacing:.025em;
+ padding:.32rem .93rem .36rem .72rem;border-radius:2rem;color:white;background:var(--band);
+ border:.1rem solid var(--trim);box-shadow:0 .15rem #070f2c55
+}
+.skyBadge svg{width:1.28em;height:1.28em;color:var(--sun)}
+.skyBadge strong{font-weight:400}
+.skySteps{display:flex;gap:.29rem;margin-left:.25rem;align-items:center}
+.skySteps i{display:block;width:.58rem;height:.58rem;border:.09rem solid #ffffffbc;border-radius:.15rem;rotate:45deg}
+.skySteps .reached{background:var(--sun);border-color:var(--sun)}
+.single .hud .track:not(.urgent) i{background:linear-gradient(#fff6ac,#ffc338 72%,#f09c22)}
+.single .hud .track{background:var(--band);border-color:#fff9e9}
+.single .hud .paceTag{background:var(--sun);color:#452700}
+.arena .panel.quiz{background:linear-gradient(122deg,var(--wash),var(--surface) 60%);border-color:var(--frame)}
+.single .lane:not(.bossLane) .quiz{box-shadow:0 .3rem var(--frame),0 .9rem 1.7rem #0411274a,inset 0 0 0 .23rem #ffffff56}
+.arena .quiz .media{border-color:var(--frame)}
+.arena .quiz .topic{color:var(--label);font-weight:900}
+.arena .quiz .question h1{color:var(--heading)}
+.arena .answer{color:#163759}
+.arena .answer:nth-child(1) b{background:#086cb4}
+.arena .answer:nth-child(2) b{background:#7840b3}
+.arena .answer:nth-child(3) b{background:#be411b}
+.arena .answer:nth-child(4) b{background:#007565}
+.single .answer:not(:disabled):not(:hover,:focus,.marked,.teacherChoice){border-color:var(--trim);box-shadow:0 .15rem var(--trim)}
+.single .answer:not(:disabled):is(:hover,:focus-visible),.navMode .single .answer.marked:not(:disabled){outline-color:var(--focus)}
+.arena .answer.good{color:#075832}
+.arena .answer.bad{color:#952219}
+[data-sky="3"] .single .panel.quiz{border-color:#959def;box-shadow:0 .23rem #414778,0 .57rem 1.7rem #01000caa}
+[data-sky="3"] .arena .media{border-color:#747fc1}
+[data-sky="3"] .single .bossLane .panel.quiz{border-color:var(--sun);box-shadow:0 .24rem #87502e,0 0 1.3rem #ffce594d}
+[data-sky] .arena .bossLane .quiz{border-color:var(--sun)}
+.arena.split .lane0 .quiz{border-color:#07598e}
+.arena.split .lane1 .quiz{border-color:#992257}
+.single .turnname,.single .pscore{font-variant-numeric:tabular-nums}
+@media(max-aspect-ratio:13/10){
+ .skyBadge{position:relative;left:auto;transform:none}
+ .skySteps{display:none}
+}
+@media(max-aspect-ratio:4/5){
+ .skyBadge{font-size:.92rem;padding:.32rem .46rem}
+ .skyBadge strong{display:none}
+ .skySteps{display:flex;gap:.18rem;margin:0}
+ .skySteps i{width:.43rem;height:.43rem;border-radius:.1rem}
+ .single .lane-top{gap:.1rem}
+}
+@media(max-aspect-ratio:1/2){.skyBadge{display:none}}
+.scoreSettings small{display:block;font-weight:800;font-size:.82em}
+.soundSettings>div{display:flex;flex-direction:column;align-items:flex-start;gap:.25em}
+.soundSettings .pill{min-width:6.8em}
+.soundSettings .ico{width:1em;height:1em}
+@media(prefers-reduced-motion:reduce){
+ body[data-sky],.scenery :is(path,g,rect){transition:none}
+ .arena .buddy .eyes,.arena .bossLane .turnname{animation:none}
+}
+
+/* Make pairs and observations scannable, leaving the answering controls in place. */
+.arena .wordpic .little{filter:drop-shadow(0 .18rem .14rem #0b123844);height:38%;margin-top:.2rem}
+.arena .wordpic .bubble{
+ position:relative;z-index:1;color:#132f50;background:#fffdf4;border-color:var(--frame);
+ box-shadow:0 .18rem var(--frame),0 .48rem .65rem #0e133736,inset 0 0 0 .16rem #fff;
+ padding:.61em .8em;max-width:97%;line-height:1.14
+}
+.arena.single .story .little:after{
+ content:"";position:absolute;left:50%;top:-1.45rem;transform:translateX(-50%) rotate(45deg);width:.9rem;height:.9rem;
+ border-right:.13rem solid var(--frame);border-bottom:.13rem solid var(--frame);background:#fffdf4
+}
+.arena .story .little{margin-top:.65rem}
+.arena .wordpic .little:before{
+ content:"";position:absolute;left:8%;right:8%;bottom:-2.5%;height:12%;background:var(--sun);border-radius:50%;
+ border:.1rem solid var(--frame);box-shadow:inset 0 -.16rem #b35d2b,0 .17rem #14123e66
+}
+.arena .wordpic .buddy{position:relative}
+.arena .story .little{z-index:2}
+.single .pscore span{white-space:nowrap}
+.skyPanorama .sail{display:none}
+@media(max-aspect-ratio:4/5){
+ .arena.single .turnname,.arena.single .pscore{font-size:.95rem;padding:.3em .6em}
+ .arena.single .pscore b{font-size:1.2rem}
+ .arena.single .pscore{gap:.27rem;min-width:auto}
+}
+@media(max-aspect-ratio:1/1){
+ .arena.split .wordpic.trial .bubble{font-size:.87rem;padding:.36em .25em}
+ .arena.split .wordpic.trial th,.arena.split .wordpic.trial td{padding:.13em .25em}
+}
+.arena .wordpic.clues .bubble{white-space:normal;padding:.26em .72em;text-align:left;border-radius:.79em}
+.clueRow{display:flex;align-items:center;gap:.52em;padding:.32em 0}
+.clueRow+.clueRow{border-top:2px dashed #143e6d38}
+.clueRow b{
+ width:1.45em;height:1.45em;flex:none;display:grid;place-items:center;
+ background:var(--band);color:white;font-size:.87em;font-weight:400;border-radius:.48em
+}
+.arena .wordpic.trial .bubble{line-height:1.04;font-size:1.2rem;padding:.45em .7em .54em;min-width:64%}
+.trial strong{display:block;font-weight:400;line-height:1.26;margin-bottom:.23em}
+.trial table{border-collapse:collapse;width:100%;font:800 .86em/1.05 Nunito;font-variant-numeric:tabular-nums}
+.trial th,.trial td{padding:.12em .58em}
+.trial thead{background:var(--band);color:#fff}
+.trial tbody tr:nth-child(odd){background:#e5f2ff}
+.trial tbody th{color:#204b84}
+.arena .wordpic.sum .bubble{font-size:2.2rem;color:white;border-radius:.52em;background:repeating-linear-gradient(0deg,#295b5f 0 calc(1em - 1px),#31696b calc(1em - 1px) 1em);box-shadow:0 .2rem var(--frame),inset 0 0 0 .14em #ffca77}
+.arena .wordpic.sum.mid .bubble{font-size:1.52rem}
+.arena.split .wordpic .bubble{padding:.35em .59em}
+.arena.split .clueRow{padding:.16em 0}
+.arena.split .wordpic.trial .bubble{padding:.25em .49em;font-size:1rem;min-width:0}
+.arena.split .wordpic.sum .bubble{font-size:1.54rem;padding:.58em}
+@media(max-aspect-ratio:1/1){
+ .arena .clueRow{padding:.16em 0}
+ .arena .wordpic.trial .bubble{font-size:1.01rem}
+ .arena .wordpic.sum .bubble{font-size:1.66rem}
+ .arena.split .wordpic.trial .bubble{font-size:.92rem}
+}
+@media(max-height:660px) and (max-aspect-ratio:4/5){
+ .arena.single .wordpic .bubble{padding:.3em .51em}
+ .arena.single .wordpic.trial .bubble{font-size:.95rem}
+}

@@ -4,7 +4,7 @@ function modeCard(id,name,description,symbol,accent){
 function modeMenu(){
  return '<div class="lesson">'+courses[course][1]+' '+subject()+'</div><div class="gradecards modes">'+
  modeCard('learn','Belajar • 5 menit','Soal tanpa batas. Salah pun waktumu tidak dipotong.','book','mint')+
- modeCard('challenge','Tantangan','Tiap 5 jawaban, jam makin cepat sampai 1,3×.','time','sun')+
+ modeCard('challenge','Tantangan','Tiap 5 soal, langit berubah dan jam makin cepat hingga 1,3×.','time','sun')+
  modeCard('survival','Survival • 3 nyawa','20 detik tiap soal. Salah atau waktu habis, hilang 1 nyawa.','heart','rose')+'</div>'
 }
 function difficultyMenu(){

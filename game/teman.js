@@ -20,7 +20,19 @@ function cheer(){
 function wordImage(v){
  const {prompt,k}=v.card;
  const size=prompt.length>76?'small':prompt.length>35?'mid':'big';
- return '<div class="wordpic '+size+' '+k+'"><div class="bubble">'+prompt+'</div><div class="little">'+buddy()+'<span>'+courses[k][1]+'</span></div></div>'
+ if(stage==='done'||stage==='waiting')return '<div class="wordpic '+size+' '+k+'"><div class="bubble">'+prompt+'</div></div>';
+ const lines=prompt.split('\n');
+ let layout='story',words=prompt;
+ if(lines.length>1&&lines.every(s=>/^\d+\. /.test(s))){
+   layout='clues';
+   words=lines.map((line,i)=>'<div class="clueRow"><b>'+(i+1)+'</b><span>'+line.replace(/^\d+\. /,'')+'</span></div>').join('')
+ }else if(lines.length===5&&lines[1].includes('→')){
+   layout='trial';
+   const rows=lines.slice(1).map(line=>line.trim().split(/\s+/));
+   words='<strong>'+lines[0].split(' • ')[0]+'</strong><table><thead><tr><th>Uji</th><th>Awal</th><th>Akhir</th></tr></thead><tbody>'+
+    rows.map(([name,a,,b])=>'<tr><th>'+name+'</th><td>'+a+'</td><td>'+b+'</td></tr>').join('')+'</tbody></table>'
+ }else if(k==='math'&&/^[\d\s×−+()·?]+$/.test(prompt))layout='sum';
+ return '<div class="wordpic '+size+' '+k+' '+layout+'">'+cardSky()+'<div class="bubble">'+words+'</div><div class="little">'+buddy()+'</div></div>'
 }
 function uniqueArt(o,tag){
  return media(o).replaceAll('id="coast"','id="coast'+tag+'"').replaceAll('href="#coast"','href="#coast'+tag+'"').replaceAll('waterlines','waterlines'+tag)

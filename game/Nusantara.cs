@@ -129,7 +129,7 @@ internal sealed class Game: Form {
     }
 
     public Game() {
-        Text="Petualangan Si Jenius 4.7";
+        Text="Petualangan Si Jenius 4.8";
         BackColor=Color.FromArgb(30,174,228);
         StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(1280,720);
@@ -410,6 +410,7 @@ internal sealed class Game: Form {
                 const racer=players[0];
                 for(let n=0;n<=16;n++){
                     const rate=(10+Math.min(3,Math.floor(n/5)))/10;
+                    if(journey!==racer.speedLevel-1||journeys[journey].bpm!==Math.round(rate*100)||!document.querySelector('.skyBadge'))return 'theme';
                     if(racer.rate!==rate||Math.abs(remainAt(racer.q.opened,racer)-remainAt(racer.q.opened+1000,racer)-1000*rate)>.01)return 'pace';
                     choose(0,racer.q.opts.indexOf(racer.q.correct));feedbackDue=0;refresh();
                 }

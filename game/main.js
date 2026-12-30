@@ -73,7 +73,7 @@ function pane(p){
  const score='<div class="pscore">'+(duel?'<span class="layoutName" id="layout'+i+'"></span><span class="padSignal" id="input'+i+'"></span><strong id="seat'+i+'">'+itemLabel+'</strong>':'')+'<span id="combo'+i+'">'+(p.combo?'🔥 '+p.combo:'')+'</span>'+icon('star')+'<b id="pts'+i+'">'+p.score+'</b></div>';
  const title=o.boss?'👑 BOSS • 500 poin':duel?'Kelas '+p.grade+' • Soal '+p.number:levelNames[o.tier]+' • '+(10-p.hits%10)+' benar lagi ke Boss';
  const visual=o.type==='daily'&&o.lifeKind===0?shop(p):uniqueArt(o,'p'+i);
- return '<section class="lane lane'+i+(o.boss?' bossLane':'')+'" id="lane'+i+'"><div class="lane-top"><div class="turnname '+(o.boss?'boss':'')+'">'+title+'</div>'+score+'</div>'+
+ return '<section class="lane lane'+i+(o.boss?' bossLane':'')+'" id="lane'+i+'"><div class="lane-top"><div class="turnname '+(o.boss?'boss':'')+'">'+title+'</div>'+(duel?'':journeyBadge())+score+'</div>'+
  '<div class="panel quiz"><div class="media" id="pic'+i+'">'+visual+'</div>'+
  '<div class="question"><div class="topic">'+courses[o.course][0]+(duel?'':' • Kelas '+p.grade)+' • '+o.title+'</div><h1>'+o.q+'</h1>'+
  '<div class="answers '+(compact?'compact':'long')+'">'+o.opts.map((v,j)=>'<button class="answer" id="'+optId(i,j)+'"><b>'+letters[j]+'</b><span>'+(o.type==='mapgame'?'Pin '+letters[j]:v)+'</span>'+(p.direct?face(j):'')+'</button>').join('')+'</div></div></div>'+powerBar(p)+'</section>'
@@ -101,8 +101,8 @@ function clockStrip(i){
  return '<div class="track" id="track'+i+'"><i id="fill'+i+'"></i></div><div class="counter" id="counter'+i+'">'+duelLabel+icon('time')+'<span id="time'+i+'"></span></div>'
 }
 function nextTurn(){
- scene('ask');
  for(const p of players)drawFor(p);
+ scene('ask');
  const stop=circle('pause','pause','Jeda');
  const hud=duel?'<div class="duel-clock">'+clockStrip(0)+'</div>'+stop+'<div class="duel-clock">'+clockStrip(1)+'</div>':
    stop+'<span class="tag" id="roundtag">'+(mode==='lan'?'Lawan • '+room.rival:'Soal '+turn)+'</span>'+roundBadge(players[0])+clockStrip('');
@@ -120,7 +120,7 @@ function wire(p){
   showPins(p);updateCursor(p)
 }
 function advanceDuel(p){
- drawFor(p);$('lane'+p.i).outerHTML=pane(p);wire(p);showSeats();
+ drawFor(p);syncJourney();$('lane'+p.i).outerHTML=pane(p);wire(p);showSeats();
  $('live').textContent='Pemain '+(p.i+1)+'. '+p.q.q
 }
 function renderClock(){

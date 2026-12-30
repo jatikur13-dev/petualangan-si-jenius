@@ -56,6 +56,7 @@ function guideText(){
  rule('star','<b>Combo dan Boss</b>Tiap 5 benar beruntun memberi bonus 250 poin. Setelah tiap 10 jawaban benar, hadapi Boss senilai 500 poin. Soal menyesuaikan kemampuanmu.')+
  rule('time','<b>Atur waktu bermain</b>Jumlah soal bebas. Belajar 5 menit. Di Survival, kamu punya 3 nyawa dan selalu 20 detik tiap soal, termasuk Boss. Salah atau waktu habis? Satu hati kosong. Saat waktu habis, langsung lanjut selama masih ada hati.')+
  rule('time','<b>Tantangan makin cepat</b>Benar +1 detik, salah −3 detik. Tiap 5 jawaban, jam makin cepat hingga 1,3×. Di level 4, setiap 10 detik jam berkurang 13 detik.')+
+ rule('note','<b>Langit dan musik</b>Di Tantangan, tiap 5 soal warna langit berubah dan musik makin cepat. Di Survival dan Belajar, kumpulkan 5 jawaban benar untuk pindah suasana. Dalam duel satu layar, kumpulkan 10 jawaban benar berdua. Belajar selalu bertempo tenang. Pilih Tempo Tetap di Pengaturan untuk menjaga kecepatan musik tanpa mengubah jam permainan.')+
  rule('hint','<b>Bantuan</b>R2 / RT untuk petunjuk selama bermain. LB / L1 menyisakan dua pilihan. RB / R1 membekukan waktu 5 detik di Belajar, Tantangan dan Duel satu layar. Keduanya sekali per ronde. Di kios, tekan analog kanan (R3) untuk menambah barang dan L2 / LT untuk mengurangi.')+
  rule('pad','<b>Duel lintas kelas</b>Pilih kelas 4, 5 atau 6 untuk tiap pemain. Setelah masuk dengan stik, tekan kiri atau kanan untuk mengganti kelasmu. Soal mengikuti kelas masing-masing. Jam masing-masing 2 menit, benar +1 detik, salah −3 detik. Keyboard P1 memakai A–D, H, Q, R, T dan P2 memakai 1–4, I, O, P, U.')+
  (window.Lokal?rule('pin','<b>Duel 2 HP</b>Hubungkan kedua HP ke satu Wi-Fi atau hotspot pribadi. Pemain pertama membuat ruang. Pemain kedua memilih Gabung ruang lalu memindai QR atau mengetik alamat dan PIN. Soal berbeda, waktu 2 menit tanpa jeda. Kamera hanya dipakai untuk memindai QR.'):'')+
@@ -94,6 +95,7 @@ function closeDialog(resume=true){
     if(stage==='feedback')feedbackDue+=elapsed;
     lost=''
   }
+  if(!player&&musicLevel)unlockMusic();
   focus(lastFocus)
  }
 }

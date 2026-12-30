@@ -42,6 +42,7 @@ Peta memakai geometri Indonesia dari Natural Earth 1:50m. Garis pantai disederha
 
 ## Musik, huruf, dan pustaka
 
+- Musik permainan *Langit Pagi*, *Bukit Ungu*, *Puncak Bara* dan *Laut Bintang* memakai [partitur dan sintesis instrumen lokal](../game/irama.js). Keempat suasana memakai [ilustrasi SVG](../game/langit.js) yang digambar untuk permainan ini.
 - Musik *Terbang Pagi* dibuat untuk game ini. [Kode pembuat musik](../music/musik.py) menggunakan NumPy, SciPy, SoundFile, dan FFmpeg.
 - [Lilita One](../game/data/LilitaOne.txt) dan [Nunito](../game/data/Nunito.txt) menggunakan SIL Open Font License 1.1.
 - [SDL3 3.4.22](https://github.com/libsdl-org/SDL/tree/release-3.4.22) membaca stik di Windows. [Lisensi zlib](https://github.com/libsdl-org/SDL/blob/release-3.4.22/LICENSE.txt) disertakan dalam EXE.

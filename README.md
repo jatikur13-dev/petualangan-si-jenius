@@ -2,7 +2,7 @@
 
 Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung kembalian di kios, atau tantang teman dalam duel yang dimulai dengan dua menit per pemain. Setiap pemain mendapat soal berbeda dan bisa langsung lanjut setelah menjawab.
 
-**[Unduh EXE Windows 4.7](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.7/Petualangan-Si-Jenius-4.7.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.7](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.7/Petualangan-Si-Jenius-4.7.html)**
+**[Unduh EXE Windows 4.8](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.8/Petualangan-Si-Jenius-4.8.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.8](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.8/Petualangan-Si-Jenius-4.8.html)**
 
 [Semua rilis dan SHA-256](https://github.com/jatikur13-dev/petualangan-si-jenius/releases) · [Panduan keluarga dan guru](docs/Cara-Main.txt)
 
@@ -16,9 +16,26 @@ Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung ke
 | Windows 64-bit | Jalankan EXE di PC dengan Microsoft Edge WebView2 Runtime. Menu langsung siap dikendalikan dengan stik. |
 | Browser | Unduh satu berkas HTML, lalu buka di Chrome atau Edge. Semua gambar, soal, dan musik sudah ada di dalamnya. |
 
-Di Windows dan HTML 4.7, pilih **Main Sendiri → pelajaran → kelas 4, 5, atau 6 → mode**. Pilih Geografi, Matematika, IPA, Bahasa Indonesia, Bahasa Inggris, Sejarah Indonesia, atau Pengetahuan Umum. Coba juga Campuran, Peta Interaktif, dan Misi Sehari-hari.
+Di Windows dan HTML 4.8, pilih **Main Sendiri → pelajaran → kelas 4, 5, atau 6 → mode**. Pilih Geografi, Matematika, IPA, Bahasa Indonesia, Bahasa Inggris, Sejarah Indonesia, atau Pengetahuan Umum. Coba juga Campuran, Peta Interaktif, dan Misi Sehari-hari.
 
 ![Pilihan kelas 4, 5 dan 6 untuk IPA](docs/18-Pilih-Kelas.png)
+
+### Perjalanan dari pagi sampai malam
+
+[Putar cuplikan empat aransemen, 36 detik](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.8/Empat-Langit-4.8.mp3). Musik dibuat di dalam game dan bisa diputar tanpa koneksi. Cuplikan memperdengarkan empat birama dari tiap suasana.
+
+| 1 · Langit Pagi | 2 · Bukit Ungu |
+|---|---|
+| ![Kartu petunjuk bernomor di pulau saat pagi](docs/20-Langit-Pagi.png) | ![Tabel pengamatan di bukit saat senja](docs/21-Bukit-Ungu.png) |
+| **3 · Puncak Bara** | **4 · Laut Bintang** |
+| ![Soal Boss dengan bingkai emas](docs/22-Puncak-Bara.png) | ![Soal malam di bawah bulan sabit](docs/23-Laut-Bintang.png) |
+
+Di **Pengaturan** atau **Jeda**, tekan tombol di bawah **Tempo musik** untuk beralih antara **Dinamis** dan **Tetap**. Tempo tetap memberi irama 100 ketuk per menit dan jam permainan tetap mengikuti aturan mode. Volume musik dan efek suara bisa diatur terpisah. Pilihan berlaku selama game terbuka.
+
+- **Tantangan** mengikuti tabel di bawah. Musik beralih bertahap. Tinggi nada tidak berubah ketika tempo naik.
+- **Survival** berganti suasana setiap lima jawaban benar sampai tahap keempat. Waktu menjawab tetap 20 detik.
+- **Belajar** juga berganti suasana setiap lima jawaban benar, dengan tempo tetap 100 BPM.
+- **Duel satu layar** berganti suasana setiap sepuluh jawaban benar gabungan. Kedua pemain mendengar satu irama dan masing-masing tetap punya jam sendiri.
 
 ### Bank latihan
 
@@ -28,9 +45,9 @@ Game menyusun soal dari contoh, pasangan konsep, tabel pengamatan, bacaan, lokas
 
 Saat menjawab soal tentang makanan hewan, bandingkan makanan kedua hewan. Keempat jawaban sama-sama memakai istilah kelompok hewan. Untuk soal hitungan, perhatikan angkanya karena pilihan memakai satuan yang sama.
 
-![Pilihan sejenis untuk kelinci dan ayam](docs/19-IPA.png)
+![Hitungan di papan tulis](docs/24-Hitung.png)
 
-## Aturan Windows dan HTML 4.7
+## Aturan Windows dan HTML 4.8
 
 Tidak ada batas jumlah soal. Dalam Main Sendiri, setiap kelas dan pelajaran punya urutan acak sendiri. **Main Lagi** mengulang skor dari nol dan melanjutkan urutan soal yang tersisa. Soal yang salah masuk ke rapor. Setelah 5.000 soal atau saat aplikasi dibuka kembali, bank itu diacak dari awal. Menutup game atau memuat ulang halaman menghapus riwayat. Tiap 10 jawaban benar, soal berikutnya adalah **Boss** senilai 500 poin. Setelah itu ronde berlanjut.
 
@@ -41,26 +58,26 @@ Tidak ada batas jumlah soal. Dalam Main Sendiri, setiap kelas dan pelajaran puny
 | Survival | Selalu 20 detik per soal, termasuk Boss. Salah atau kehabisan waktu mengosongkan satu hati. Jika waktu habis, soal berikutnya langsung tampil selama masih ada hati. Ketika hati terakhir kosong, rapor muncul. |
 | Duel | Di PC, masing-masing mulai dengan 2 menit. Benar +1 detik, salah −3 detik. Skor tertinggi menang. |
 
-Jawaban benar bernilai **100 poin**. Setiap lima jawaban benar beruntun memberi bonus **250 poin**. Setelah sepuluh jawaban benar, kamu mendapat soal Boss bernilai **500 poin**. Buka rapor di akhir ronde untuk melihat soal yang salah dan cara menjawabnya. Saat bermain lagi, soal diacak dan hasil lama tidak disimpan.
+Jawaban benar bernilai **100 poin**. Setiap lima jawaban benar beruntun memberi bonus **250 poin**. Setelah sepuluh jawaban benar, kamu mendapat soal Boss bernilai **500 poin**. Buka rapor di akhir ronde untuk melihat soal yang salah dan cara menjawabnya. Saat bermain lagi, skor kembali ke nol dan urutan soal solo berlanjut.
 
 ![Survival dengan dua nyawa tersisa dan satu hati kosong](docs/16-Survival.png)
 
-### Kecepatan jam Tantangan
+### Kecepatan jam dan tempo Tantangan
 
-| Soal | Level | Waktu yang terpakai dalam 10 detik nyata |
-| --- | --- | --- |
-| 1–5 | 1 | 10 detik |
-| 6–10 | 2 | 11 detik |
-| 11–15 | 3 | 12 detik |
-| 16 dan seterusnya | 4 | 13 detik |
+| Soal | Level | Waktu terpakai dalam 10 detik nyata | Warna langit | Tempo dinamis |
+| --- | --- | --- | --- | --- |
+| 1–5 | 1 | 10 detik | Biru pagi | 100 BPM |
+| 6–10 | 2 | 11 detik | Ungu senja | 110 BPM |
+| 11–15 | 3 | 12 detik | Merah bara | 120 BPM |
+| 16 dan seterusnya | 4 | 13 detik | Biru kehitaman | 130 BPM |
 
 Jam Tantangan berhenti sebentar saat game menampilkan hasil jawaban. Angka di atas berlaku untuk ketiga pilihan durasi. Memulai ronde baru mengembalikan kecepatan awal.
 
-![Tantangan pada level empat](docs/17-Tantangan.png)
+![Dua pemain pada tahap Laut Bintang](docs/25-Duel-Malam.png)
 
 ### Memeriksa versi
 
-Judul jendela dan menu Pengaturan menampilkan versi 4.7. Game berjalan luring. Untuk memperbarui, unduh dan buka EXE atau HTML yang baru. Rilis ini tidak mengganti salinan lama di perangkat.
+Judul jendela dan menu Pengaturan menampilkan versi 4.8. Game berjalan luring. Untuk memperbarui, unduh dan buka EXE atau HTML yang baru. Rilis ini tidak mengganti salinan lama di perangkat.
 
 ## Duel dengan dua HP
 
@@ -71,7 +88,7 @@ Judul jendela dan menu Pengaturan menampilkan versi 4.7. Game berjalan luring. U
 
 HP pertama menjadi tuan rumah sementara. Kedua HP bertukar pengaturan ronde dan skor melalui jaringan lokal. Izin kamera hanya diperlukan untuk pemindaian QR. Jika ada beberapa alamat jaringan, coba **Ganti alamat** dan pindai QR baru. Jika Wi-Fi membatasi hubungan antarperangkat, coba hotspot pribadi. Bluetooth langsung belum didukung.
 
-## Duel dua stik di Windows dan HTML 4.7
+## Duel dua stik di Windows dan HTML 4.8
 
 1. Gunakan **mouse, keyboard atau stik** untuk memilih **Duel 2 Pemain** dan pelajaran. Klik **Mulai Duel** atau tekan Enter kapan saja. Stik tetap bisa didaftarkan setelah soal tampil.
 2. P1 menekan **A / ✕** di stik yang diinginkan. Lepaskan, lalu P2 menekan **A / ✕** di stik lain. Dua tombol pendaftaran ini tidak dihitung sebagai jawaban. Stik lain boleh tetap aktif.
@@ -85,7 +102,7 @@ HP pertama menjadi tuan rumah sementara. Kedua HP bertukar pengaturan ronde dan 
 
 Pilih **Alternatif** dengan RT / R2 untuk menjawab langsung memakai A, B, X, Y atau ✕, ○, □, △. Dalam mode Normal, tekan lalu lepas tombol arah untuk setiap langkah. Menahan arah tidak mengulang gerakan.
 
-EXE 4.7 memakai urutan gerakan analog, tekanan dan pelepasan tombol dari SDL3, termasuk ketika beberapa gerakan terjadi di antara dua pembacaan. Saat hasil jawaban terlihat, panel tersebut mengabaikan tombol jawaban sampai soal baru tampil. Tunggu sekitar 0,34 detik setelah benar atau 0,51 detik setelah salah. Pemain lain tetap bisa menjawab.
+EXE 4.8 memakai urutan gerakan analog, tekanan dan pelepasan tombol dari SDL3, termasuk ketika beberapa gerakan terjadi di antara dua pembacaan. Saat hasil jawaban terlihat, panel tersebut mengabaikan tombol jawaban sampai soal baru tampil. Tunggu sekitar 0,34 detik setelah benar atau 0,51 detik setelah salah. Pemain lain tetap bisa menjawab.
 
 ### Jika stik terdaftar tapi tombolnya tidak bereaksi
 
@@ -129,6 +146,6 @@ Pada ROG Ally, gunakan [Gamepad Mode di Command Center](https://rog.asus.com/uk/
 - [Membuat HTML, EXE, dan APK serta menjalankan pengujian](docs/BUILD.md)
 - [Sumber materi, kredit foto, musik, dan lisensi komponen](docs/KREDIT.md)
 
-**Pengujian PC 4.7** meliputi 30 kombinasi pilihan solo dan kelas, sembilan pasangan kelas pada duel, serta simulasi tiga stik SDL di EXE. Pengujian langsung tombol fisik di ROG Ally masih diperlukan untuk memastikan perilaku perangkat tersebut.
+**Pengujian PC 4.8** meliputi 30 kombinasi pilihan solo dan kelas, sembilan pasangan kelas pada duel, serta simulasi tiga stik SDL di EXE. Pengujian langsung tombol fisik di ROG Ally masih diperlukan untuk memastikan perilaku perangkat tersebut.
 
 Game Windows menggunakan WebView2 untuk tampilan dan C# untuk membaca stik. HTML mandiri menggunakan Gamepad API browser. APK 4.1 diuji pada emulator Android 15 sebagai tamu dengan lawan simulasi di PC. Duel dua HP fisik belum diuji.

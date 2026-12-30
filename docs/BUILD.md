@@ -6,7 +6,7 @@ Jalankan perintah dari direktori `game`. Gunakan Python 3.10 atau lebih baru. Ja
 
 ```powershell
 cd game
-python -X utf8 build.py Petualangan-Si-Jenius-4.7.html
+python -X utf8 build.py Petualangan-Si-Jenius-4.8.html
 ```
 
 Buka hasilnya langsung di browser. Tahap ini hanya menggunakan pustaka standar Python dan berkas lokal. `page.html` adalah templat. `build.py` menggabungkan kode, data, tampilan, foto, huruf, peta, dan musik menjadi satu berkas.
@@ -16,6 +16,7 @@ Buka hasilnya langsung di browser. Tahap ini hanya menggunakan pustaka standar P
 Siapkan Node.js 20 atau lebih baru di PATH. Jalankan dari direktori `game`.
 
 ```powershell
+node uji-irama.cjs
 node test-data.cjs
 node uji-bank-kelas.cjs
 node cek-bahasan.cjs
@@ -23,6 +24,8 @@ python -X utf8 uji-soal.py
 node acak41.cjs
 node uji-lan-bank.cjs
 ```
+
+Uji irama memakai jam simulasi dan penampung kejadian nada. Uji ini memeriksa 2.048 langkah not seperdelapan, instrumen, perpindahan tempo, jeda dan 24 pasangan warna teks dengan latarnya. Uji EXE bawaan memeriksa identitas suasana serta tempo sasaran pada setiap pergantian level. Musik dan efek suara dibisukan dalam uji EXE bawaan. Untuk memeriksa bunyi, gunakan permainan biasa. Mulai Tantangan, jawab 16 soal, periksa tempo di Jeda dan coba pilihan Tetap.
 
 Uji bank membentuk semua 135.000 variasi dari sembilan kumpulan dan tiga kelas. Per kumpulan, uji menuntut 5.000 identitas unik serta 5.000 kombinasi teks dan data gambar berbeda tanpa posisi pilihan. Uji juga memeriksa bahwa soal yang muncul di dua kelas memiliki identitas konsisten untuk pembagian duel. Simulasi IPA mengganti ronde setiap tujuh soal sampai setiap bank habis dan memeriksa pengacakan berikutnya. Uji ini tidak menilai semua fakta atau kesesuaian kurikulum secara manual.
 
@@ -35,7 +38,7 @@ Gunakan Windows 64-bit dengan kompilator .NET Framework di `C:\Windows\Microsoft
 ```powershell
 python -X utf8 deps.py windows
 python -X utf8 deps.py sdl
-.\compile.ps1 -Html .\Petualangan-Si-Jenius-4.7.html -Output .\Petualangan-Si-Jenius-4.7.exe
+.\compile.ps1 -Html .\Petualangan-Si-Jenius-4.8.html -Output .\Petualangan-Si-Jenius-4.8.exe
 ```
 
 `deps.py` mengambil Microsoft.Web.WebView2 1.0.4402.50 dari NuGet dan memeriksa SHA-256 sebelum menyiapkan tiga DLL yang dibutuhkan. Jika paket sudah tersedia, gunakan `python deps.py windows --file lokasi-paket.nupkg`.
@@ -45,7 +48,7 @@ Perintah `deps.py sdl` memeriksa SHA-256 paket [SDL3 3.4.22 x64](https://github.
 Untuk memeriksa navigasi stik di dalam EXE tanpa mengirim tombol ke aplikasi lain, jalankan pengujian lokal. Kode keluar 0 berarti pengujian lulus. Pengujian menghubungkan tiga stik virtual SDL langsung ke pembaca EXE. Pengujian memeriksa pendaftaran P1 dan P2 sebelum dan sesudah klik Mulai Duel, isolasi tombol stik ketiga, sambung ulang, dua jam, dan jawaban yang tercatat. Uji ini tidak membuktikan koneksi Bluetooth, dongle maupun respons perangkat Windows fisik.
 
 ```powershell
-$uji = Start-Process -FilePath .\Petualangan-Si-Jenius-4.7.exe -ArgumentList '--uji-lokal' -WindowStyle Hidden -Wait -PassThru
+$uji = Start-Process -FilePath .\Petualangan-Si-Jenius-4.8.exe -ArgumentList '--uji-lokal' -WindowStyle Hidden -Wait -PassThru
 $uji.ExitCode
 ```
 
@@ -57,7 +60,7 @@ Uji EXE juga mengirim tekanan singkat yang sudah dilepas sebelum pembacaan berik
 
 Pengujian meliputi kelas 4 melawan kelas 6, tiga batas waktu Survival, dua Boss, waktu 20 detik tiap soal dan empat kecepatan Tantangan. Jam Tantangan menyimpan sisa waktu permainan ketika jawaban ditampilkan. Bonus dan penalti dihitung dalam detik permainan, sedangkan fitur beku berlangsung lima detik nyata.
 
-Uji bawaan EXE 4.7 juga memeriksa dua gerakan yang dipisahkan oleh pelepasan sangat singkat. P1 menekan arah yang sama dua kali dan P2 membalik arah lalu menjawab. Pada soal berikutnya, P1 menggeser analog sebelum A dan P2 menggesernya sesudah A. Kedua urutan harus menghasilkan pilihan yang berbeda.
+Uji bawaan EXE 4.8 juga memeriksa dua gerakan yang dipisahkan oleh pelepasan sangat singkat. P1 menekan arah yang sama dua kali dan P2 membalik arah lalu menjawab. Pada soal berikutnya, P1 menggeser analog sebelum A dan P2 menggesernya sesudah A. Kedua urutan harus menghasilkan pilihan yang berbeda.
 
 Pembaca SDL3 menyimpan perubahan tombol, posisi tombol arah dan sumbu analog kiri per perangkat hingga pembacaan berikutnya. Saat konfirmasi masuk, posisi analog memakai perubahan yang mendahuluinya. Status terakhir digunakan untuk menyelaraskan pembacaan dan menangani kontrol tanpa peristiwa SDL. Lihat [struktur peristiwa SDL3](https://github.com/libsdl-org/SDL/blob/release-3.4.22/include/SDL3/SDL_events.h). Jaminan urutan ini terbatas pada peristiwa yang benar-benar diterima SDL3. Windows.Gaming.Input, XInput dan HTML mandiri tetap membaca status saat itu.
 
@@ -69,7 +72,7 @@ Skrip pengemasan ditujukan untuk Windows dengan Android Studio dan Android SDK. 
 
 ```powershell
 python -X utf8 deps.py android
-python -X utf8 android.py Petualangan-Si-Jenius-4.7.html pkg41
+python -X utf8 android.py Petualangan-Si-Jenius-4.8.html pkg41
 ```
 
 Dependensi QR memakai ZXing Core 3.5.3 dari Maven Central. Untuk paket lokal gunakan `python deps.py android --file core-3.5.3.jar`. APK hasil kompilasi ada di `pkg41`. Nama folder keluaran harus baru.
@@ -83,4 +86,5 @@ Dependensi QR memakai ZXing Core 3.5.3 dari Maven Central. Untuk paket lokal gun
 - `game/main.js`, `game/menu.js`, `game/kontrol.js` dan `game/rapor.js` mengatur permainan, masukan, dan hasil.
 - `game/duahp.js`, `game/Lokal.java` dan `game/Pindai.java` mengatur ruang duel lokal dan pemindaian QR.
 - `game/Nusantara.cs` menjalankan tampilan kuis WebView2 dan panel pemeriksaan stik Windows. `game/EngineStik.cs` menangani perubahan tombol dan satu langkah per dorongan analog. `game/WindowsPads.cs` membaca XInput dan Windows.Gaming.Input. `game/Stik.cs` membaca SDL3. Hanya satu pembaca aktif mengirim perintah ke game. HTML mandiri memakai Gamepad API browser.
-- `music/musik.py` berisi komposisi musik. MP3 sudah tersedia di direktori game sehingga pembuatan ulang musik bersifat opsional.
+- `game/irama.js` membuat sampel instrumen dan menjadwalkan nada dengan jam Web Audio. `game/lagu.js` mengatur transisi, pengaturan, dan jeda. `game/langit.js` serta `game/langit.css` memuat pemandangan dan warna. `game/teman.js` menata kartu sesuai isi soal.
+- `music/musik.py` berisi musik beranda. MP3 sudah tersedia di direktori game sehingga pembuatan ulang musik bersifat opsional.

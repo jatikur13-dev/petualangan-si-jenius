@@ -38,7 +38,7 @@ const focus=(id)=>{
  b.focus({preventScroll:true})
 };
 // MUSIK
-const scene=s=>{stage=s;document.body.classList.toggle('game',s!=='home');applyMix()};
+const scene=s=>{stage=s;document.body.classList.toggle('game',s!=='home');syncJourney()};
 function tone(kind){
  if(!sound||!window.AudioContext)return;
  try{
@@ -69,7 +69,7 @@ function dialog(mode){
  }
  modal=mode;applyMix();$('shade').hidden=false;['main','top'].forEach(k=>$(k).inert=true);
  let title='',content='',defaultBtn='dismiss';
- const settingsSound='<div class="setting"><div><b>Musik</b><small>Terbang Pagi</small></div><div class="choices">'+['Mati','Pelan','Sedang'].map((v,i)=>'<button id="music'+i+'" class="pill '+(i===musicLevel?'selected':'')+'" aria-pressed="'+(musicLevel===i)+'">'+v+'</button>').join('')+'</div></div><div class="setting"><b>Efek suara</b><button id="sound2" class="pill selected">'+icon(sound?'audio':'muted')+(sound?'Aktif':'Mati')+'</button></div>';
+ const settingsSound=scoreSettings();
  if(mode.startsWith('net')){[title,content,defaultBtn]=netPage(mode)}else if(mode==='courses'){
   title=duel?'Duel • Pilih pelajaran':'Pilih pelajaran';defaultBtn='go-geo';content=gallery()
  }else if(mode==='ready'){
@@ -87,7 +87,7 @@ function dialog(mode){
   title='Cara Main';
   content=guideText();
  }else if(mode==='settings'){
-  title='Pengaturan • v4.7';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Main Lagi melanjutkan acakan soal. Saat game ditutup, riwayat dan skor hilang.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
+  title='Pengaturan • v4.8';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Main Lagi melanjutkan acakan soal. Saat game ditutup, riwayat dan skor hilang.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
  }else if(mode==='pause'){
   title='Jeda';defaultBtn='resume';
   content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost||pauseSummary())+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'+(duel?button('pairAgain','Pasangkan ulang stik','pad'):'')+(native?button('diagnostics','Cek stik · F2','gear'):'')
@@ -113,7 +113,7 @@ function dialog(mode){
  bind('launch',launchDuel);bind('survival',()=>start('survival'));status();
  if($('legal'))$('legal').textContent=licenses;
  for(const k of ['dismiss','resume','close'])bind(k,()=>cancel());
- bind('sound2',toggleSound);bind('refs',()=>{prev=mode;dialog('refs')});bind('retire',()=>dialog('quit'));bind('quit',()=>finish(false));
+ bind('tempoMode',toggleTempo);bind('sound2',toggleSound);bind('refs',()=>{prev=mode;dialog('refs')});bind('retire',()=>dialog('quit'));bind('quit',()=>finish(false));
  bind('back',()=>cancel());
  bind('exitNow',()=>{if(native&&modal==='exitGame')native.postMessage('exit')});
  for(let g=4;g<=6;g++)bind('grade'+g,()=>{grade=g;dialog('mode')});
@@ -150,5 +150,5 @@ function media(o){
 $('scene').style.setProperty('--sea','url("'+photos.raja+'")');
 $('sparks').innerHTML=[[26,18,1.7],[71,13,1.3],[19,33,1],[82,28,.9],[69,67,1.3],[30,78,.9],[76,73,.72],[37,9,.65],[12,75,1.1],[88,61,.8]].map(([x,y,w],i)=>'<i style="left:'+x+'%;top:'+y+'%;width:'+w+'rem;animation-delay:-'+(i*.63)+'s"></i>').join('');
 // KONTROL
-home();
+placeSky();home();
 setInterval(refresh,30);if(!native)setInterval(pollWebPads,12);
