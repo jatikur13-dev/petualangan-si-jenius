@@ -2,7 +2,7 @@ function modeCard(id,name,description,symbol,accent){
  return '<button class="gradecard modecard '+accent+'" id="'+id+'"><b>'+icon(symbol)+'</b><span><strong>'+name+'</strong><small>'+description+'</small></span>'+icon('next')+'</button>'
 }
 function modeMenu(){
- return '<div class="lesson">'+icon(grade?'calc':'globe')+subject()+'</div><div class="gradecards modes">'+
+ return '<div class="lesson">'+courses[course][1]+' '+subject()+'</div><div class="gradecards modes">'+
  modeCard('learn','Belajar • 5 menit','Soal tanpa batas. Salah pun waktumu tidak dipotong.','book','mint')+
  modeCard('challenge','Tantangan','Tiap 5 jawaban, jam makin cepat sampai 1,3×.','time','sun')+
  modeCard('survival','Survival • 3 nyawa','20 detik tiap soal. Salah atau waktu habis, hilang 1 nyawa.','heart','rose')+'</div>'

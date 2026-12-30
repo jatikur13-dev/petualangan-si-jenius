@@ -48,7 +48,7 @@ params['CSS']+='\n'+read('touch.css')+'\n'+read('kelas.css')+'\n'+read('hasil.cs
 params['BANK']+='\n'+read('matematika.js')+'\n'+read('gambar.js')+'\n'+read('hasil.js')+'\n'+read('nilai.js')+'\n'+read('alur.js')
 params['GAME']="const songData='"+data('Terbang-Pagi.mp3','audio/mpeg').split(',')[1]+"';\n"+params['GAME'].replace('// MUSIK',read('lagu.js'))
 params['CSS']+='\n'+read('jenius.css')+'\n'+read('stik.css')
-params['BANK']+='\nconst rawLessons='+js(read('pelajaran.txt'))+';\n'+'\n'.join(read(k+'.js') for k in ['materi','teman','menu','main','rapor','duahp'])
+params['BANK']+='\n'+'\n'.join(read(k+'.js') for k in ['materi','tema','paket','terapan','teman','menu','main','rapor','duahp'])
 params['GAME']=params['GAME'].replace('// KONTROL',read('stik.js')+'\n'+read('kontrol.js'))
 s=read('page.html')
 for k,v in params.items():s=s.replace('%%'+k+'%%',v)
@@ -57,4 +57,3 @@ target=Path(sys.argv[1] if len(sys.argv)>1 else 'test.html')
 if target.exists(): raise FileExistsError(target)
 target.write_bytes(s.replace('\n','\r\n').encode('utf8'))
 print(target,target.stat().st_size)
-

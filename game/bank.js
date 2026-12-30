@@ -5,7 +5,7 @@ const zones=['WIB','WITA','WIT'],compass=['utara','timur','selatan','barat'],isl
 // Pengecoh tambahan disesuaikan dengan pertanyaan agar tidak ada dua jawaban benar.
 const tambahanFoto=[
  ['Kepulauan Aru','Kepulauan Bangka Belitung'],['Papua Tengah','Maluku Utara'],['Tanjung','Delta'],['Way Kambas','Baluran'],['Nusa Tenggara Barat','Maluku'],['Kawah','Lembah'],
- ['Kepulauan Aru','Kepulauan Seribu'],['Palembang','Mataram'],['Gurun pasir','Rel kereta'],['Gunung Semeru','Gunung Merapi'],['Jawa Tengah','Lampung'],['Selat','Delta'],['Dataran rendah','Lembah sungai'],
+ ['Kepulauan Aru','Kepulauan Seribu'],['Palembang','Mataram'],['Air sungai','Air danau'],['Gunung Semeru','Gunung Merapi'],['Jawa Tengah','Lampung'],['Selat','Delta'],['Dataran rendah','Lembah sungai'],
  ['Dieng','Muaro Jambi'],['Banten','Bali'],['Lombok','Kalimantan'],['Hasil endapan sungai','Bentuk alami gua'],
  ['Jam Gadang','Tugu Khatulistiwa'],['Medan','Denpasar'],['Flores','Kalimantan'],['Garis lintang','Judul peta'],
  ['Madura','Jawa'],['Danau Sentani','Danau Maninjau'],['Selalu lebih panas','Selalu sama panas'],['Ada di tengah laut','Airnya selalu beku'],
@@ -88,11 +88,24 @@ function makeStories(){
    if(key==='WIT'){
      put('photo',photo,()=>qa('Tebak foto',['Misool memakai WIT. Kota mana yang jamnya sama dengan Misool?'],['Jayapura','Jakarta','Denpasar',...extra],['Cari kota di Pulau Papua.','Nama kota ini berakhir dengan kata pura.'],['Misool dan Jayapura sama-sama memakai WIT.','Jika di Misool pukul 7 pagi, di Jayapura juga pukul 7 pagi.'],{photo,label}));continue
    }
+   const related={
+    'Air laut':['Air sungai','Air danau','Air rawa'],
+    'Kawah':['Kaldera','Lereng','Kaki gunung'],
+    'Gunung api':['Gunung lipatan','Bukit kapur','Bukit pasir'],
+    'Kenampakan buatan':['Hasil pelapukan','Endapan vulkanik','Bentang alam karst'],
+    'Lebih sejuk':['Lebih hangat','Sama panasnya','Lebih panas saat malam'],
+    'Airnya mengisi cekungan':['Mengalir dari hulu ke hilir','Mengalir di alur sempit','Bercabang membentuk delta'],
+    'Melindungi habitatnya':['Memusatkan semua di kandang','Memindahkannya ke kebun binatang','Melatihnya menjadi jinak'],
+    'Letusan gunung api':['Pelarutan batu kapur','Pengikisan aliran sungai','Pencairan es gletser'],
+    'Mengurangi erosi':['Mempercepat erosi','Mempercepat aliran air','Memperbesar kemiringan lereng'],
+    'Padi':['Jagung','Gandum','Sorgum'],
+    'Subak':['Banjar','Kelompok tani','Koperasi tani']
+   };
    const safe=(t,alt)=>t.toLowerCase().includes(key.toLowerCase())?alt:t;
    const hints=[x||safe(h1,'Perhatikan lagi bentuk dan suasana tempat pada foto.'),y||safe(h2,'Kata pertama jawaban dimulai dengan '+key[0]+'.')];
    const explanations=e?[e,f]:[fa.includes(key)?fa:key+'. '+fa,fb.includes(key)?fb:key+'. '+fb];
    const visual={photo,label};
-   put('photo',photo,()=>qa('Tebak foto',[q],[key,b,c,...extra],hints,explanations.map(v=>v.trim()),visual))
+   put('photo',photo,()=>qa('Tebak foto',[q],[key,...(related[key]||[b,c,...extra])],hints,explanations.map(v=>v.trim()),visual))
  }
  for(const [q,key,b,c,x,y,e,f] of splitRows(rawNature)){
   const extra=tambahanAlam[ni++];put('nature',q,()=>qa('Alam & peta',[q],[key,b,c,...extra],[x,y],[e,f]));

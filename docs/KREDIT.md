@@ -17,6 +17,11 @@ Foto berikut digunakan untuk latar dan soal Geografi. Lihat [Lisensi Unsplash](h
 | toba.jpg | [supardi sinaga](https://unsplash.com/photos/the-sun-shines-through-the-clouds-over-the-mountains-R5SStAMa7AI) |
 | sawah.jpg | [Armand Mckenzie](https://unsplash.com/photos/green-rice-terraces-in-bali-3yMU_IOO2p4) |
 
+## Latihan kelas 4–6
+
+- [University of Waterloo, Designing Multiple-Choice Questions](https://uwaterloo.ca/centre-for-teaching-excellence/catalogs/tip-sheets/designing-multiple-choice-questions) menjadi acuan untuk menyusun pilihan sejenis yang masuk akal dan memastikan satu kunci jawaban.
+- [Modul Sejarah Indonesia tentang Proklamasi](https://repositori.kemendikdasmen.go.id/20225/1/Kelas%20XI_Sejarah%20Indonesia_KD%203.6.pdf#page=57) dan [Sejarah Revolusi Kemerdekaan di Yogyakarta](https://repositori.kemendikdasmen.go.id/25015/1/SEJARAH%20REVOLUSI%20KEMERDEKAAN%20%281945%20-%201949%29%20DAERAH%20ISTIMEWA%20YOGYAKARTA.pdf#page=54) menjadi rujukan sejarah. Bahasa latihan disesuaikan untuk anak SD.
+
 ## Peta dan materi
 
 Peta memakai geometri Indonesia dari Natural Earth 1:50m. Garis pantai disederhanakan. Pin pada soal menunjukkan perkiraan posisi.

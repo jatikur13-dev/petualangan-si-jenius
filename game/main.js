@@ -38,7 +38,7 @@ function start(selected){
  for(const p of players){
    p.expires=deadline;
    p.grade=duel?battleGrades[p.i]:grade;
-   if(duel||mode==='lan')p.tier=p.grade-4;
+   p.tier=p.grade-4;
    p.direct=alternate[duel?p.i:soloSeat];
    p.deck=newSource();
    if(duel||mode==='lan'){p.deck.side=duel?p.i:room.side;p.deck.seed=seed}
@@ -71,11 +71,11 @@ function pane(p){
  const compact=!duel&&o.opts.every(a=>a.length<=14);
  const itemLabel=duel?'P'+(i+1)+' • Soal '+p.number:subject();
  const score='<div class="pscore">'+(duel?'<span class="layoutName" id="layout'+i+'"></span><span class="padSignal" id="input'+i+'"></span><strong id="seat'+i+'">'+itemLabel+'</strong>':'')+'<span id="combo'+i+'">'+(p.combo?'🔥 '+p.combo:'')+'</span>'+icon('star')+'<b id="pts'+i+'">'+p.score+'</b></div>';
- const title=o.boss?'👑 BOSS • 500 poin':o.retry?'↻ Coba lagi':duel?'Kelas '+p.grade+' • Soal '+p.number:levelNames[o.tier]+' • '+(10-p.hits%10)+' benar lagi ke Boss';
+ const title=o.boss?'👑 BOSS • 500 poin':duel?'Kelas '+p.grade+' • Soal '+p.number:levelNames[o.tier]+' • '+(10-p.hits%10)+' benar lagi ke Boss';
  const visual=o.type==='daily'&&o.lifeKind===0?shop(p):uniqueArt(o,'p'+i);
  return '<section class="lane lane'+i+(o.boss?' bossLane':'')+'" id="lane'+i+'"><div class="lane-top"><div class="turnname '+(o.boss?'boss':'')+'">'+title+'</div>'+score+'</div>'+
  '<div class="panel quiz"><div class="media" id="pic'+i+'">'+visual+'</div>'+
- '<div class="question"><div class="topic">'+courses[o.course][0]+' • '+o.title+'</div><h1>'+o.q+'</h1>'+
+ '<div class="question"><div class="topic">'+courses[o.course][0]+(duel?'':' • Kelas '+p.grade)+' • '+o.title+'</div><h1>'+o.q+'</h1>'+
  '<div class="answers '+(compact?'compact':'long')+'">'+o.opts.map((v,j)=>'<button class="answer" id="'+optId(i,j)+'"><b>'+letters[j]+'</b><span>'+(o.type==='mapgame'?'Pin '+letters[j]:v)+'</span>'+(p.direct?face(j):'')+'</button>').join('')+'</div></div></div>'+powerBar(p)+'</section>'
 }
 function showPins(p){
@@ -151,7 +151,11 @@ function endLane(p){
 function timeIsUp(p,t){
  if(remainAt(t,p)>0)return false;
  if(mode==='survival'){
-   if(!p.lock)lockAnswer(p,-1,t)
+   if(!p.lock){
+     p.lock=true;p.q.chosen=-1;p.q.timedOut=true;p.q.elapsed=t-p.q.opened;
+     applyScore(p);tone('no');
+     if(!p.lives)finish();else nextTurn()
+   }
  }else if(duel)endLane(p);else finish(true);
  return true
 }
@@ -251,7 +255,6 @@ function settle(p){
    const delta=challenge()||duel?(o.hit?' • +1 dtk':' • −3 dtk'):mode==='survival'&&!o.hit?' • −1 nyawa':'';
    $('bar'+i).innerHTML='<span class="'+(o.hit?'yes':'no')+'">'+icon(o.hit?'ok':'close')+word+delta+'</span>';
    for(const pin of $('pic'+i).querySelectorAll('g[data-answer]'))pin.classList.toggle('solved',+pin.dataset.answer===good)
- if(!o.hit&&!o.retry)p.deck.retry.push({due:p.number+3,q:o});
  if(mode==='lan')lanSend('score',p.score);
  tone(o.hit?(o.bonus||o.boss?'end':'ok'):'no');
  renderClock();$('live').textContent=$('bar'+i).textContent

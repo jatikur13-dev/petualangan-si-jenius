@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),read=x=>fs.readFileSync(x,'utf8');
 function device(side){
  const ctx={rawCities:read('wilayah.txt'),rawPhotos:read('foto.txt'),rawNature:read('alam.txt'),rawLessons:read('pelajaran.txt'),console,assert,performance,side};
- vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
+ vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','tema.js','paket.js','terapan.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
 function tone(){}
 this.paths=Object.keys(courses);
 this.deal=(path,seed,g)=>{
@@ -17,7 +17,6 @@ this.deal=(path,seed,g)=>{
     hand.push(JSON.stringify([q.q,a.card?.prompt,a.photo,a.math,a.pin?.i,a.trio?.map(t=>t.i).sort(),a.route?.map(t=>t.i),a.a?.i,a.b?.i,a.hour,a.cm,a.step]));
     q.chosen=(q.opts.indexOf(q.correct)+(Math.random()<.23?1:0))%4;
     applyScore(p);
-    if(!q.hit&&!q.retry)p.deck.retry.push({due:p.number+3,q});
   }
   return hand;
 };
@@ -36,4 +35,3 @@ for(const name of [...a.paths,'map','daily']){
  }
 }
 console.log('Two independent game instances PASS',draws,'draws in 100 LAN rounds');
-

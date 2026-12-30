@@ -3,7 +3,7 @@ const modes={lan:{label:'Duel 2 HP',seconds:120},belajar:{label:'Belajar',second
 const currentMode=()=>mode;
 const battleGrades=[5,5];
 const courseName=()=>trackMode==='map'?'Peta interaktif':trackMode==='daily'?'Misi sehari-hari':courses[course][0];
-const subject=()=>courseName()+(!duel&&['math','mix'].includes(course)&&!trackMode?' • Kelas '+grade:'');
+const subject=()=>courseName()+(!duel?' • Kelas '+grade:'');
 function gradeBar(i){
  return '<div class="gradeBar team'+i+'" role="group" aria-label="Kelas P'+(i+1)+'"><strong>P'+(i+1)+' · Kelas</strong>'+
  [4,5,6].map(g=>'<button id="student'+i+g+'" data-seat="'+i+'" data-grade="'+g+'" aria-label="P'+(i+1)+' kelas '+g+'" aria-pressed="'+(battleGrades[i]===g)+'">'+g+'</button>').join('')+'</div>'
@@ -37,7 +37,7 @@ function home(){
 function pickCourse(k){
  trackMode=['map','daily'].includes(k)?k:'';
  course=k==='map'?'geo':k==='daily'?'math':k;
- dialog(duel?readyScreen():!trackMode&&['math','mix'].includes(course)?'class':'mode')
+ dialog(duel?readyScreen():'class')
 }
 function gallery(){
  return '<div class="catalog">'+Object.entries({...courses,map:['Peta interaktif','📍','Sentuh pin di peta'],daily:['Misi sehari-hari','🛍️','Belanja, jam, panjang']}).map(([k,[name,ic,sub]])=>'<button class="course '+k+'" data-course="'+k+'" id="go-'+k+'"><i>'+ic+'</i><span><b>'+name+'</b><small>'+sub+'</small></span></button>').join('')+'</div>'
@@ -52,12 +52,12 @@ function lobby(){
 function guideText(){
  return rule('pad','<b>Normal atau Alternatif?</b>Tekan R2 / RT di beranda untuk ganti mode stikmu. Normal pakai arah atau analog kiri lalu A atau ✕. Alternatif langsung pilih jawaban dengan empat tombol di kanan.'+
  '<div class="keyGuide">'+answerIds.map(j=>face(j)+' → '+letters[j]).join('&ensp;')+'</div>Di menu, A atau ✕ untuk pilih. B atau ○ untuk kembali. Start untuk jeda. View atau Select untuk layar penuh.'+(native?' Di beranda, B atau ○ untuk keluar.':''))+
- rule('play','<b>Jawab dengan A–D</b>Ketuk pilihan atau pin pada peta. Pakai arah dan Enter di PC. Jawaban benar bernilai 100 poin. Salah? Cari garis hijau dan coba lagi beberapa soal kemudian.')+
+ rule('play','<b>Jawab dengan A–D</b>Ketuk pilihan atau pin pada peta. Pakai arah dan Enter di PC. Jawaban benar bernilai 100 poin. Salah? Lihat jawaban hijau dan baca pembahasannya di rapor.')+
  rule('star','<b>Combo dan Boss</b>Tiap 5 benar beruntun memberi bonus 250 poin. Setelah tiap 10 jawaban benar, hadapi Boss senilai 500 poin. Soal menyesuaikan kemampuanmu.')+
- rule('time','<b>Atur waktu bermain</b>Jumlah soal bebas. Belajar 5 menit. Di Survival, kamu punya 3 nyawa dan selalu 20 detik tiap soal, termasuk Boss. Salah atau waktu habis? Satu hati kosong.')+
+ rule('time','<b>Atur waktu bermain</b>Jumlah soal bebas. Belajar 5 menit. Di Survival, kamu punya 3 nyawa dan selalu 20 detik tiap soal, termasuk Boss. Salah atau waktu habis? Satu hati kosong. Saat waktu habis, langsung lanjut selama masih ada hati.')+
  rule('time','<b>Tantangan makin cepat</b>Benar +1 detik, salah −3 detik. Tiap 5 jawaban, jam makin cepat hingga 1,3×. Di level 4, setiap 10 detik jam berkurang 13 detik.')+
  rule('hint','<b>Bantuan</b>R2 / RT untuk petunjuk selama bermain. LB / L1 menyisakan dua pilihan. RB / R1 membekukan waktu 5 detik di Belajar, Tantangan dan Duel satu layar. Keduanya sekali per ronde. Di kios, tekan analog kanan (R3) untuk menambah barang dan L2 / LT untuk mengurangi.')+
- rule('pad','<b>Duel lintas kelas</b>Pilih kelas 4, 5 atau 6 untuk tiap pemain. Setelah masuk dengan stik, tekan kiri atau kanan untuk mengganti kelasmu. Matematika mengikuti kelasmu. Di pelajaran lain, kelas menentukan tingkat awal. Jam masing-masing 2 menit, benar +1 detik, salah −3 detik. Keyboard P1 memakai A–D, H, Q, R, T dan P2 memakai 1–4, I, O, P, U.')+
+ rule('pad','<b>Duel lintas kelas</b>Pilih kelas 4, 5 atau 6 untuk tiap pemain. Setelah masuk dengan stik, tekan kiri atau kanan untuk mengganti kelasmu. Soal mengikuti kelas masing-masing. Jam masing-masing 2 menit, benar +1 detik, salah −3 detik. Keyboard P1 memakai A–D, H, Q, R, T dan P2 memakai 1–4, I, O, P, U.')+
  (window.Lokal?rule('pin','<b>Duel 2 HP</b>Hubungkan kedua HP ke satu Wi-Fi atau hotspot pribadi. Pemain pertama membuat ruang. Pemain kedua memilih Gabung ruang lalu memindai QR atau mengetik alamat dan PIN. Soal berbeda, waktu 2 menit tanpa jeda. Kamera hanya dipakai untuk memindai QR.'):'')+
  rule('book','<b>Rapor petualangan</b>Lihat medali, gelar, materi dan pembahasan. Gulir dengan atas dan bawah. Kiri dan kanan untuk memilih tombol.')+button('dismiss','Mengerti','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
 }
@@ -69,7 +69,7 @@ function cancel(){
  if(modal==='courses'&&window.Lokal&&duel){leaveRoom();dialog('netPick');return}
  if(modal==='level')dialog('mode');
  else if(modal==='ready')dialog('courses');
- else if(modal==='mode')dialog(!trackMode&&['math','mix'].includes(course)?'class':'courses');
+ else if(modal==='mode')dialog('class');
  else if(modal==='class')dialog('courses');
  else if(modal==='refs')dialog(prev);
  else if(modal==='quit')dialog('pause');

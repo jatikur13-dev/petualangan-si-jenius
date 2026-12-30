@@ -129,7 +129,7 @@ internal sealed class Game: Form {
     }
 
     public Game() {
-        Text="Petualangan Si Jenius 4.6.1";
+        Text="Petualangan Si Jenius 4.7";
         BackColor=Color.FromArgb(30,174,228);
         StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(1280,720);
@@ -235,6 +235,8 @@ internal sealed class Game: Form {
         await ExpectPad("startup","stage==='home'&&$('solo').classList.contains('padFocus')");
         Press(a,0);
         await ExpectPad("first A","modal==='courses'&&menuTarget==='go-geo'");
+        Press(a,0);
+        await ExpectPad("solo grade","modal==='class'&&menuTarget==='grade4'");
         Press(a,0);Press(a,0);
         await ExpectPad("solo","stage==='ask'&&!duel&&!modal");
         Press(right,0);Press(a,0);
@@ -374,10 +376,10 @@ internal sealed class Game: Form {
             Console.WriteLine("MENU "+initial);
             await VerifyControls();
             var result=await web.ExecuteScriptAsync(@"(() => {
-                if(stage!=='home'||bank.length!==1000||typeof navigator.getGamepads!=='function'||!isSecureContext)return 'init';
+                if(stage!=='home'||classSize!==5000||bank.length!==1000||typeof navigator.getGamepads!=='function'||!isSecureContext)return 'init';
                 sound=false;musicLevel=0;
                 for(const courseId of ['geo','math','ipa','en','id','sejarah','umum','mix','map','daily']){
-                 home();$('solo').click();$('go-'+courseId).click();if(modal==='class')$('grade5').click();
+                 home();$('solo').click();$('go-'+courseId).click();if(modal!=='class')return 'class '+courseId;$('grade5').click();
                  $('learn').click();
                  for(let step=1;step<=12;step++){
                     if(stage!=='ask'||turn!==step||document.querySelectorAll('.answer').length!==4)return 'question '+courseId;
@@ -390,7 +392,7 @@ internal sealed class Game: Form {
                  finish();if(stage!=='done'||players[0].score!==2000||players[0].hits!==11)return 'report';
                  $('again').click();if(turn!==1||players[0].score!==0)return 'reset'
                 }
-                home();$('solo').click();$('go-geo').click();$('survival').click();
+                home();$('solo').click();$('go-geo').click();$('grade4').click();$('survival').click();
                 const survivor=players[0];
                 for(let n=0;n<21;n++){
                     if(survivor.expires-survivor.q.opened!==20000||survivor.q.boss!==(n===10||n===20))return '20s per question';
@@ -398,11 +400,13 @@ internal sealed class Game: Form {
                 }
                 for(let n=1;n<=3;n++){
                     survivor.expires=0;refresh();refresh();
-                    if(survivor.lives!==3-n||document.querySelectorAll('#lives .empty').length!==n)return 'hearts';
+                    if(survivor.lives!==3-n||!survivor.log.at(-1).timedOut)return 'timeout';
+                    if(n<3&&(stage!=='ask'||survivor.number!==22+n||document.querySelectorAll('#lives .empty').length!==n))return 'hearts';
+                    if(n===3&&stage!=='done')return 'last life';
                     feedbackDue=0;refresh();
                 }
                 if(stage!=='done'||survivor.log.length!==24)return 'survival report';
-                home();$('solo').click();$('go-geo').click();$('challenge').click();$('hard').click();
+                home();$('solo').click();$('go-geo').click();$('grade4').click();$('challenge').click();$('hard').click();
                 const racer=players[0];
                 for(let n=0;n<=16;n++){
                     const rate=(10+Math.min(3,Math.floor(n/5)))/10;

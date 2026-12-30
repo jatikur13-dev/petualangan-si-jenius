@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),read=x=>fs.readFileSync(x,'utf8');
 const ctx={rawCities:read('wilayah.txt'),rawPhotos:read('foto.txt'),rawNature:read('alam.txt'),rawLessons:read('pelajaran.txt'),console,assert,performance};
-vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
+vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','tema.js','paket.js','terapan.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
 function tone(){}
 function sig(o){
  let a=o.visual;
@@ -11,9 +11,12 @@ duel=true;mode='duel';
 for(let path of [...Object.keys(courses),'daily','map']){
  course=path==='daily'?'math':path==='map'?'geo':path;
  trackMode=['daily','map'].includes(path)?path:'';
- for(let r=1;r<=8;r++){
+ for(let r=1;r<=9;r++){
    grade=4+(r%3);players=[playerState(0),playerState(1)];let used=[new Set(),new Set()],keys=[new Set(),new Set()];
-   players.forEach(p=>p.deck={...newSource(),side:p.i,seed:29771*r});
+   players.forEach(p=>{
+     p.grade=4+(p.i?(r-1)%3:Math.floor((r-1)/3));
+     p.deck={...newSource(),side:p.i,seed:29771*r}
+   });
    for(let n=0;n<210;n++){
      let i=n===0?0:n<4?1:Math.random()<.53?1:0,p=players[i],other=players[1-i];
      drawFor(p);let q=p.q;
@@ -27,7 +30,6 @@ for(let path of [...Object.keys(courses),'daily','map']){
      used[i].add(sig(q));
      q.chosen=(q.opts.indexOf(q.correct)+(Math.random()<.25?1:0))%4;
      applyScore(p);
-     if(!q.hit&&!q.retry)p.deck.retry.push({due:p.number+3,q});
      total++;
    }
  }
@@ -37,4 +39,3 @@ console.log('Across',Object.keys(counts).length,'paths',total,'draws checked, id
 assert(!Object.keys(collisions).length);
 `,ctx);
 function fail(){}
-

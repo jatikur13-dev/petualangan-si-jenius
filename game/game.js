@@ -76,7 +76,7 @@ function dialog(mode){
   title='Duel 2 Pemain';defaultBtn='launch';content=lobby()
  }else if(mode==='class'){
   title='Pilih kelas';defaultBtn='grade4';
-  content='<div class="lesson">'+icon('calc')+' '+courses[course][0]+'</div><div class="gradecards">'+[4,5,6].map((g,i)=>'<button id="grade'+g+'" class="gradecard"><b>'+g+'</b><span><strong>Kelas '+g+'</strong><small>'+['Pola, pecahan, dan uang','FPB, KPK, dan keliling','Rasio, diskon, dan volume'][i]+'</small></span>'+icon('next')+'</button>').join('')+'</div><p class="timing">'+icon('time')+'Pilih kelas untuk soal matematika</p>';
+  content='<div class="lesson">'+courses[course][1]+' '+courseName()+'</div><div class="gradecards">'+[4,5,6].map((g,i)=>'<button id="grade'+g+'" class="gradecard"><b>'+g+'</b><span><strong>Kelas '+g+'</strong><small>'+['Kenali dan cocokkan','Bandingkan dan urutkan','Analisis dan simpulkan'][i]+'</small></span>'+icon('next')+'</button>').join('')+'</div><p class="timing">'+icon('book')+(course==='mix'?'7 pelajaran dalam satu permainan':'5.000 variasi soal per kelas')+'</p>';
  }else if(mode==='mode'){
    title='Pilih mode';defaultBtn='learn';content=modeMenu()
  }else if(mode==='level'){
@@ -87,7 +87,7 @@ function dialog(mode){
   title='Cara Main';
   content=guideText();
  }else if(mode==='settings'){
-  title='Pengaturan • v4.6.1';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Soal diacak saat bermain. Skor dan riwayat tidak disimpan.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
+  title='Pengaturan • v4.7';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Main Lagi melanjutkan acakan soal. Saat game ditutup, riwayat dan skor hilang.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
  }else if(mode==='pause'){
   title='Jeda';defaultBtn='resume';
   content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost||pauseSummary())+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'+(duel?button('pairAgain','Pasangkan ulang stik','pad'):'')+(native?button('diagnostics','Cek stik · F2','gear'):'')
@@ -152,4 +152,3 @@ $('sparks').innerHTML=[[26,18,1.7],[71,13,1.3],[19,33,1],[82,28,.9],[69,67,1.3],
 // KONTROL
 home();
 setInterval(refresh,30);if(!native)setInterval(pollWebPads,12);
-

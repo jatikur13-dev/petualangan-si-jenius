@@ -2,7 +2,7 @@ PETUALANGAN SI JENIUS
 Panduan keluarga dan guru | Kelas 4–6 SD
 
 BERMAIN DI WINDOWS
-Buka Petualangan-Si-Jenius-4.6.1.exe di Windows 64-bit dengan Edge WebView2. Versi HTML juga bisa dibuka langsung di Edge atau Chrome.
+Buka Petualangan-Si-Jenius-4.7.exe di Windows 64-bit dengan Edge WebView2. Versi HTML juga bisa dibuka langsung di Edge atau Chrome.
 Cek versi di Pengaturan. Untuk memperbarui, unduh dan buka berkas terbaru. Versi lama tetap terpisah.
 Setelah jendela EXE aktif, Main Sendiri langsung disorot. Tekan A untuk memilih atau arah kanan lalu A untuk Duel 2 Pemain. Tidak perlu klik atau menekan keyboard. Sambungkan stik sebelum atau sesudah game dibuka.
 Tekan View atau Select untuk beralih ke layar penuh. Di beranda, tekan B, arah bawah, lalu A untuk keluar. Pilih Tetap Main untuk membatalkan.
@@ -16,16 +16,16 @@ DUEL DUA HP ANDROID
 6. Setiap HP menampilkan hasil duel dan pembahasan milik pemainnya. Kalau sambungan putus, duel berhenti tanpa pemenang. Buat ruang lagi untuk bermain ulang.
 Jika sulit tersambung, coba hotspot sendiri, ketuk Ganti alamat jika tersedia, lalu pindai QR yang baru. Jaringan umum kadang memisahkan perangkat. Bluetooth langsung belum tersedia.
 
-DUEL DUA STIK DI PC 4.6.1
+DUEL DUA STIK DI PC 4.7
 1. Pilih Duel 2 Pemain dan pelajaran dengan mouse, keyboard atau stik. Memulai lewat klik atau Enter tetap mengizinkan dua stik bergabung saat soal sudah tampil.
 2. Di lobi, P1 tekan A atau ✕ di stiknya. Lepaskan tombol. Setelah P1 siap, P2 tekan A atau ✕ di stik lain.
 3. Setelah masuk, tekan kiri atau kanan untuk memilih kelas 4, 5 atau 6 di stikmu. Guru juga bisa mengeklik angka kelas untuk tiap pemain. Pastikan nomor stik benar. Stik lain yang tersambung tidak ikut bermain. Jika perlu, pilih Pasangkan ulang stik.
 4. R2 atau RT mengganti mode stik masing-masing di beranda, latihan dan lobi setelah konfirmasi. Setelah dua pemain siap, tekan Start.
-5. P1 di kiri dan P2 di kanan. Kalian mendapat soal berbeda. Matematika mengikuti kelas masing-masing. Di materi bersama, kelas menentukan kesulitan awal. Masing-masing punya 2 menit. Benar menambah 1 detik, salah mengurangi 3 detik. Jika waktumu habis duluan, temanmu masih bisa bermain.
+5. P1 di kiri dan P2 di kanan. Kalian mendapat soal berbeda. Soal mengikuti kelas masing-masing di semua pelajaran. Masing-masing punya 2 menit. Benar menambah 1 detik, salah mengurangi 3 detik. Jika waktumu habis duluan, temanmu masih bisa bermain.
 6. Poin terbanyak menang. Pilih P1 atau P2 untuk melihat rapor. Atas dan bawah untuk menggulir, kiri dan kanan untuk memilih tombol.
 7. Jika stik terputus, sambungkan kembali. Lepaskan semua tombol, lalu ikuti permintaan konfirmasi di layar dan tekan Start. Di ROG Ally, pakai Gamepad Mode.
 
-KONTROL PC 4.6.1
+KONTROL PC 4.7
 Untuk duel cepat, pilih Alternatif dengan RT atau R2 di lobi. Kamu bisa langsung menjawab dengan empat tombol di kanan.
 Tunggu soal baru terlihat sebelum menekan jawaban berikutnya. Tanda benar muncul sekitar 0,34 detik dan tanda salah sekitar 0,51 detik. Temanmu tetap bisa menjawab di panelnya.
 Di menu, A atau ✕ memilih dan B atau ○ kembali. Coba Latihan Stik tanpa skor dan waktu.
@@ -51,16 +51,19 @@ Di duel dengan stik terdaftar, guru dapat menandai pilihan siswa lewat klik atau
 Esc atau tombol jeda membuka menu untuk melanjutkan, mengakhiri ronde atau memasangkan ulang tanpa menghapus poin.
 Pada EXE, tekan F2 atau klik Cek stik. Coba tombol di kedua stik dan lihat tombol terakhir. Jika tidak terbaca, klik Ganti pembaca. Coba Windows, SDL3 atau XInput. Setelah mengganti pembaca, pasangkan lagi. Cek stik berfungsi selama aplikasi merespons.
 
-MAIN SENDIRI
+MAIN SENDIRI DI WINDOWS DAN HTML 4.7
+Pilih pelajaran, lalu tekan angka kelas 4, 5, atau 6 di layar. Selanjutnya pilih Belajar, Tantangan, atau Survival.
+Ada 5.000 variasi soal per kelas untuk setiap pelajaran. Campuran mengambil soal dari tujuh pelajaran.
+Main Lagi melanjutkan urutan acak yang tersisa. Menutup aplikasi atau memuat ulang HTML menghapus urutan itu.
 Jumlah soal bebas di semua mode. Jika satu kelompok soal habis, soal diacak kembali.
 Belajar memberi 5 menit. Jawab sebanyak mungkin.
 Tantangan memberi 3 menit pada Mudah, 2 menit pada Sedang dan 1 menit pada Sulit. Benar menambah 1 detik, salah mengurangi 3 detik.
 Jam Tantangan makin cepat setelah setiap 5 jawaban. Soal 1–5 memakai kecepatan 1×, soal 6–10 memakai 1,1×, soal 11–15 memakai 1,2×, lalu 1,3× mulai soal 16. Saat tanda benar atau salah muncul, jam berhenti sebentar.
-Survival memberi 3 nyawa. Setiap soal punya 20 detik, termasuk soal Boss. Salah atau waktu habis mengosongkan satu hati. Saat semua hati kosong, ronde berakhir.
-50:50 dan waktu beku bisa dipakai sekali oleh setiap pemain per ronde. Di PC 4.6.1, waktu beku hanya berlaku untuk pemain yang menekannya. Survival dan duel dua HP tidak memiliki waktu beku.
+Survival memberi 3 nyawa. Setiap soal punya 20 detik, termasuk soal Boss. Salah atau waktu habis mengosongkan satu hati. Begitu waktu habis, soal berganti tanpa menunggu tombol. Jika ketiga hati kosong, rapor langsung tampil.
+50:50 dan waktu beku bisa dipakai sekali oleh setiap pemain per ronde. Di PC 4.7, waktu beku hanya berlaku untuk pemain yang menekannya. Survival dan duel dua HP tidak memiliki waktu beku.
 
 POIN DAN RAPOR
 Setiap jawaban benar bernilai 100 poin. Tiap 5 jawaban benar beruntun memberi bonus 250 poin. Setelah setiap 10 jawaban benar, soal berikutnya adalah Boss senilai 500 poin. Dalam duel, tiap pemain membuka Boss berdasarkan jawaban benarnya sendiri.
-Soal yang salah bisa muncul lagi sebagai latihan setelah dua soal lainnya. Tingkat kesulitan naik setelah tiga jawaban benar beruntun dan turun jika salah.
+Soal yang salah atau kehabisan waktu bisa kamu pelajari di rapor. Tingkat kesulitan naik setelah tiga jawaban benar beruntun dan turun jika salah.
 Rapor menampilkan materi yang dikuasai dalam ronde ini dengan ketepatan minimal 75 persen. Ketepatan dihitung dari soal yang dijawab. Di Survival, soal yang kehabisan waktu ikut dihitung salah. Medali Berlian mulai 90 persen, Emas 75 persen, Perak 60 persen dan Perunggu untuk selebihnya. Gelar adalah hiburan dalam permainan.
-Hasil tinggal di ronde ini saja. Pilih Main Lagi untuk mengacak permainan baru.
+Hasil tinggal di ronde ini saja. Pilih Main Lagi untuk mulai dengan skor nol.
