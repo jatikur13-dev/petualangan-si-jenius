@@ -2,7 +2,7 @@
 
 Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung kembalian di kios, atau tantang teman dalam duel yang dimulai dengan dua menit per pemain. Setiap pemain mendapat soal berbeda dan bisa langsung lanjut setelah menjawab.
 
-**[Unduh EXE Windows 4.4](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.4/Petualangan-Si-Jenius-4.4.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.4](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.4/Petualangan-Si-Jenius-4.4.html)**
+**[Unduh EXE Windows 4.5](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.5/Petualangan-Si-Jenius-4.5.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.5](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.5/Petualangan-Si-Jenius-4.5.html)**
 
 [Semua rilis dan SHA-256](https://github.com/jatikur13-dev/petualangan-si-jenius/releases) · [Panduan keluarga dan guru](docs/Cara-Main.txt)
 
@@ -36,7 +36,7 @@ Jawaban benar bernilai **100 poin**. Setiap lima jawaban benar beruntun memberi 
 
 HP pertama menjadi tuan rumah sementara. Kedua HP bertukar pengaturan ronde dan skor melalui jaringan lokal. Izin kamera hanya diperlukan untuk pemindaian QR. Jika ada beberapa alamat jaringan, coba **Ganti alamat** dan pindai QR baru. Jika Wi-Fi membatasi hubungan antarperangkat, coba hotspot pribadi. Bluetooth langsung belum didukung.
 
-## Duel dua stik di Windows dan HTML 4.4
+## Duel dua stik di Windows dan HTML 4.5
 
 1. Gunakan **mouse, keyboard atau stik** untuk memilih **Duel 2 Pemain** dan pelajaran. Klik **Mulai Duel** atau tekan Enter kapan saja. Stik tetap bisa didaftarkan setelah soal tampil.
 2. P1 menekan **A / ✕** di stik yang diinginkan. Lepaskan, lalu P2 menekan **A / ✕** di stik lain. Dua tombol pendaftaran ini tidak dihitung sebagai jawaban. Stik lain boleh tetap aktif.
@@ -68,7 +68,13 @@ Bila ingin mengganti pasangan sebelum mulai, pilih **Pasangkan ulang stik**. Jik
 | C | X | □ | Kiri |
 | D | Y | △ | Atas |
 
-![Satu layar, dua jam dan mode yang berbeda](docs/11-Duel-PC.png)
+### Menggeser pilihan saat duel
+
+Dorong analog kiri sekali, lalu kembalikan ke tengah sebelum menggeser lagi. Bisa juga tekan dan lepas tombol arah. Bawah atau kanan maju satu baris. Atas atau kiri mundur satu baris. Pilihan berhenti di A dan D. Saat memakai 50:50, pilihan yang dicoret dilewati.
+
+Di mode Alternatif, tombol di tabel langsung menjawab. Kalau kamu menggeser pilihan dahulu, tekan **A / ✕** untuk mengirim pilihan yang disorot. Pada soal baru, tombol kembali mengikuti tabel. Perhatikan nama stik dan kilatan tombol di panelmu.
+
+![Duel simulasi dengan P1 menyorot B dan P2 menyorot C](docs/14-Duel-P2.png)
 
 Di menu, gunakan A / ✕ untuk memilih dan B / ○ untuk kembali. Start menjeda atau melanjutkan. View / Select mengubah layar penuh di EXE. Tekan B di beranda untuk membuka konfirmasi keluar.
 
@@ -83,4 +89,6 @@ Pada ROG Ally, gunakan [Gamepad Mode di Command Center](https://rog.asus.com/uk/
 - [Membuat HTML, EXE, dan APK serta menjalankan pengujian](docs/BUILD.md)
 - [Sumber materi, kredit foto, musik, dan lisensi komponen](docs/KREDIT.md)
 
-**Pengujian** — EXE 4.4 diuji dengan tiga stik virtual SDL melalui mesin input PC hingga pencatatan jawaban. Tampilan dan logika soal menggunakan WebView2. Pembacaan tombol di EXE berjalan di C# secara terpisah dari Gamepad API browser. Kombinasi kontrol bawaan ROG Ally, dongle, dan Bluetooth masih perlu diuji pada perangkat fisik. APK 4.1 diuji pada emulator Android 15 sebagai tamu dengan lawan simulasi di PC. Dua HP fisik dan dua stik fisik belum diuji.
+**Pengujian PC 4.5** — Pembaca C# mendeteksi dua stik fisik saat diam. Uji gerakan dan jawaban menggunakan tiga stik virtual SDL, termasuk satu stik dengan 16 tombol dan tombol arah terpisah. Pengujian mencakup P2 menjawab lebih dulu, kedua pemain menjawab bersamaan, tukar stik, serta putus dan sambung kembali. Respons tombol fisik di ROG Ally masih perlu diuji.
+
+Game Windows menggunakan WebView2 untuk tampilan dan C# untuk membaca stik. HTML mandiri menggunakan Gamepad API browser. APK 4.1 diuji pada emulator Android 15 sebagai tamu dengan lawan simulasi di PC. Duel dua HP fisik belum diuji.

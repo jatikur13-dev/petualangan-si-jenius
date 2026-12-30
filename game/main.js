@@ -40,9 +40,9 @@ function shopCount(i,d){
 }
 function pane(p){
  const i=p.i,o=p.q;
- const compact=o.opts.every(a=>a.length<=14);
+ const compact=!duel&&o.opts.every(a=>a.length<=14);
  const itemLabel=duel?'P'+(i+1)+' • Soal '+p.number:subject();
- const score='<div class="pscore">'+(duel?'<strong id="seat'+i+'">'+itemLabel+'</strong>':'')+'<span id="combo'+i+'">'+(p.combo?'🔥 '+p.combo:'')+'</span>'+icon('star')+'<b id="pts'+i+'">'+p.score+'</b></div>';
+ const score='<div class="pscore">'+(duel?'<span class="layoutName" id="layout'+i+'"></span><span class="padSignal" id="input'+i+'"></span><strong id="seat'+i+'">'+itemLabel+'</strong>':'')+'<span id="combo'+i+'">'+(p.combo?'🔥 '+p.combo:'')+'</span>'+icon('star')+'<b id="pts'+i+'">'+p.score+'</b></div>';
  const title=(o.boss?'👑 BOSS • 500 poin':o.retry?'↻ Coba lagi':levelNames[o.tier]+' • '+(p.hits%10)+'/10');
  const visual=o.type==='daily'&&o.lifeKind===0?shop(p):uniqueArt(o,'p'+i);
  return '<section class="lane lane'+i+(o.boss?' bossLane':'')+'" id="lane'+i+'"><div class="lane-top"><div class="turnname '+(o.boss?'boss':'')+'">'+title+'</div>'+score+'</div>'+
@@ -64,7 +64,7 @@ function drawFor(p){
  const q=questionForTurn(p,p.number,duel?players[1-p.i].q:null);
  p.q={...q,opts:[...q.opts],opened:performance.now(),chosen:-1,hit:false,gain:0};
  turn=Math.max(turn,p.number);if(!p.i)baseQ=q;
- p.cursor=0;p.hidden=[];p.lock=false;p.help=false;p.qty=0;
+ p.cursor=0;p.steering=false;p.hidden=[];p.lock=false;p.help=false;p.qty=0;
  if(q.boss)tone('boss')
 }
 function clockStrip(i){
@@ -118,19 +118,32 @@ function timeIsUp(p,t){
  return true
 }
 function updateCursor(p){
- for(let j=0;j<answerIds.length;j++)opt(p.i,j).classList.toggle('marked',!p.direct&&!p.lock&&j===p.cursor);
+ for(let j=0;j<answerIds.length;j++)opt(p.i,j).classList.toggle('marked',(!p.direct||p.steering)&&!p.lock&&j===p.cursor);
  for(const node of $('pic'+p.i).querySelectorAll('g[data-answer]')){
-  const j=Number(node.dataset.answer);node.classList.toggle('targetPin',!p.direct&&!p.lock&&j===p.cursor);
+  const j=Number(node.dataset.answer);node.classList.toggle('targetPin',(!p.direct||p.steering)&&!p.lock&&j===p.cursor);
   node.style.opacity=p.hidden.includes(j)?'.16':'1'
  }
 }
 function stepCursor(p,d,vertical){
  if(p.lock)return;
- const compact=$('lane'+p.i).querySelector('.compact');
- let j=p.cursor;
- if(vertical&&compact&&!p.hidden.length&&opt(p.i,0).offsetTop===opt(p.i,1).offsetTop)j=(j+2)%4;
- else do{j=(j+d+4)%4}while(p.hidden.includes(j));
- p.cursor=j;updateCursor(p)
+ const lane=$('lane'+p.i),list=answerIds.map(j=>opt(p.i,j));
+ const grid=lane.querySelector('.compact')&&list[0].offsetTop===list[1].offsetTop;
+ let next=p.cursor;
+ if(grid&&!p.hidden.length){
+  const enabled=list.filter(b=>!b.disabled);
+  const target=neighbor(enabled,list[p.cursor],d,vertical);
+  if(target)next=list.indexOf(target)
+ }else{
+  for(let j=p.cursor+d;j>=0&&j<list.length;j+=d){
+   if(!list[j].disabled){next=j;break}
+  }
+ }
+ if(next===p.cursor)return;
+ // Direct mode still permits selecting with the stick for this question.
+ if(p.direct){
+  p.steering=true;lane.classList.add('steering');showSeats()
+ }
+ p.cursor=next;updateCursor(p)
 }
 function power(i,k){
  const p=players[i];if(!p||stage!=='ask'||modal||p.lock)return;

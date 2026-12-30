@@ -7,12 +7,9 @@ using System.Web.Script.Serialization;
 // The PC sends button transitions, never browser Gamepad snapshots.
 internal sealed class PadReading {
     internal readonly string id,name;
-    internal readonly int keys;
+    internal readonly int keys,x,y;
     internal PadReading(string id,string name,int keys,int x=0,int y=0){
-        this.id=id;this.name=name;
-        if((keys&15)==0&&Math.Max(Math.Abs(x),Math.Abs(y))>19000)
-            keys|=Math.Abs(x)>Math.Abs(y)?(x<0?4:8):(y<0?2:1);
-        this.keys=keys;
+        this.id=id;this.name=name;this.keys=keys;this.x=x;this.y=y;
     }
     internal static int Generic(uint bits,uint hat,bool sony){
         int mask=(int)(bits&0x30)<<4;
@@ -37,7 +34,29 @@ internal interface IPadReader {
     List<PadReading> Read();
 }
 internal sealed class EngineStik {
-    sealed class State { public int keys; public long repeat; }
+    // One push gives one step. A new step requires a return to the center.
+    // A held diagonal cannot change columns or spill into the next screen.
+    sealed class State {
+        public int keys;
+        bool latched;
+        long readyAt;
+        public int Direction(PadReading p,long now,bool reset){
+            int dpad=p.keys&15;
+            int x=Math.Abs(p.x),y=Math.Abs(p.y),radius=Math.Max(x,y);
+            if(reset){latched=dpad!=0||radius>11000;return 0;}
+            // A slightly off-center analog stick must never block the D-pad.
+            if(dpad!=0){
+                latched=true;
+                if((keys&15)!=0||(dpad&(dpad-1))!=0)return 0;
+                return dpad;
+            }
+            if(radius<=11000){latched=false;return 0;}
+            if(latched)return 0;
+            if(now<readyAt||radius<22282||Math.Abs(x-y)<3300)return 0;
+            latched=true;readyAt=now+175;
+            return x>y?(p.x<0?4:8):(p.y<0?2:1);
+        }
+    }
     readonly IPadReader[] readers;
     readonly Dictionary<string,State> states=new Dictionary<string,State>();
     readonly Stopwatch watch=Stopwatch.StartNew();
@@ -66,23 +85,18 @@ internal sealed class EngineStik {
             return new List<PadReading>();
         }
     }
-    // Automatic selection listens for real input before committing to one API.
-    // Never combine overlapping views of the same physical controller.
+    // Prefer SDL's mapped device IDs. Never discard a second controller
+    // because a narrower API reported the first button a frame earlier.
     List<PadReading> Sample(){
         if(choice>=0){current=choice;return Poll(readers[current]);}
-        List<PadReading> best=null;
-        int selected=0;
-        bool live=false;
-        for(int n=0;n<readers.Length;n++){
-            var list=Poll(readers[n]);
-            bool signal=list.Any(p=>(p.keys&0xff3f)!=0);
-            if(best==null||(signal&&!live)||(signal==live&&list.Count>best.Count)){
-                best=list;selected=n;live=signal;
-            }
+        var list=Poll(readers[0]);
+        current=0;
+        if(list.Count>=2||readers.Length==1){choice=0;return list;}
+        for(int i=1;i<readers.Length;i++){
+            var candidate=Poll(readers[i]);
+            if(candidate.Count>list.Count){list=candidate;current=i;}
         }
-        current=selected;
-        if(live)choice=selected;
-        return best;
+        return list;
     }
     public string Tick(){
         var pads=Sample();
@@ -96,17 +110,13 @@ internal sealed class EngineStik {
         foreach(var p in pads){
             State s;
             if(!states.TryGetValue(p.id,out s))states.Add(p.id,s=new State());
-            int edge=p.keys&~s.keys;
-            int dir=p.keys&15;
-            if(resync){edge=0;s.repeat=long.MaxValue;}
-            else if(dir==0)s.repeat=0;
-            else if((s.keys&15)!=dir)s.repeat=now+420;
-            else if(now>=s.repeat){edge|=dir;s.repeat=now+215;}
+            int direction=s.Direction(p,now,resync);
+            int edge=resync?0:(p.keys&~s.keys&~15)|direction;
             s.keys=p.keys;
             string held="";
             bool sent=false;
             for(int k=0;k<bits.Length;k++){
-                if((p.keys&bits[k])!=0&&held=="")held=names[k];
+                if((((p.keys&~15)|direction)&bits[k])!=0&&held=="")held=names[k];
                 if(!sent&&(edge&bits[k])!=0){
                     actions.Add(new[]{p.id,names[k]});sent=true;lastPress[p.id]=display[k];
                 }

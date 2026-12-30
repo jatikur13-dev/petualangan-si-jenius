@@ -118,7 +118,8 @@ internal sealed class Stik: IDisposable, IPadReader {
                 gone.Add(item.Key);d.Close();continue;
             }
             int x=d.pad==IntPtr.Zero?SDL_GetJoystickAxis(d.joy,0):SDL_GetGamepadAxis(d.pad,0);
-            int y=d.pad==IntPtr.Zero?SDL_GetJoystickAxis(d.joy,1):SDL_GetGamepadAxis(d.pad,1);
+            // SDL uses positive Y down. PadReading uses positive Y up (like XInput).
+            int y=-(int)(d.pad==IntPtr.Zero?SDL_GetJoystickAxis(d.joy,1):SDL_GetGamepadAxis(d.pad,1));
             if(!Bootstrap.check||testIds.Contains(item.Key))
                 output.Add(new PadReading("s"+item.Key,d.name,ReadButtons(d),x,y));
         }
@@ -135,17 +136,25 @@ internal sealed class Stik: IDisposable, IPadReader {
     [StructLayout(LayoutKind.Sequential,Size=136)]
     struct VirtualPad {
         public uint version;
-        public ushort type,padding,vendor,product,axes,buttons;
+        public ushort type,padding,vendor,product,axes,buttons,balls,hats;
     }
     [DllImport(Lib)] static extern uint SDL_AttachVirtualJoystick(ref VirtualPad desc);
     [DllImport(Lib)] static extern byte SDL_SetJoystickVirtualButton(IntPtr joy,int button,byte down);
     [DllImport(Lib)] static extern byte SDL_SetJoystickVirtualAxis(IntPtr joy,int axis,short value);
+    [DllImport(Lib)] static extern byte SDL_SetJoystickVirtualHat(IntPtr joy,int hat,byte value);
+    [DllImport(Lib)] static extern byte SDL_SetGamepadMapping(uint id,string mapping);
     [DllImport(Lib)] static extern byte SDL_DetachVirtualJoystick(uint id);
     readonly uint[] testIds=new uint[3];
     public void AttachTest(int slot){
         if(!Bootstrap.check||!ready)throw new InvalidOperationException();
-        var desc=new VirtualPad{version=136,type=1,axes=6,buttons=15};
+        var desc=new VirtualPad{version=136,type=1,vendor=0xfffe,product=(ushort)(slot+1),axes=6,buttons=15};
+        if(slot==2){desc.buttons=16;desc.hats=1;}
         uint id=testIds[slot]=SDL_AttachVirtualJoystick(ref desc);
+        if(id==0)throw new Exception("Virtual device unavailable");
+        // Explicit layout for a generic pad. Use a separate virtual VID/PID,
+        // never the identity of a connected physical device.
+        if(slot==2&&SDL_SetGamepadMapping(id,"*,Test 16-button pad,a:b0,b:b1,x:b3,y:b4,back:b10,start:b11,dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8,leftx:a0,lefty:a1,rightx:a3,righty:a4,leftshoulder:b6,rightshoulder:b7,lefttrigger:b8,righttrigger:b9,leftstick:b13,rightstick:b14,")==0)
+            throw new Exception("Virtual mapping");
         nextScan=0;Read();
         if(!devices.ContainsKey(id)||devices[id].pad==IntPtr.Zero)throw new Exception("Virtual gamepad "+id);
     }
@@ -157,8 +166,21 @@ internal sealed class Stik: IDisposable, IPadReader {
     public void TestInput(int slot,int mask){
         if(!Bootstrap.check)throw new InvalidOperationException();
         var device=devices[testIds[slot]].joy;
+        if(slot==2){
+            int[] buttons={4096,8192,0,16384,32768,0,256,512,1024,2048,32,16,0,64,128,0};
+            for(int n=0;n<buttons.Length;n++)
+                SDL_SetJoystickVirtualButton(device,n,(byte)((buttons[n]&mask)!=0?1:0));
+            SDL_SetJoystickVirtualHat(device,0,(byte)((mask&1)|((mask&8)>>2)|((mask&2)<<1)|((mask&4)<<1)));
+            return;
+        }
         for(int n=0;n<map.Length;n++)
             SDL_SetJoystickVirtualButton(device,n,(byte)((map[n]&mask)!=0?1:0));
         SDL_SetJoystickVirtualAxis(device,5,(short)((mask&2048)!=0?32767:-32768));
+    }
+    public void TestTilt(int slot,short x,short y){
+        if(!Bootstrap.check)throw new InvalidOperationException();
+        var device=devices[testIds[slot]].joy;
+        SDL_SetJoystickVirtualAxis(device,0,x);
+        SDL_SetJoystickVirtualAxis(device,1,y);
     }
 }

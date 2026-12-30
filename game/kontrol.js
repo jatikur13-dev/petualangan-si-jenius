@@ -28,7 +28,9 @@ function showSeats(){
    const label=$('seat'+p.i);
    if(!label)continue;
    const index=connected.indexOf(paired[p.i]);
-   label.textContent='P'+(p.i+1)+' · '+(index>=0?'Stik '+(index+1):connected.length?'A / ✕ masuk':'Soal '+p.number)
+   label.textContent='P'+(p.i+1)+' · '+(index>=0?'Stik '+(index+1):connected.length?'A / ✕ masuk':'Soal '+p.number);
+   const mode=$('layout'+p.i);
+   if(mode)mode.textContent=p.direct?(p.steering?'A / ✕ pilih':'ABXY'):'Normal'
  }
  const note=$('pairNote');
  if(note){
@@ -53,9 +55,10 @@ function launchDuel(){
 }
 function registerPad(id){
  const next=paired.indexOf(null);
- if(next<0||paired.includes(id)||joinFrame)return false;
- paired[next]=id;joinFrame=true;tone('hint');status();
+ if(next<0||paired.includes(id))return false;
+ paired[next]=id;tone('hint');status();
  if(next===1){
+  document.body.classList.add('navMode');
   blocked=new Set(connected.filter(id=>!paired.includes(id)));
   if(modal==='ready')focus('launch');
   else if(stage==='ask')beginClock()
@@ -85,6 +88,15 @@ function padAction(id,key){
      registerPad(id);return
    }
    if(!modal&&waitingForPlayers&&seat>=0&&key!=='pause')return;
+   if(!modal&&stage==='ask'&&seat>=0){
+     const signal=$('input'+seat);
+     if(signal){
+       signal.textContent=padNames[key];
+       signal.classList.add('active');
+       clearTimeout(players[seat].light);
+       players[seat].light=setTimeout(()=>signal.classList.remove('active'),530)
+     }
+   }
    const missing=missingSeat();
    if(missing>=0&&modal==='pause'&&seat<0&&key==='ok'&&!blocked.has(id)&&!joinFrame){
      paired[missing]=id;joinFrame=true;updateLost();showSeats();return
@@ -203,30 +215,60 @@ function listButtons(){
  if(modal)return [...$('popup').querySelectorAll('button')].filter(b=>!b.disabled&&!b.hidden);
  return (stage==='home'?['solo','duel','guide','practice','pick0','pick1','music','audio','settings','full']:['again','menu','report0','report1','filter']).map($).filter(b=>b&&!b.hidden&&!b.disabled)
 }
-function move(d,vertical=false,i=0){
+// Match the visible rows and columns. No modulo and no jumps to Close.
+function neighbor(list,current,d,vertical){
+ if(!current)return;
+ const rect=current.getBoundingClientRect();
+ const center=(r,y)=>y?r.top+r.height/2:r.left+r.width/2;
+ const start=center(rect,vertical),cross=center(rect,!vertical);
+ const options=[];
+ for(const b of list){
+  if(b===current||b.id==='close'||!b.getClientRects().length)continue;
+  const r=b.getBoundingClientRect(),forward=d*(center(r,vertical)-start);
+  if(forward<Math.min(vertical?rect.height:rect.width,vertical?r.height:r.width)*.6)continue;
+  const side=Math.abs(center(r,!vertical)-cross);
+  const overlap=vertical?Math.min(rect.right,r.right)-Math.max(rect.left,r.left):
+                             Math.min(rect.bottom,r.bottom)-Math.max(rect.top,r.top);
+  if(overlap<=0&&!vertical)continue;
+  if(overlap<=0&&side>forward)continue;
+  options.push({b,cost:forward+side*1.6})
+ }
+ options.sort((a,b)=>a.cost-b.cost);
+ return options[0]?.b
+}
+function move(d,vertical=false,i=0,tab=false){
  document.body.classList.add('navMode');
- if(!modal&&stage==='ask'){if(!players[i]?.lock&&players[i])stepCursor(players[i],d,vertical);return}
+ if(!modal&&stage==='ask'){if(players[i]&&!players[i].lock)stepCursor(players[i],d,vertical);return}
  if(!modal&&stage==='feedback')return;
  if(!modal&&stage==='done'&&vertical){$('reviews').scrollBy({top:d*Math.max(95,$('reviews').clientHeight*.57),behavior:'smooth'});return}
- if(modal==='refs'){ $('resources').scrollTop+=d*120;return}
+ if(modal==='refs'&&vertical){$('resources').scrollTop+=d*120;return}
  if(vertical&&modal==='guide'){
   const box=$('popup'),before=box.scrollTop;
   box.scrollTop+=d*Math.max(90,box.clientHeight*.55);
   if(box.scrollTop!==before)return
  }
- const list=listButtons(),a=list.indexOf(selectedButton(list));let b;
+ const list=listButtons(),current=selectedButton(list);
+ if(!current)return;
  if(!modal&&stage==='home'&&vertical&&$('solo').offsetTop===$('duel').offsetTop){
-  const id=list[a]?.id;
   const rows=[['solo','duel'],['guide','practice'],['pick0','pick1']];
-  const row=rows.findIndex(r=>r.includes(id));
-  if(row>=0){focus(rows[row+d]?.[rows[row].indexOf(id)]||'settings');return}
-  if(['music','audio','settings','full'].includes(id)&&d>0){focus('solo');return}
+  const row=rows.findIndex(r=>r.includes(current.id));
+  if(row>=0){
+   const next=rows[row+d]?.[rows[row].indexOf(current.id)];
+   if(next)focus(next);
+   else if(row===0&&d<0)focus('settings');
+   return
+  }
+  if(d>0){focus('duel');return}
  }
- if(modal==='courses'&&vertical&&a>0){
-  const width=Math.max(1,[...$('popup').querySelectorAll('.course')].filter(n=>n.offsetTop===list[1].offsetTop).length);
-  b=a+d*width;if(b<=0)b=0;else if(b>=list.length)b=0
- }else b=(a+d+list.length)%list.length;
- if(list[b]){markMenu(list[b]);list[b].focus({preventScroll:!modal})}
+ let target;
+ if(tab)target=list[(list.indexOf(current)+d+list.length)%list.length];
+ else if(modal==='courses'&&current.classList.contains('course'))
+   target=neighbor(list.filter(b=>b.classList.contains('course')),current,d,vertical);
+ else if(!modal&&stage==='done'&&!vertical){
+   const row=list.filter(b=>!b.hidden).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.offsetLeft-b.offsetLeft);
+   target=row[row.indexOf(current)+d]
+ }else target=neighbor(list,current,d,vertical);
+ if(target){markMenu(target);target.focus({preventScroll:!modal})}
 }
 function confirm(i,fromPad=false){
  if(!modal&&['ask','feedback'].includes(stage)){if(players[i])selectAnswer(i,players[i].cursor,fromPad);return}
@@ -260,9 +302,8 @@ function input(i,key,seat=null){
     if(!modal&&menuTarget==='solo')soloSeat=seat
   }
   if(!modal&&stage==='ask'&&players[i]?.direct){
-    const answer=faceKeys.indexOf(key);
-    if(answer>=0){choose(i,answer);return}
-    if(['up','down','left','right'].includes(key))return
+    const p=players[i],answer=faceKeys.indexOf(key);
+    if(answer>=0){choose(i,p.steering&&key==='ok'?p.cursor:answer);return}
   }
  }
  if(key==='more'){shopCount(i,1);return}
@@ -292,20 +333,28 @@ function pollWebPads(){
  const active=canPlay(),now=performance.now(),actions=[],list=[];
  pads.forEach(p=>{
    const id='g'+p.index;
-   const old=padState.get(id)||{held:{},axis:'',repeat:0};
+   const old=padState.get(id)||{held:{}};
    const down=b=>!!p.buttons[b]?.pressed;
    const held={pause:down(9),trigger:down(7)||(p.buttons[7]?.value||0)>.55,more:down(11),back:down(1),hint:down(2),bag:down(3),half:down(4),ice:down(5),less:down(6),screen:down(8),ok:down(0)};
    const x=p.axes[0]||0,y=p.axes[1]||0;
-   const axis=down(12)?'up':down(13)?'down':down(14)?'left':down(15)?'right':Math.max(Math.abs(x),Math.abs(y))<.58?'':Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down';
+   const dx=Number(down(15))-Number(down(14)),dy=Number(down(13))-Number(down(12));
+   const radius=Math.max(Math.abs(x),Math.abs(y));
+   let latched=old.latched||false,ready=old.ready||0,axis='';
+   const digital=down(12)||down(13)||down(14)||down(15);
+   if(digital){
+    latched=true;
+    if(active&&!old.digital&&Math.abs(dx)+Math.abs(dy)===1)
+      axis=dx?(dx<0?'left':'right'):(dy<0?'up':'down')
+   }else if(radius<=.34)latched=false;
+   else if(!active)latched=true;
+   else if(!latched&&radius>=.68&&now>=ready&&Math.abs(Math.abs(x)-Math.abs(y))>=.10){
+    axis=Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down');
+    ready=now+175;latched=true
+   }
    const key=Object.keys(held).find(k=>held[k]&&!old.held[k]);
    list.push([id,p.id||'Gamepad',Object.keys(held).find(k=>held[k])||axis]);
-   let repeat=axis?old.repeat:0;
-   if(!active)repeat=Infinity;
-   else if(key)actions.push([id,key]);
-   else if(axis&&(axis!==old.axis||now>=repeat)){
-     actions.push([id,axis]);repeat=now+(axis===old.axis?215:420)
-   }
-   padState.set(id,{axis,repeat,held})
+   if(active&&(key||axis))actions.push([id,key||axis]);
+   padState.set(id,{latched,ready,digital,held})
  });
  receivePads(list,actions)
 }
@@ -329,7 +378,7 @@ window.addEventListener('keydown',e=>{
  if(!map[k]&&!['tab','f','m'].includes(k)&&!'abcd1234'.includes(k))return;
  e.preventDefault();if(e.repeat)return;
  if(k==='f')fullscreen();else if(k==='m')toggleSound();
- else if(k==='tab')move(e.shiftKey?-1:1);
+ else if(k==='tab')move(e.shiftKey?-1:1,false,0,true);
  else if(map[k])input(duel&&'iopu'.includes(k)?1:0,map[k]);
  else if(!modal&&stage==='ask'){
    const code='abcd1234'.indexOf(k);selectAnswer(duel&&code>=4?1:0,code%4)

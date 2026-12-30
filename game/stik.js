@@ -30,7 +30,7 @@ function toggleLayout(i){
   if(!b)continue;
   b.innerHTML=switchText(i);b.setAttribute('aria-pressed',alternate[i])
  }
- if(modal==='practice')showPractice(i);
+ if(modal==='practice'){trials[i].steering=false;showPractice(i)}
  $('live').textContent='Pemain '+(i+1)+' memakai mode '+modeLabel(i);
  tone('tick')
 }
@@ -42,21 +42,24 @@ function practicePage(){
  '<p id="reaction" role="status"></p>'+button('dismiss','Selesai · Start','ok','primary')+'</div>'
 }
 function wirePractice(){
+ for(const t of trials){t.cursor=0;t.steering=false}
  bindSwitches('demo');
  answerIds.forEach(j=>on('try'+j,()=>showPractice(trainingSeat,j)));
  showPractice(trainingSeat)
 }
 function showPractice(i,j=-1){
  trainingSeat=i;
- const trial=trials[i],direct=alternate[i];
+ const trial=trials[i];
  const hit=j===trial.target;
  if(j>=0){
   trial.cursor=j;
+  trial.steering=false;
   if(hit)trial.target=(j+3)%4;
   tone(hit?'ok':'no')
  }
  for(let n=0;n<2;n++)$('demo'+n).classList.toggle('demoActive',n===i);
- $('example').innerHTML='<b>P'+(i+1)+' · Coba pilih '+letters[trial.target]+'!</b><small>'+(direct?'Tekan satu tombol Xbox atau PS di atas huruf jawaban.':'Geser dengan arah, lalu tekan A di Xbox atau ✕ di PS.')+'</small>';
+ const direct=alternate[i]&&!trial.steering;
+ $('example').innerHTML='<b>P'+(i+1)+' · Coba pilih '+letters[trial.target]+'!</b><small>'+(direct?'Tekan tombol di atas hurufnya, atau geser dulu lalu tekan A / ✕.':'Geser satu langkah, lepas arah, lalu tekan A / ✕ untuk memilih.')+'</small>';
  for(const k of answerIds){
   $('try'+k).className=(!direct&&k===trial.cursor?'aim ':'')+(j===k?(hit?'hit':'miss'):'');
   $('demo'+i).querySelector('.lamp'+k).classList.toggle('lit',j===k)
@@ -66,6 +69,10 @@ function showPractice(i,j=-1){
 function practiceInput(i,k){
  if(k==='pause'||(k==='back'&&!alternate[i])){cancel();return}
  const t=trials[i];
- if(['left','up','down','right'].includes(k))t.cursor=(t.cursor+(['up','left'].includes(k)?3:1))%4;
- showPractice(i,alternate[i]?faceKeys.indexOf(k):k==='ok'?t.cursor:-1)
+ if(k==='left'||k==='right'){
+  const next=Math.max(0,Math.min(3,t.cursor+(k==='left'?-1:1)));
+  if(next!==t.cursor){t.cursor=next;t.steering=true}
+ }
+ if(k==='ok'&&(!alternate[i]||t.steering))showPractice(i,t.cursor);
+ else showPractice(i,alternate[i]?faceKeys.indexOf(k):-1)
 }

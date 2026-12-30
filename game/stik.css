@@ -141,3 +141,12 @@ html.idleMouse,html.idleMouse body,html.idleMouse body *{cursor:none!important}
  #popup:has(.meter){padding:.85rem .62rem}
  #pairNote{top:43%;font-size:.96rem}
 }
+
+.layoutName,.padSignal{font:400 1rem Lilita;border-radius:1em;background:#06375b7d;color:#fff;padding:.14em .58em}
+.padSignal,.pscore:has(.padSignal.active) .layoutName{display:none}
+.padSignal.active{display:inline-block;color:#123452;background:#ffeb70}
+.steering .answer .face{display:none}
+.steering .answer.marked:after{content:'A / ✕';margin-left:auto;white-space:nowrap;color:#12476b;font:400 1em Lilita}
+@media(max-aspect-ratio:1/1){
+ .layoutName,.padSignal.active{display:none}
+}

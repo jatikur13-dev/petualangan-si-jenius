@@ -162,7 +162,7 @@ internal sealed class Game: Form {
         try {
             string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PetualanganSiJenius");
             controllers.Initialize(root);
-            engine=Bootstrap.check?new EngineStik(controllers):new EngineStik(new XboxPads(),new WindowsPads(),controllers);
+            engine=Bootstrap.check?new EngineStik(controllers):new EngineStik(controllers,new WindowsPads(),new XboxPads());
             string dllDir=Path.Combine(root,"WebView2-1.0.4402.50-x64");
             Directory.CreateDirectory(dllDir);
             string loader=Path.Combine(dllDir,"WebView2Loader.dll");
@@ -223,7 +223,7 @@ internal sealed class Game: Form {
             await Task.Delay(16);
             if(await view.CoreWebView2.ExecuteScriptAsync("Boolean("+condition+")")=="true")return;
         }
-        string context=await view.CoreWebView2.ExecuteScriptAsync("[stage,modal,menuTarget,hostActive,document.hidden,document.hasFocus(),connected]");
+        string context=await view.CoreWebView2.ExecuteScriptAsync("[stage,modal,menuTarget,hostActive,document.hidden,document.hasFocus(),connected,paired,players.map(p=>[p.cursor,p.log.length,p.lock])]");
         throw new Exception("Pad test "+step+": "+context);
     }
     async Task VerifyControls(){
@@ -239,9 +239,9 @@ internal sealed class Game: Form {
         await ExpectPad("solo","stage==='ask'&&!duel&&!modal");
         Press(right,0);Press(a,0);
         await ExpectPad("answer","players[0].log[0]?.chosen===1");
-        Press(start,0);Press(right,0);Press(a,0);
+        Press(start,0);Press(2,0);Press(a,0);
         await ExpectPad("quit","modal==='quit'&&menuTarget==='back'");
-        Press(right,0);Press(a,0);
+        Press(2,0);Press(a,0);
         await ExpectPad("report","stage==='done'&&!modal");
         Press(b,0);Press(0,2048);
         await ExpectPad("R2 P2","!alternate[0]&&alternate[1]");
@@ -277,14 +277,56 @@ internal sealed class Game: Form {
         await ExpectPad("late pair","!waitingForPlayers&&paired.every(Boolean)&&players.every(p=>p.log.length===0)");
         Press(0,0,start);Press(a,8192);
         await ExpectPad("late answers","players[0].log[0]?.chosen===0&&players[1].log[0]?.chosen===1");
+        await TestDuelDirections();
         await view.CoreWebView2.ExecuteScriptAsync("home()");
-        Press(b,0);Press(right,0);
+        Press(b,0);Press(2,0);
         await ExpectPad("exit","modal==='exitGame'&&menuTarget==='exitNow'");
         Press(b,0);
         await ExpectPad("cancel exit","stage==='home'&&!modal");
         Console.WriteLine("SDL3 END-TO-END: mouse launch, late pair, first A, solo, report, R2, ordered P1 P2, third blocked, two clocks, mixed controls, background, resume, reconnect, exit dialog PASS");
     }
     void PressAfterReturn(){Press(4096,0);}
+    async Task TestDuelDirections(){
+        var web=view.CoreWebView2;
+        await web.ExecuteScriptAsync("home();alternate.fill(false);$('duel').click();$('go-geo').click()");
+        Press(4096,0);Press(0,4096);
+        await ExpectPad("two normal","paired.every(Boolean)&&document.querySelectorAll('.joined').length===2");
+        Press(16,0);
+        await ExpectPad("normal launch","stage==='ask'&&!waitingForPlayers&&!players[1].direct");
+        Press(0,1);
+        await ExpectPad("at top","players.every(p=>p.cursor===0)");
+        controllers.TestTilt(2,14000,4000);SendInput();
+        controllers.TestTilt(2,27200,3500);SendInput();
+        await ExpectPad("P2 analog","players[1].cursor===1&&players[0].cursor===0");
+        await Task.Delay(470);
+        controllers.TestTilt(2,24000,-28000);SendInput();
+        await Task.Delay(265);SendInput();
+        await ExpectPad("no repeat or diagonal slide","players[1].cursor===1&&players[0].cursor===0");
+        controllers.TestTilt(2,0,0);SendInput();
+        controllers.TestTilt(2,0,29400);SendInput();
+        controllers.TestTilt(2,0,0);SendInput();
+        await ExpectPad("P2 next","players[1].cursor===2");
+        await Task.Delay(210);
+        controllers.TestTilt(2,0,short.MinValue);SendInput();
+        controllers.TestTilt(2,0,0);SendInput();
+        await ExpectPad("P2 up","players[1].cursor===1");
+        controllers.TestTilt(2,13000,0);SendInput();
+        Press(0,2);
+        Press(0,2);
+        await ExpectPad("D-pad with drift","players[1].cursor===3");
+        controllers.TestTilt(2,0,0);SendInput();
+        Press(0,2);Press(0,4096);
+        await ExpectPad("P2 first answer","players[1].log[0]?.chosen===3&&players[0].log.length===0");
+        await web.ExecuteScriptAsync("players[1].due=0;refresh()");
+        Press(2,2);Press(4096,4096);
+        await ExpectPad("both pressed","players[0].log[0]?.chosen===1&&players[1].log[1]?.chosen===1");
+        await web.ExecuteScriptAsync("home();$('duel').click();$('go-map').click()");
+        Press(0,4096);Press(4096,0);Press(0,16);
+        await ExpectPad("swapped","paired[0]===connected[2]&&paired[1]===connected[1]&&stage==='ask'");
+        Press(2,0);Press(4096,0);
+        await ExpectPad("P2 swapped","players[1].log[0]?.chosen===1&&!players[0].lock");
+        Console.WriteLine("PASS mixed SDL layouts, P2 normal, one step per tilt, D-pad, limits, simultaneous answers, swapped seats");
+    }
     async void Ready(object sender, CoreWebView2NavigationCompletedEventArgs e){
         try{
             if(!e.IsSuccess)throw new Exception(e.WebErrorStatus.ToString());
