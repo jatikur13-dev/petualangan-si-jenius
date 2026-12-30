@@ -25,7 +25,7 @@ for(let path of [...Object.keys(courses),'daily','map']){
        collisions[path]=(collisions[path]||0)+1;
      }
      used[i].add(sig(q));
-     q.chosen=(q.opts.indexOf(q.correct)+(Math.random()<.25?1:0))%5;
+     q.chosen=(q.opts.indexOf(q.correct)+(Math.random()<.25?1:0))%4;
      applyScore(p);
      if(!q.hit&&!q.retry)p.deck.retry.push({due:p.number+3,q});
      total++;

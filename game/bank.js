@@ -26,14 +26,11 @@ function citiesInZone(a,z){
  const yes=pick(cities.filter(c=>c!==a&&c.z===z));
  return choices(yes.name,cities.filter(c=>c!==a&&c.z!==z).map(c=>c.name))
 }
-function fivePins(set,axis,sign,gap){
+function fourPins(set,axis,sign,gap){
  const target=set[0];
  const options=cities.filter(c=>sign*(target[axis]-c[axis])>gap&&set.every(t=>dist(c,t)>5.3));
- for(const a of options){
-   const b=options.find(b=>dist(a,b)>5.3);
-   if(b)return [...set,a,b]
- }
- return null
+ return options.length?[...set,options[0]]:null
+
 }
 
 
@@ -49,7 +46,7 @@ const choices=(key,pool)=>[key,...shuffle([...new Set(pool)].filter(x=>x!==key))
 const sentence=s=>s[0].toUpperCase()+s.slice(1);
 function qa(title,questions,ans,hints,explain,visual={}){
   const correct=ans[0];
-  return {title,q:pick(questions),correct,opts:shuffle(ans),hints,explain,visual}
+  return {title,q:pick(questions),correct,opts:shuffle([correct,...shuffle(ans.slice(1)).slice(0,3)]),hints,explain,visual}
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const bandHours=(h,m)=>[h-2,h-1,h,h+1,h+2,m-1,m+1].map(clock);
@@ -120,14 +117,14 @@ function makeTrips(){
    const sets=shuffle(trios,fixed).map(g=>g.slice().sort((a,b)=>sign*(b[axis]-a[axis]))).filter(g=>sign*(g[0][axis]-g[1][axis])>(k%2?4:2.1));
    const selected=[];
    for(const base of sets){
-     const group=fivePins(base,axis,sign,k%2?4:2.1);
+     const group=fourPins(base,axis,sign,k%2?4:2.1);
      if(group&&!selected.some(old=>old.every(t=>group.includes(t))))selected.push(group);
      if(selected.length===45)break
    }
    if(selected.length!==45)throw Error('Pin '+d);
    for(const set of selected){
     const target=set[0].name;
-    put('read',d,()=>qa('Baca peta',['Dari lima pin di peta, mana yang paling '+d+'?', 'Tempat mana yang letaknya paling '+d+' di peta?'],set.map(c=>c.name),['Pastikan arah utara berada di atas.','Cari ujung pin yang paling '+side+'.'],['Pin '+target+' paling '+side+'. Di peta ini, sisi '+side+' menunjukkan arah '+d+'.',target+' terletak lebih ke '+d+' daripada '+set[1].name+' dan '+set[2].name+'.'],{trio:set}))
+    put('read',d,()=>qa('Baca peta',['Dari empat pin di peta, mana yang paling '+d+'?', 'Tempat mana yang letaknya paling '+d+' di peta?'],set.map(c=>c.name),['Pastikan arah utara berada di atas.','Cari ujung pin yang paling '+side+'.'],['Pin '+target+' paling '+side+'. Di peta ini, sisi '+side+' menunjukkan arah '+d+'.',target+' terletak lebih ke '+d+' daripada '+set[1].name+' dan '+set[2].name+'.'],{trio:set}))
    }
  }
  const routes=[0,1,2,3].map(k=>shuffle(pairs.filter(pair=>pair[2]===k),fixed));

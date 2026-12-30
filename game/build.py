@@ -47,9 +47,9 @@ params=dict(FONTS=fonts,LOGO=read('judul.svg'),CSS=read('ui.css'),PLANE=read('pl
 params['CSS']+='\n'+read('touch.css')+'\n'+read('kelas.css')+'\n'+read('hasil.css')+'\n'+read('ronde.css')
 params['BANK']+='\n'+read('matematika.js')+'\n'+read('gambar.js')+'\n'+read('hasil.js')+'\n'+read('nilai.js')+'\n'+read('alur.js')
 params['GAME']="const songData='"+data('Terbang-Pagi.mp3','audio/mpeg').split(',')[1]+"';\n"+params['GAME'].replace('// MUSIK',read('lagu.js'))
-params['CSS']+='\n'+read('jenius.css')
+params['CSS']+='\n'+read('jenius.css')+'\n'+read('stik.css')
 params['BANK']+='\nconst rawLessons='+js(read('pelajaran.txt'))+';\n'+'\n'.join(read(k+'.js') for k in ['materi','teman','menu','main','rapor','duahp'])
-params['GAME']=params['GAME'].replace('// KONTROL',read('kontrol.js'))
+params['GAME']=params['GAME'].replace('// KONTROL',read('stik.js')+'\n'+read('kontrol.js'))
 s=read('page.html')
 for k,v in params.items():s=s.replace('%%'+k+'%%',v)
 assert '%%' not in s

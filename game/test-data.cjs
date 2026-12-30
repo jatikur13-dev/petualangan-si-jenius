@@ -4,7 +4,7 @@ const ctx={rawCities:read('wilayah.txt'),rawPhotos:read('foto.txt'),rawNature:re
 vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
 let numChecks=0;
 function check(q){
- assert(q.opts.length===5&&q.opts.every(x=>x&&typeof x==='string')&&new Set(q.opts).size===5&&q.opts.includes(q.correct),[q.type,q.q,q.correct,q.opts]);
+ assert(q.opts.length===4&&q.opts.every(x=>x&&typeof x==='string')&&new Set(q.opts).size===4&&q.opts.includes(q.correct),[q.type,q.q,q.correct,q.opts]);
  assert(q.hints.length>=2&&q.explain.length>=2);
  q.reason=q.reasonText||q.explain[0];
  const txt=q.explanation||(q.grade?explainMath(q):explainGeo(q));
@@ -22,7 +22,7 @@ for(let kind=0;kind<3;kind++)for(let i=0;i<100;i++)for(let t=0;t<3;t++){
  assert(o.correct===(kind===0?rupiah(v.pay-v.qty*v.price):kind===1?hourText(v.m+v.dt):num(v.b-v.a)+' cm'));
 }
 for(let c of cities)for(let t=0;t<3;t++){
- const q=mapPuzzle(c,t);check(q);assert(q.visual.trio.length===5&&q.opts.includes(c.name));
+ const q=mapPuzzle(c,t);check(q);assert(q.visual.trio.length===4&&q.opts.includes(c.name));
 }
 for(const k of mainKeys.concat('mix')){
  course=k;source=newSource();players=[playerState(0)];let drawn=[];

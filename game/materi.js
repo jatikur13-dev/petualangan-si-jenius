@@ -75,8 +75,8 @@ function rulerImage(v){
 }
 function mapPuzzle(c,tier){
  let trio=[c];
- for(const t of shuffle(cities))if(trio.length<5&&trio.every(b=>dist(t,b)>6.2))trio.push(t);
- if(trio.length!==5)return mapPuzzle(c,tier);
+ for(const t of shuffle(cities))if(trio.length<4&&trio.every(b=>dist(t,b)>6.2))trio.push(t);
+ if(trio.length!==4)return mapPuzzle(c,tier);
  const target=tier===2?c.site:tier===1?c.prov:c.name;
  const ask=tier===2?'Pilih pin provinsi tempat '+target+' berada.':'Sentuh pin yang menunjukkan '+target+'.';
  return {...qa('Peta interaktif',[ask],trio.map(t=>t.name),['Cari Pulau '+c.island+'.','Kota yang dituju ada di '+c.prov+'.'],[c.name+' ada di '+c.prov+'.',c.note],{trio}),id:'map'+c.i+'-'+tier,type:'mapgame',course:'geo',skill:'Mencari lokasi',target:c,explanation:[c.name+' ada di '+c.prov+', Pulau '+c.island+'.',c.site+' juga ada di provinsi ini. '+c.note]}
@@ -134,7 +134,7 @@ function retryQuestion(o){
    q={...makeMath(grade,o.mathT,next),course:'math',mathT:o.mathT,mathN:next}
  }else{
    q={...o,opts:shuffle(o.opts)};
-   if(o.visual.trio)q.q='Pin mana yang paling '+o.subject+'? Bandingkan letak kelima ujung pin.';
+   if(o.visual.trio)q.q='Pin mana yang paling '+o.subject+'? Bandingkan letak keempat ujung pin.';
    else if(o.visual.hour)q.q='Di '+o.visual.a.name+' pukul '+clock(o.visual.hour)+'. Cari waktu setempat di '+o.visual.b.name+'.';
    else if(o.visual.route)q.q='Ikuti jalur biru ke merah. Ke arah mana perjalananmu paling jauh?';
    else if(o.visual.cm)q.q='Ada '+o.visual.cm+' ruas. Setiap ruas berarti '+o.visual.step+' km. Berapa jaraknya?';

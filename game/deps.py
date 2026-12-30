@@ -7,6 +7,10 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 PACKAGES = {
+    'sdl': (
+        'https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22-win32-x64.zip',
+        '274a51d063f1e66dc4a529af80e52e5f9de382be3f045b84f0560d76b277f417',
+    ),
     'windows': (
         'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4402.50/microsoft.web.webview2.1.0.4402.50.nupkg',
         'ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b',
@@ -44,6 +48,10 @@ def main():
         install(Path('zxing-3.5.3.jar'), data)
         return
     with ZipFile(io.BytesIO(data)) as archive:
+        if args.platform == 'sdl':
+            install(Path('data/SDL3.dll'), archive.read('SDL3.dll'))
+            install(Path('data/SDL3-LICENSE.txt'), archive.read('LICENSE.txt'))
+            return
         for part in (
             'lib/net462/Microsoft.Web.WebView2.Core.dll',
             'lib/net462/Microsoft.Web.WebView2.WinForms.dll',

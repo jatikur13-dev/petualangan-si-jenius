@@ -64,7 +64,7 @@ function countdown(delay){
   if(room!==r){clearInterval(r.tick);return}
   const t=Math.ceil((deadline-performance.now())/1000);
   if(t>0){if(t!==last){last=t;$('count').textContent=t;tone('tick')}return}
-  clearInterval(r.tick);r.state='playing';start('lan');expires=deadline+120000
+  clearInterval(r.tick);r.state='playing';start('lan');players[0].expires=deadline+120000
  },35)
 }
 function lanEnd(timeout){

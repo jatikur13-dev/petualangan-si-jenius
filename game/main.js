@@ -1,22 +1,26 @@
 const timed=()=>mode!=='survival';
-const remainAt=t=>Math.max(0,expires-Math.max(iceUntil,t));
+const remainAt=(t,p=players[0])=>Math.max(0,p.expires-Math.max(p.iceUntil,t));
+const answerIds=[0,1,2,3];
 const optId=(i,j)=>'ans'+i+'-'+j;
 const opt=(i,j)=>$(optId(i,j));
-const playerState=i=>({i,score:0,hits:0,lives:3,combo:0,best:0,steps:0,tier:0,bossDue:false,bossCount:0,half:true,freeze:true,log:[]});
+const playerState=i=>({i,expires:0,iceUntil:0,finished:false,score:0,hits:0,lives:3,combo:0,best:0,steps:0,tier:0,bossDue:false,bossCount:0,half:true,freeze:true,log:[]});
 function start(selected){
  mode=selected;duel=mode==='duel';closeDialog(false);unlockMusic();lost='';
  players=duel?[playerState(0),playerState(1)]:[playerState(0)];
  const seed=mode==='lan'?room.seed:Math.floor(Math.random()*4294967296);
+ const deadline=performance.now()+modes[mode].seconds*1000;
  for(const p of players){
+   p.expires=deadline;
+   p.direct=alternate[duel?p.i:soloSeat];
    p.deck=newSource();
    if(duel||mode==='lan'){p.deck.side=duel?p.i:room.side;p.deck.seed=seed}
  }
- source=players[0].deck;turn=0;iceUntil=0;viewPlayer=0;
- expires=performance.now()+modes[mode].seconds*1000;tone('go');nextTurn()
+ source=players[0].deck;turn=0;viewPlayer=0;
+ tone('go');nextTurn()
 }
 function powerBar(p){
  const i=p.i;
- return '<div class="powerbar" id="bar'+i+'"><button id="hint'+i+'">'+icon('hint')+'Petunjuk</button><button id="half'+i+'" '+(p.half?'':'disabled')+'>50:50</button>'+(timed()&&mode!=='lan'?'<button id="ice'+i+'" '+(p.freeze?'':'disabled')+'>'+icon('time')+'Beku 5 dtk</button>':'')+'</div>'
+ return '<div class="powerbar" id="bar'+i+'"><button id="hint'+i+'">'+icon('hint')+(p.direct?'R2 · ':'')+'Petunjuk</button><button id="half'+i+'" '+(p.half?'':'disabled')+'>50:50</button>'+(timed()&&mode!=='lan'?'<button id="ice'+i+'" '+(p.freeze?'':'disabled')+'>'+icon('time')+'Beku 5 dtk</button>':'')+'</div>'
 }
 function shop(p){
  const i=p.i,v=p.q.visual.math;
@@ -42,7 +46,7 @@ function pane(p){
  return '<section class="lane lane'+i+(o.boss?' bossLane':'')+'" id="lane'+i+'"><div class="lane-top"><div class="turnname '+(o.boss?'boss':'')+'">'+title+'</div>'+score+'</div>'+
  '<div class="panel quiz"><div class="media" id="pic'+i+'">'+visual+'</div>'+
  '<div class="question"><div class="topic">'+courses[o.course][0]+' • '+o.title+'</div><h1>'+o.q+'</h1>'+
- '<div class="answers '+(compact?'compact':'long')+'">'+o.opts.map((v,j)=>'<button class="answer" id="'+optId(i,j)+'"><b>'+letters[j]+'</b><span>'+(o.type==='mapgame'?'Pin '+letters[j]:v)+'</span></button>').join('')+'</div></div></div>'+powerBar(p)+'</section>'
+ '<div class="answers '+(compact?'compact':'long')+'">'+o.opts.map((v,j)=>'<button class="answer" id="'+optId(i,j)+'"><b>'+letters[j]+'</b><span>'+(o.type==='mapgame'?'Pin '+letters[j]:v)+'</span>'+(p.direct?face(j):'')+'</button>').join('')+'</div></div></div>'+powerBar(p)+'</section>'
 }
 function showPins(p){
  const v=p.q.visual;if(!v.trio)return;
@@ -61,17 +65,24 @@ function drawFor(p){
  p.cursor=0;p.hidden=[];p.lock=false;p.help=false;p.qty=0;
  if(q.boss)tone('boss')
 }
+function clockStrip(i){
+ const duelLabel=duel?'<b>P'+(Number(i)+1)+'</b>':'';
+ return '<div class="track" id="track'+i+'"><i id="fill'+i+'"></i></div><div class="counter" id="counter'+i+'">'+duelLabel+(timed()?icon('time'):'')+'<span id="time'+i+'"></span></div>'
+}
 function nextTurn(){
  scene('ask');
  for(const p of players)drawFor(p);
- $('main').innerHTML='<div class="arena '+(duel?'split':'single')+'"><div class="hud">'+circle('pause','pause','Jeda')+'<span class="tag" id="roundtag">'+(duel?'Duel 2P':mode==='lan'?'Lawan • '+room.rival:'Soal '+turn)+'</span><span class="tag mode-tag">'+modes[mode].label+'</span><div class="track" id="track"><i id="fill"></i></div><div class="counter" id="counter">'+(timed()?icon('time'):'')+'<span id="time"></span></div></div><div class="lanes">'+players.map(pane).join('')+'</div></div>';
+ const stop=circle('pause','pause','Jeda');
+ const hud=duel?'<div class="duel-clock">'+clockStrip(0)+'</div>'+stop+'<div class="duel-clock">'+clockStrip(1)+'</div>':
+   stop+'<span class="tag" id="roundtag">'+(mode==='lan'?'Lawan • '+room.rival:'Soal '+turn)+'</span><span class="tag mode-tag">'+modes[mode].label+'</span>'+clockStrip('');
+ $('main').innerHTML='<div class="arena '+(duel?'split':'single')+'"><div class="hud">'+hud+'</div><div class="lanes">'+players.map(pane).join('')+'</div></div>';
  on('pause',pause);
  for(const p of players)wire(p);
  renderClock();$('live').textContent=players.map(p=>p.q.q).join('. ')
 }
 function wire(p){
   const i=p.i;
-  for(let j=0;j<5;j++)on(optId(i,j),()=>choose(i,j));
+  for(let j=0;j<answerIds.length;j++)on(optId(i,j),()=>choose(i,j));
   on('hint'+i,()=>power(i,'hint'));on('half'+i,()=>power(i,'half'));bind('ice'+i,()=>power(i,'ice'));
   if($('bag'+i)){on('plus'+i,()=>shopCount(i,1));on('minus'+i,()=>shopCount(i,-1));shopCount(i,0)}
   showPins(p);updateCursor(p)
@@ -81,17 +92,32 @@ function advanceDuel(p){
  $('live').textContent='Pemain '+(p.i+1)+'. '+p.q.q
 }
 function renderClock(){
- const t=performance.now(),r=remainAt(t),frozen=t<iceUntil;
- $('counter').classList.toggle('urgent',timed()&&r<=10000&&!frozen);
- $('counter').classList.toggle('cold',frozen);
- $('track').classList.toggle('urgent',timed()?r<=10000:players[0].lives<2);
- $('time').textContent=timed()?(frozen?'❄ '+Math.ceil((iceUntil-t)/1000)+' • ':'')+padTime(r):'❤️'.repeat(players[0].lives)||'0 nyawa';
- $('fill').style.width=(timed()?Math.min(100,100*r/(modes[mode].seconds*1000)):players[0].lives*100/3)+'%'
+ const t=performance.now();
+ for(const p of players){
+  const i=duel?p.i:'',r=remainAt(t,p),frozen=t<p.iceUntil&&r>0;
+  $('counter'+i).classList.toggle('urgent',timed()&&r<=10000&&!frozen);
+  $('counter'+i).classList.toggle('cold',frozen);
+  $('track'+i).classList.toggle('urgent',timed()?r<=10000:p.lives<2);
+  $('time'+i).textContent=timed()?(frozen?'❄ '+Math.ceil((p.iceUntil-t)/1000)+' • ':'')+padTime(r):'❤️'.repeat(p.lives)||'0 nyawa';
+  $('fill'+i).style.width=(timed()?Math.min(100,100*r/(modes[mode].seconds*1000)):p.lives*100/3)+'%'
+ }
+}
+function endLane(p){
+ if(p.finished)return;
+ if(!p.lock)applyScore(p);
+ p.finished=p.lock=true;
+ $('lane'+p.i).innerHTML='<div class="panel finished">'+icon('star')+'<h2>Waktu P'+(p.i+1)+' habis!</h2><strong>'+p.score+' poin</strong><p>'+p.hits+' jawaban benar</p><p>Yuk, tunggu temanmu selesai.</p></div>';
+ if(players.every(v=>v.finished))finish()
+}
+function timeIsUp(p,t){
+ if(!timed()||remainAt(t,p)>0)return false;
+ if(duel)endLane(p);else finish(true);
+ return true
 }
 function updateCursor(p){
- for(let j=0;j<5;j++)opt(p.i,j).classList.toggle('marked',!p.lock&&j===p.cursor);
+ for(let j=0;j<answerIds.length;j++)opt(p.i,j).classList.toggle('marked',!p.direct&&!p.lock&&j===p.cursor);
  for(const node of $('pic'+p.i).querySelectorAll('g[data-answer]')){
-  const j=Number(node.dataset.answer);node.classList.toggle('targetPin',!p.lock&&j===p.cursor);
+  const j=Number(node.dataset.answer);node.classList.toggle('targetPin',!p.direct&&!p.lock&&j===p.cursor);
   node.style.opacity=p.hidden.includes(j)?'.16':'1'
  }
 }
@@ -99,21 +125,21 @@ function stepCursor(p,d,vertical){
  if(p.lock)return;
  const compact=$('lane'+p.i).querySelector('.compact');
  let j=p.cursor;
- if(vertical&&compact&&!p.hidden.length)j=(d>0?[2,3,4,4,0]:[4,4,0,1,2])[j];
- else do{j=(j+d+5)%5}while(p.hidden.includes(j));
+ if(vertical&&compact&&!p.hidden.length&&opt(p.i,0).offsetTop===opt(p.i,1).offsetTop)j=(j+2)%4;
+ else do{j=(j+d+4)%4}while(p.hidden.includes(j));
  p.cursor=j;updateCursor(p)
 }
 function power(i,k){
  const p=players[i];if(!p||stage!=='ask'||modal||p.lock)return;
- const t=performance.now();if(timed()&&!remainAt(t)){finish(true);return}
+ const t=performance.now();if(timeIsUp(p,t))return;
  if(k==='half'&&p.half){
   const right=p.q.opts.indexOf(p.q.correct);
-  p.hidden=shuffle([0,1,2,3,4].filter(j=>j!==right)).slice(0,3);
+  p.hidden=shuffle(answerIds.filter(j=>j!==right)).slice(0,2);
   for(const j of p.hidden){opt(i,j).disabled=true;opt(i,j).classList.add('eliminated')}
-  if(p.hidden.includes(p.cursor))p.cursor=[0,1,2,3,4].find(j=>!p.hidden.includes(j));
+  if(p.hidden.includes(p.cursor))p.cursor=answerIds.find(j=>!p.hidden.includes(j));
   updateCursor(p);p.half=false;$('half'+i).disabled=true
- }else if(k==='ice'&&p.freeze&&timed()&&mode!=='lan'&&t>=iceUntil){
-  p.freeze=false;iceUntil=t+5000;expires+=5000;$('ice'+i).disabled=true;renderClock()
+ }else if(k==='ice'&&p.freeze&&timed()&&mode!=='lan'&&t>=p.iceUntil){
+  p.freeze=false;p.iceUntil=t+5000;p.expires+=5000;$('ice'+i).disabled=true;renderClock()
  }else if(k==='hint'){
   const box=$('lane'+i),old=box.querySelector('.hinttext');
   if(old){old.remove();return}
@@ -123,11 +149,11 @@ function power(i,k){
  tone('hint')
 }
 function choose(i,j){
- const p=players[i];if(stage!=='ask'||modal||!p||p.lock||p.hidden.includes(j)||!(j>=0&&j<5))return;
- const now=performance.now();if(timed()&&!remainAt(now)){finish(true);return}
+ const p=players[i];if(stage!=='ask'||modal||!p||p.lock||p.hidden.includes(j)||!(j>=0&&j<answerIds.length))return;
+ const now=performance.now();if(timeIsUp(p,now))return;
  p.lock=true;p.q.chosen=j;p.q.elapsed=now-p.q.opened;p.cursor=j;updateCursor(p);
  $('lane'+i).querySelector('.hinttext')?.remove();
- for(let n=0;n<5;n++)opt(i,n).disabled=true;
+ for(let n=0;n<answerIds.length;n++)opt(i,n).disabled=true;
  settle(p)
 }
 function applyScore(p){
@@ -145,7 +171,7 @@ function applyScore(p){
    p.combo=0;p.steps=0;p.tier=Math.max(0,p.tier-1);
    if(mode==='survival')p.lives--
  }
- if(challenge())expires+=o.hit?1000:-3000
+ if(challenge()||duel)p.expires+=o.hit?1000:-3000
 }
 function settle(p){
  p.due=performance.now()+850;
@@ -156,7 +182,7 @@ function settle(p){
    if(!o.hit){const c=opt(i,good);c.classList.add('reveal');c.innerHTML+=icon('ok')}
    $('pts'+i).textContent=p.score;$('combo'+i).textContent=p.combo?'🔥 '+p.combo:'';
    const word=o.hit?(o.bonus?'Combo! ':o.boss?'Boss kalah! ':'Benar! ')+'+'+o.gain:'Salah • '+letters[good]+' benar';
-   const delta=challenge()?(o.hit?' • +1 dtk':' • −3 dtk'):mode==='survival'&&!o.hit?' • −1 nyawa':'';
+   const delta=challenge()||duel?(o.hit?' • +1 dtk':' • −3 dtk'):mode==='survival'&&!o.hit?' • −1 nyawa':'';
    $('bar'+i).innerHTML='<span class="'+(o.hit?'yes':'no')+'">'+icon(o.hit?'ok':'close')+word+delta+'</span>';
    for(const pin of $('pic'+i).querySelectorAll('g[data-answer]'))pin.classList.toggle('solved',+pin.dataset.answer===good)
  if(!o.hit&&!o.retry)p.deck.retry.push({due:p.number+3,q:o});
@@ -170,8 +196,10 @@ function refresh(){
  renderClock();
  const now=performance.now(),over=timed()?!remainAt(now):players[0].lives===0;
  if(duel){
-   if(over){finish(true);return}
-   for(const p of players)if(p.lock&&now>=p.due)advanceDuel(p)
+   for(const p of players){
+    if(p.finished||p.lock&&now<p.due)continue;
+    if(!timeIsUp(p,now)&&p.lock)advanceDuel(p)
+   }
  }else if(mode==='lan'&&over)finish(true);
  else if(stage==='feedback'){
     if(now>=feedbackDue){if(over)finish(true);else nextTurn()}

@@ -90,7 +90,7 @@ internal sealed class Game: Form {
     }
 
     public Game() {
-        Text="Petualangan Si Jenius 4.2";
+        Text="Petualangan Si Jenius 4.3";
         BackColor=Color.FromArgb(30,174,228);
         StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(1280,720);
@@ -105,7 +105,7 @@ internal sealed class Game: Form {
             guard.Start();
         } else WindowState=FormWindowState.Maximized;
         Shown+=LoadGame;
-        FormClosed+=(s,e)=>{guard.Dispose();view.Dispose();};
+        FormClosed+=(s,e)=>{guard.Dispose();controllers.Dispose();view.Dispose();};
     }
     void ToggleScreen(){
         if(!fullscreen){
@@ -122,6 +122,7 @@ internal sealed class Game: Form {
     async void LoadGame(object sender,EventArgs e){
         try {
             string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PetualanganSiJenius");
+            controllers.Initialize(root);
             string dllDir=Path.Combine(root,"WebView2-1.0.4402.50-x64");
             Directory.CreateDirectory(dllDir);
             string loader=Path.Combine(dllDir,"WebView2Loader.dll");
@@ -168,9 +169,9 @@ internal sealed class Game: Form {
     }
     // Exercise the same WebView message path as a physical controller. These
     // inputs stay in the invisible self-test window and never reach Windows.
-    void Press(int first,int second){
-        SendPadMessage(true,"[[0,"+first+",0,0],[1,"+second+",0,0]]",false);
-        SendPadMessage(true,"[[0,0,0,0],[1,0,0,0]]",false);
+    void Press(int first,int second,int unused=0){
+        SendPadMessage(true,"[[7,"+unused+",0,0],[0,"+first+",0,0],[1,"+second+",0,0]]",false);
+        SendPadMessage(true,"[[7,0,0,0],[0,0,0,0],[1,0,0,0]]",false);
     }
     async Task ExpectPad(string step,string condition){
         for(int attempt=0;attempt<25;attempt++){
@@ -182,9 +183,9 @@ internal sealed class Game: Form {
     }
     async Task VerifyControls(){
         const int a=4096,b=8192,start=16,right=8,left=4;
-        if(Stik.Axis(0,0,65535)!=-32767||Stik.Axis(65535,0,65535)!=32767||
-           Stik.Buttons(1,65535,false)!=a||Stik.Buttons(2,9000,true)!=(a|right)||
-           Stik.Buttons(512,27000,false)!=(start|left))throw new Exception("Windows joystick mapping");
+        if(Stik.Buttons(128,0,true)!=2048||Stik.Buttons(2048,0,false)!=128||
+           Stik.Buttons(1,0,false)!=a||Stik.Buttons(2,2,true)!=(a|right)||
+           Stik.Buttons(512,8,false)!=(start|left))throw new Exception("Windows joystick mapping");
         await view.CoreWebView2.ExecuteScriptAsync("sound=false;musicLevel=0;");
         await ExpectPad("startup","stage==='home'&&$('solo').classList.contains('padFocus')");
         Press(a,0);
@@ -197,27 +198,39 @@ internal sealed class Game: Form {
         await ExpectPad("quit","modal==='quit'&&menuTarget==='back'");
         Press(right,0);Press(a,0);
         await ExpectPad("report","stage==='done'&&!modal");
-        Press(b,0);Press(right,0);Press(a,0);Press(a,0);Press(start,0);
+        Press(b,0);Press(0,2048);
+        await ExpectPad("R2 P2","!alternate[0]&&alternate[1]");
+        Press(right,0);Press(a,0);Press(a,0);
+        await ExpectPad("waiting","modal==='ready'&&paired[0]===null");
+        Press(a,0);Press(a,0);
+        await ExpectPad("one pad only","modal==='ready'&&paired[0]!==null&&paired[1]===null");
+        Press(0,a);Press(0,0,start);Press(0,0,b);Press(0,0,2048);
+        await ExpectPad("third in lobby","modal==='ready'&&paired.join(',')==='s0,s1'&&!alternate[0]&&alternate[1]");
+        Press(start,0);
         await ExpectPad("duel","stage==='ask'&&duel&&!modal&&players.length===2");
-        Press(right,left);Press(a,a);
-        await ExpectPad("dual answer","players[0].log[0]?.chosen===1&&players[1].log[0]?.chosen===4");
+        Press(0,0,a);Press(0,0,start);Press(0,0,right);
+        await ExpectPad("third in duel","!modal&&players.every(p=>!p.lock&&p.cursor===0)");
+        Press(512,0);
+        await ExpectPad("separate clocks","!players[0].freeze&&players[1].freeze&&players[0].expires-players[1].expires===5000");
+        Press(right,0);Press(a,32768);
+        await ExpectPad("dual answer","players[0].log[0]?.chosen===1&&players[1].log[0]?.chosen===3");
         SendPadMessage(false,"[]",false);
         PressAfterReturn();
         await ExpectPad("return","modal==='pause'&&hostActive");
         Press(start,0);
         await ExpectPad("resume","!modal&&stage!=='done'");
-        SendPadMessage(true,"[[0,0,0,0]]",false);
+        SendPadMessage(true,"[[7,0,0,0],[0,0,0,0]]",false);
         await ExpectPad("disconnect","modal==='pause'&&lost.length>0");
         Press(0,a);
-        await ExpectPad("reconnect held","modal==='pause'&&connected.length===2");
+        await ExpectPad("reconnect held","modal==='pause'&&connected.length===3");
         Press(start,0);
-        await ExpectPad("reconnect","!modal&&connected.length===2");
+        await ExpectPad("reconnect","!modal&&connected.length===3");
         await view.CoreWebView2.ExecuteScriptAsync("home()");
         Press(b,0);Press(right,0);
         await ExpectPad("exit","modal==='exitGame'&&menuTarget==='exitNow'");
         Press(b,0);
         await ExpectPad("cancel exit","stage==='home'&&!modal");
-        Console.WriteLine("PAD ONLY: first A, solo, report, duel, background, resume, reconnect, exit dialog PASS");
+        Console.WriteLine("PAD ONLY: first A, solo, report, R2, ordered P1 P2, third blocked, two clocks, mixed controls, background, resume, reconnect, exit dialog PASS");
     }
     void PressAfterReturn(){
         SendPadMessage(true,"[[0,4096,0,0],[1,0,0,0]]",true);
@@ -229,6 +242,7 @@ internal sealed class Game: Form {
             if(GetForegroundWindow()==Handle)view.Focus();
             if(!Bootstrap.check){EnablePads();return;}
             Console.WriteLine("Windows pads present "+(controllers.Read().Split('[').Length-2));
+            controllers.TestDevices();
             var web=view.CoreWebView2;
             var initial=await web.ExecuteScriptAsync("JSON.stringify([stage,bank.length,typeof navigator.getGamepads,isSecureContext,document.querySelectorAll('.home .btn').length])");
             Console.WriteLine("MENU "+initial);
@@ -240,10 +254,10 @@ internal sealed class Game: Form {
                  home();$('solo').click();$('go-'+courseId).click();if(modal==='class')$('grade5').click();
                  $('learn').click();
                  for(let step=1;step<=12;step++){
-                    if(stage!=='ask'||turn!==step||document.querySelectorAll('.answer').length!==5)return 'question '+courseId;
+                    if(stage!=='ask'||turn!==step||document.querySelectorAll('.answer').length!==4)return 'question '+courseId;
                     const o=players[0].q;
                     if(step===11&&!o.boss)return 'boss';
-                    choose(0,(o.opts.indexOf(o.correct)+(step===12?1:0))%5);
+                    choose(0,(o.opts.indexOf(o.correct)+(step===12?1:0))%4);
                     if(stage!=='feedback')return 'feedback';
                     feedbackDue=0;refresh();
                  }
@@ -258,8 +272,11 @@ internal sealed class Game: Form {
                 const still=players[1].q;
                 choose(0,1);if(!players[0].lock||players[1].lock||stage!=='ask')return 'lock';
                 players[0].due=0;refresh();if(players[0].lock||players[1].q!==still)return 'independent';
-                choose(1,4);if(stage!=='ask'||!players[1].lock||players[1].q.chosen!==4)return 'lock2';
-                finish();if(!$('report1'))return 'duel report';
+                choose(1,3);if(stage!=='ask'||!players[1].lock||players[1].q.chosen!==3)return 'lock2';
+                players[0].expires=0;refresh();
+                if(!players[0].finished||players[1].finished||stage!=='ask')return 'timeout1';
+                players[1].expires=0;players[1].due=0;refresh();
+                if(!document.getElementById('report1'))return 'duel report';
                 return 'PASS';
             })()");
             Console.WriteLine("10 ROUTES + BOSS + RESTART + DUEL "+result);

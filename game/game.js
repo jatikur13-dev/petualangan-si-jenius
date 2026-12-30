@@ -27,7 +27,7 @@ const circle=(id,ic,text,css='')=>'<button id="'+id+'" class="round '+css+'" tit
 const button=(id,text,ic,css='')=>'<button id="'+id+'" class="btn '+css+'">'+(ic?icon(ic):'')+text+'</button>';
 const stars=n=>'<div class="stars">'+[1,2,3].map(i=>'<span class="'+(n<i?'off':'')+'">'+icon('star')+'</span>').join('')+'</div>';
 let stage='home',modal='',lastFocus='',sound=true,ac;
-const letters='ABCDE';
+const letters='ABCD';
 const native=window.chrome?.webview;
 const on=(id,fn)=>$(id).onclick=fn;
 const bind=(id,fn)=>{if($(id))on(id,fn)};
@@ -80,6 +80,8 @@ function dialog(mode){
    title='Pilih mode';defaultBtn='learn';content=modeMenu()
  }else if(mode==='level'){
    title='Tantangan';defaultBtn='easy';content=difficultyMenu()
+ }else if(mode==='practice'){
+  title='Latihan stik';defaultBtn='dismiss';content=practicePage()
  }else if(mode==='guide'){
   title='Cara Main';
   content=guideText();
@@ -87,7 +89,7 @@ function dialog(mode){
   title='Pengaturan';content=settingsSound+rule('time','Pilih durasi saat masuk mode Tantangan. Mode Belajar selalu 5 menit.')+rule('again','Soal diacak saat bermain. Skor dan riwayat tidak disimpan.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
  }else if(mode==='pause'){
   title='Jeda';defaultBtn='resume';
-  content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost|| (timed()?'Sisa '+padTime(remainAt(pausedAt)):'Sisa '+players[0].lives+' nyawa'))+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'
+  content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost|| (duel?players.map(p=>'P'+(p.i+1)+' • '+padTime(remainAt(pausedAt,p))).join('&ensp; |&ensp; '):timed()?'Sisa '+padTime(remainAt(pausedAt)):'Sisa '+players[0].lives+' nyawa'))+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'
  }else if(mode==='exitGame'&&native){
   title='Keluar dari game?';defaultBtn='back';
   content='<div class="actions">'+button('back','Tetap Main','play','primary')+button('exitNow','Keluar','close')+'</div>'
@@ -101,7 +103,11 @@ function dialog(mode){
  $('popup').innerHTML=circle('close','close','Tutup','close')+'<h2 id="dialogtitle">'+title+'</h2>'+content;
  $('popup').scrollTop=0;
  for(const b of $('popup').querySelectorAll('[data-course]'))b.onclick=()=>pickCourse(b.dataset.course);
- bind('launch',()=>start('duel'));bind('survival',()=>start('survival'));status();
+ if(mode==='practice')wirePractice();
+ if(mode==='ready'){
+   bindSwitches('ready');beginPairing();on('newPads',()=>{beginPairing();status()})
+ }
+ bind('launch',launchDuel);bind('survival',()=>start('survival'));status();
  if($('legal'))$('legal').textContent=licenses;
  for(const k of ['dismiss','resume','close'])bind(k,()=>cancel());
  bind('sound2',toggleSound);bind('refs',()=>{prev=mode;dialog('refs')});bind('retire',()=>dialog('quit'));bind('quit',()=>finish(false));
@@ -120,7 +126,7 @@ function mapView(o){
  const pin=(c,color,letter='')=>{let [x,y]=coord(c);
  return '<g '+(letter?'data-answer="'+letters.indexOf(letter)+'" ':'')+'transform="translate('+x+' '+y+')"><ellipse rx="18" ry="6" fill="#075c78" opacity=".35"/><path d="M0 0Q-35-34-35-57A35 35 0 1 1 35-57Q35-34 0 0Z" stroke="#123756" stroke-width="10" fill="'+color+'"/><path d="M0 0Q-35-34-35-57A35 35 0 1 1 35-57Q35-34 0 0Z" stroke="#fffdf3" stroke-width="5" fill="'+color+'"/>'+(letter?'<text x="0" y="-41" font-size="46" text-anchor="middle" fill="white" font-family="Lilita">'+letter+'</text>':'<circle cy="-56" r="15" fill="white"/>')+'</g>'};
  const svg=$('maps').innerHTML;let extra='',cap='';
- if(v.trio){extra=o.opts.map((name,i)=>pin(v.trio.find(c=>c.name===name),['#1778d6','#9555ce','#e85a32','#008875','#b32a6d'][i],letters[i])).join('');cap='Cocokkan huruf pin dengan pilihan'}
+ if(v.trio){extra=o.opts.map((name,i)=>pin(v.trio.find(c=>c.name===name),['#1778d6','#9555ce','#e85a32','#008875'][i],letters[i])).join('');cap='Cocokkan huruf pin dengan pilihan'}
  else if(v.route){const [a,b]=v.route;extra='<path d="M'+coord(a)+'L'+coord(b)+'" stroke="#133967" stroke-width="7" stroke-dasharray="12 8"/>'+pin(a,'#1677da')+pin(b,'#e83a39');cap='Biru = awal   •   Merah = tujuan'}
  else if(v.pin){extra=pin(v.pin,'#f73c39');cap='Peta Indonesia'}
  return svg.replace('</svg>',extra+'</svg>')+'<div class="caption">'+(cap||'Kepulauan Indonesia')+'</div>'

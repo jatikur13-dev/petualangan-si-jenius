@@ -58,6 +58,6 @@ for g,t,i,k,params,answer,pool,opts in rows:
     ids.add(idx)
     assert val(k,answer)==verify(k,params),(idx,answer)
     assert len(set(val(k,s) for s in pool))==len(pool)>=5,(idx,pool)
-    assert len(opts)==5 and opts.count(answer)==1 and len(set(opts))==5
+    assert len(opts)==4 and opts.count(answer)==1 and len(set(opts))==4
 print(len(rows),'entries,',len(ids),'unique grade / operation / data tuples. Independent answers, numeric distractors, graphics, clues, explanations, shuffled rounds PASS')
 

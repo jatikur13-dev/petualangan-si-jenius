@@ -39,7 +39,8 @@ Peta memakai geometri Indonesia dari Natural Earth 1:50m. Garis pantai disederha
 
 - Musik *Terbang Pagi* dibuat untuk game ini. [Kode pembuat musik](../music/musik.py) menggunakan NumPy, SciPy, SoundFile, dan FFmpeg.
 - [Lilita One](../game/data/LilitaOne.txt) dan [Nunito](../game/data/Nunito.txt) menggunakan SIL Open Font License 1.1.
+- [SDL3 3.4.22](https://github.com/libsdl-org/SDL/tree/release-3.4.22) membaca stik di Windows. [Lisensi zlib](https://github.com/libsdl-org/SDL/blob/release-3.4.22/LICENSE.txt) disertakan dalam EXE.
 - [Microsoft WebView2](../game/data/LICENSE.txt) digunakan untuk aplikasi Windows.
 - [ZXing Core 3.5.3](https://github.com/zxing/zxing) digunakan untuk membuat dan memindai QR di Android. [Apache License 2.0](../game/data/Apache-2.0.txt).
 
-Kredit dan lisensi komponen pihak ketiga juga tersedia di menu **Cara Main → Sumber & kredit**.
+Kredit foto dan lisensi WebView2, ZXing serta huruf tersedia di menu **Cara Main → Sumber & kredit**.

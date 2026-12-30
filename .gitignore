@@ -11,6 +11,7 @@ __pycache__/
 *.aab
 *.idsig
 game/test.html
+game/data/SDL3-LICENSE.txt
 game/Petualangan*.html
 game/pkg*/
 game/build*/

@@ -124,7 +124,7 @@ function explainGeo(o){
  if(o.type==='photo')return split(photoWords[c]||photoTips[v.photo]||o.reason);
  if(v.trio||v.route){
   const d=v.trio?o.subject:c.toLowerCase(),s=({utara:'atas',selatan:'bawah',barat:'kiri',timur:'kanan'})[d];
-  return v.trio?['Lihat ujung kelima pin. Arah '+d+' ada di sebelah '+s+'.','Pin '+('ABCDE'[o.opts.indexOf(c)])+' paling '+s+'. Pin itu menunjukkan '+c+'.']:['Mulai di pin biru, yaitu '+v.route[0].name+'. Ikuti garis ke pin merah.','Kita lebih banyak bergerak ke '+s+'. Di peta ini, itu arah '+d+'.']
+  return v.trio?['Lihat ujung keempat pin. Arah '+d+' ada di sebelah '+s+'.','Pin '+('ABCD'[o.opts.indexOf(c)])+' paling '+s+'. Pin itu menunjukkan '+c+'.']:['Mulai di pin biru, yaitu '+v.route[0].name+'. Ikuti garis ke pin merah.','Kita lebih banyak bergerak ke '+s+'. Di peta ini, itu arah '+d+'.']
  }
  if(v.hour){
    const diff=v.b.z-v.a.z;
@@ -142,10 +142,10 @@ function explainGeo(o){
 }
 function reviewCard(o,i){
  const caption=o.hit?'Benar':o.chosen<0?'Belum dijawab':'Salah';
- const choice=o.chosen<0?'Belum dijawab':'ABCDE'[o.chosen]+'. '+o.opts[o.chosen];
+ const choice=o.chosen<0?'Belum dijawab':'ABCD'[o.chosen]+'. '+o.opts[o.chosen];
  const explain=o.explanation||(o.grade?explainMath(o):explainGeo(o));
  const extra='<details><summary>'+(o.course==='math'?'Cek hitungannya':'Baca lagi')+'</summary><p>'+o.reason+'</p></details>';
- const good='ABCDE'[o.opts.indexOf(o.correct)]+'. '+o.correct;
+ const good='ABCD'[o.opts.indexOf(o.correct)]+'. '+o.correct;
  const picture=media(o).replaceAll('id="coast"','id="coast'+i+'"').replaceAll('href="#coast"','href="#coast'+i+'"').replaceAll('waterlines','waterlines'+i);
  return '<article class="review-card"><div class="review-head"><span>Soal '+(i+1)+' • '+o.title+(o.boss?' • Boss':o.retry?' • Ulang':'')+'</span><span class="'+(o.hit?'correct-tag':'wrong-tag')+'">'+icon(o.hit?'ok':o.chosen<0?'time':'close')+caption+'</span></div><h3>'+o.q+'</h3><div class="review-cols"><div class="media mini">'+picture+'</div><div class="detail">'+(o.hit?'':'<p class="mistake"><strong>Pilihanmu</strong> '+choice+'</p>')+'<p class="truth"><strong>Jawaban benar</strong> '+good+'</p><div class="why"><b>'+icon('hint')+(o.course==='math'?'Yuk, hitung pelan-pelan!':'Yuk, kita ingat!')+'</b>'+explain.map(t=>'<p>'+t+'</p>').join('')+extra+'</div></div></div></article>'
 }

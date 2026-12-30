@@ -15,7 +15,7 @@ this.deal=(path,seed,g)=>{
     hand.push(q.course+'#'+q.id);
     let a=q.visual;
     hand.push(JSON.stringify([q.q,a.card?.prompt,a.photo,a.math,a.pin?.i,a.trio?.map(t=>t.i).sort(),a.route?.map(t=>t.i),a.a?.i,a.b?.i,a.hour,a.cm,a.step]));
-    q.chosen=(q.opts.indexOf(q.correct)+(Math.random()<.23?1:0))%5;
+    q.chosen=(q.opts.indexOf(q.correct)+(Math.random()<.23?1:0))%4;
     applyScore(p);
     if(!q.hit&&!q.retry)p.deck.retry.push({due:p.number+3,q});
   }
