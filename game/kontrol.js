@@ -1,10 +1,40 @@
-let connected=[],slots=[null,null],padState=new Map(),nativePads=[],padProvider='';
-// Menu seats are temporary. The duel only accepts explicit, ordered claims.
+let connected=[],slots=[null,null],waitingForPlayers=false,waitingSince=0;
+const padState=new Map();
 let paired=null,blocked=new Set(),joinFrame=false;
-function unpair(){paired=null;blocked.clear()}
+let reader='',devices=[],lastKey=new Map();
+const padNames={ok:'A / ✕',back:'B / ○',hint:'X / □',bag:'Y / △',pause:'Start',screen:'View',trigger:'RT / R2',half:'LB / L1',ice:'RB / R1',less:'LT / L2',more:'R3',up:'↑',down:'↓',left:'←',right:'→'};
+function unpair(){paired=null;blocked.clear();waitingForPlayers=false}
 function beginPairing(){unpair();paired=[null,null]}
 function missingSeat(){
  return paired?paired.findIndex(id=>id!==null&&!connected.includes(id)):-1
+}
+function waitForPair(){
+ waitingForPlayers=true;waitingSince=performance.now();
+ showSeats()
+}
+function beginClock(){
+ if(!waitingForPlayers)return;
+ const elapsed=performance.now()-waitingSince;
+ for(const p of players)if(!p.finished){
+  p.expires+=elapsed;p.q.opened+=elapsed;
+  if(p.iceUntil>waitingSince)p.iceUntil+=elapsed;
+  if(p.lock)p.due+=elapsed
+ }
+ waitingForPlayers=false;showSeats()
+}
+function showSeats(){
+ if(!duel||stage!=='ask'||!paired)return;
+ for(const p of players){
+   const label=$('seat'+p.i);
+   if(!label)continue;
+   const index=connected.indexOf(paired[p.i]);
+   label.textContent='P'+(p.i+1)+' · '+(index>=0?'Stik '+(index+1):connected.length?'A / ✕ masuk':'Soal '+p.number)
+ }
+ const note=$('pairNote');
+ if(note){
+  note.hidden=!waitingForPlayers;
+  if(waitingForPlayers)note.textContent='Waktu belum berjalan. P'+(paired.indexOf(null)+1)+', tekan A / ✕ di stikmu.'
+ }
 }
 function lobbyStatus(){
  const next=paired.indexOf(null);
@@ -14,35 +44,50 @@ function lobbyStatus(){
   el.textContent=slot>=0?'✓ P'+(i+1)+' · Stik '+(slot+1):next===i?'P'+(i+1)+' · Tekan A / ✕':'P2 · Tunggu P1'
  }
  $('joinNote').textContent=connected.length+' stik terdeteksi. '+(next===0?'P1, tekan A atau ✕ di stikmu.':next===1?'P2, tekan A atau ✕ di stik lain.':'Keduanya siap! Tekan Start untuk bermain.');
- $('launch').disabled=next===1;
- $('launch').innerHTML=icon('play')+(next===0&&connected.length?'Main tanpa stik':next===1?'Menunggu P2':'Mulai Duel');
  $('newPads').hidden=next===0
 }
 function launchDuel(){
- if(paired[0]===null)paired=[]; // Keyboard or touch-only start.
- if(paired.includes(null)||missingSeat()>=0)return;
+ if(!paired||missingSeat()>=0)return;
  blocked=new Set(connected.filter(id=>!paired.includes(id)));
  start('duel')
 }
-function claim(id,key){
- const next=paired.indexOf(null),seat=paired.indexOf(id);
- if(key==='ok'&&seat<0&&next>=0&&!joinFrame){
-   paired[next]=id;joinFrame=true;tone('hint');status();
-   if(next===1)focus('launch');
-   return
+function registerPad(id){
+ const next=paired.indexOf(null);
+ if(next<0||paired.includes(id)||joinFrame)return false;
+ paired[next]=id;joinFrame=true;tone('hint');status();
+ if(next===1){
+  blocked=new Set(connected.filter(id=>!paired.includes(id)));
+  if(modal==='ready')focus('launch');
+  else if(stage==='ask')beginClock()
  }
- if(key==='trigger'&&seat>=0)toggleLayout(seat);
- if(key==='back'&&(next===0||seat>=0)){
-   if(next===1){beginPairing();status()}else cancel()
- }
+ showSeats();return true
+}
+function pairAgain(){
+ if(modal==='pause')closeDialog();
+ beginClock();
+ beginPairing();
+ lost='';
+ if(stage==='ask'){if(connected.length)waitForPair();else showSeats()}
+ else status()
 }
 function padAction(id,key){
  if(paired){
-   const seat=paired.indexOf(id);
-   if(modal==='ready'&&paired.includes(null)){claim(id,key);return}
+   const seat=paired.indexOf(id),open=paired.includes(null);
+   if(modal==='ready'&&open){
+     if(key==='ok')registerPad(id);
+     if(key==='trigger'&&seat>=0)toggleLayout(seat);
+     if(key==='back'&&(paired[0]===null||seat>=0)){
+       if(paired[0]!==null)pairAgain();else cancel()
+     }
+     return
+   }
+   if(!modal&&stage==='ask'&&open&&seat<0&&(key==='ok'||key==='pause')){
+     registerPad(id);return
+   }
+   if(!modal&&waitingForPlayers&&seat>=0&&key!=='pause')return;
    const missing=missingSeat();
    if(missing>=0&&modal==='pause'&&seat<0&&key==='ok'&&!blocked.has(id)&&!joinFrame){
-     paired[missing]=id;joinFrame=true;updateLost();return
+     paired[missing]=id;joinFrame=true;updateLost();showSeats();return
    }
    if(seat<0)return;
    if(modal==='ready'&&key==='ok'&&['ready0','ready1'].includes(menuTarget)){toggleLayout(seat);return}
@@ -66,8 +111,8 @@ function updateLost(){
    lost='';dialog('pause')
  }
 }
-let hostActive=false,menuTarget='solo',syncOnReturn=false;
-const canPlay=()=>!document.hidden&&(native?hostActive:document.hasFocus());
+let hostActive=false,menuTarget='solo';
+const canPlay=()=>native?hostActive:!document.hidden&&document.hasFocus();
 function markMenu(b){
  if(!b)return;
  const before=document.querySelector('.padFocus');
@@ -78,20 +123,69 @@ document.addEventListener('focusin',e=>{
  if(e.target.tagName==='BUTTON'&&e.target.id)markMenu(e.target)
 });
 if(native)document.body.classList.add('navMode','pcGame');
-function readNative(frames){
- nativePads=frames.map(([id,mask,x,y])=>({connected:true,index:id,axes:[x/32768,-y/32768],buttons:[4096,8192,16384,32768,256,512,1024,2048,32,16,64,128,1,2,4,8].map(flag=>({pressed:!!(mask&flag)}))}))
+function monitor(){
+ const box=$('padMeter');
+ if(!box)return;
+ box.replaceChildren();
+ for(const [id,name,key] of devices){
+  const cell=document.createElement('span'),label=document.createElement('b'),press=document.createElement('em');
+  label.textContent=(connected.indexOf(id)+1)+' · '+name;label.title=name;
+  press.textContent=padNames[key]||padNames[lastKey.get(id)]||'Coba tombol';
+  if(key)cell.classList.add('pressed');
+  if(lastKey.has(id))cell.classList.add('responded');
+  cell.append(label,press);box.append(cell)
+ }
+ if(!devices.length)box.textContent='Belum ada stik. Sambungkan lalu tekan satu tombol.';
+ if($('readerLabel'))$('readerLabel').textContent=reader||'Otomatis'
+}
+function meter(){
+ return '<div class="meter"><div id="padMeter"></div>'+(native?'<button id="switchReader">Ganti pembaca · <b id="readerLabel"></b></button> <button id="checkDevice">Cek stik · F2</button>':'')+'</div>'
+}
+function wireMeter(){
+ bind('switchReader',()=>{if(modal==='ready')beginPairing();native.postMessage('reader')});
+ bind('checkDevice',()=>native.postMessage('diagnostics'));
+ monitor()
+}
+function receivePads(list,actions){
+ const ids=list.map(d=>d[0]),old=connected;
+ const changed=ids.join(',')!==old.join(',');
+ const returning=!!lost&&modal==='pause';
+ const was=stage+modal;
+ const displayChange=changed||list.some((d,n)=>d[2]!==devices[n]?.[2]);
+ joinFrame=false;devices=list;
+ if(changed){
+  slots=slots.map(id=>ids.includes(id)?id:null);
+  for(const id of old)if(!ids.includes(id)){padState.delete(id);lastKey.delete(id)}
+  connected=ids;
+  if(modal==='ready'&&missingSeat()>=0)beginPairing();
+  status();showSeats();
+  if(['ask','feedback'].includes(stage)){
+   if(paired){
+     if(!returning)for(const id of old)if(!paired.includes(id))blocked.add(id);
+     if(missingSeat()>=0||lost)updateLost()
+   }else if(!ids.length&&old.length&&!modal){
+     lost='Stik terlepas. Sambungkan lagi, lalu tekan Start.';dialog('pause')
+   }
+  }
+ }
+ for(const [id,key] of actions){
+   if(!ids.includes(id)||!Object.hasOwn(padNames,key))continue;
+   lastKey.set(id,key);
+   if(canPlay()&&was===stage+modal&&!(changed&&(returning||lost)))padAction(id,key)
+ }
+ if(displayChange||actions.length)monitor()
 }
 if(native)native.addEventListener('message',e=>{
  const packet=e.data;
- if(!packet||typeof packet.hostActive!=='boolean'||!Array.isArray(packet.frames))return;
+ if(!packet||typeof packet.hostActive!=='boolean')return;
  const resumed=!hostActive;
  hostActive=packet.hostActive;
- if(!hostActive){gameVisible(false);syncOnReturn=true;return}
+ if(!hostActive){gameVisible(false);return}
  if(resumed)gameVisible(true);
- if(packet.reset)syncOnReturn=true;
- readNative(packet.frames);
- // Handle each transition, even if press and release arrive in one timer tick.
- pollPad()
+ if(!Array.isArray(packet.devices)||!Array.isArray(packet.actions))return;
+ const changed=reader!==packet.driver;reader=packet.driver;
+ receivePads(packet.devices,packet.actions)
+ if(changed)monitor()
 });
 function selectedButton(list){
  const b=document.activeElement;
@@ -134,8 +228,8 @@ function move(d,vertical=false,i=0){
  }else b=(a+d+list.length)%list.length;
  if(list[b]){markMenu(list[b]);list[b].focus({preventScroll:!modal})}
 }
-function confirm(i){
- if(!modal&&['ask','feedback'].includes(stage)){if(players[i])choose(i,players[i].cursor);return}
+function confirm(i,fromPad=false){
+ if(!modal&&['ask','feedback'].includes(stage)){if(players[i])selectAnswer(i,players[i].cursor,fromPad);return}
  selectedButton(listButtons())?.click()
 }
 function helpAction(i){
@@ -146,8 +240,10 @@ function helpAction(i){
  }else power(i,'hint')
 }
 function input(i,key,seat=null){
- if(!canPlay())return;
+ if(seat!==null&&!canPlay())return;
+ if(modal==='ready'&&seat===null&&key==='ok'&&menuTarget==='launch'){launchDuel();return}
  showController();
+ if(key==='half'&&native&&(modal==='ready'||modal==='practice')&&$('switchReader')){$('switchReader').click();return}
  if(key==='screen'){fullscreen();return}
  if(key==='trigger'){
    if(stage==='home'&&(!modal||modal==='ready'||modal==='practice'))toggleLayout(seat??i);
@@ -182,71 +278,53 @@ function input(i,key,seat=null){
   else if(!modal||modal==='pause')pause();
   return
  }
- if(key==='ok'){unlockMusic();confirm(i);return}
+ if(key==='ok'){unlockMusic();confirm(i,seat!==null);return}
  if(key==='hint'){helpAction(i);return}
  if(key==='bag'){shopCount(i,1);return}
  if(key==='less'){shopCount(i,-1);return}
  if(key==='half'||key==='ice'){power(i,key);return}
  move(['up','left'].includes(key)?-1:1,['up','down'].includes(key),i)
 }
-function pollPad(){
- if(native&&!hostActive)return;
- let web=[];
- try{web=Array.from(navigator.getGamepads?.()||[]).filter(x=>x?.connected)}catch{}
- // Never combine duplicate WebView + SDL representations of a single stick.
- const useNative=nativePads.length>0||(paired?.some(id=>id?.startsWith('s'))&&stage!=='home');
- const pads=useNative?nativePads:web;
- const kind=useNative?'s':'g',ids=pads.map((p,n)=>kind+(p.index??n));
- joinFrame=false;
- if(ids.join(',')!==connected.join(',')){
-   const old=connected;
-   const reconnecting=!!lost&&modal==='pause';
-   if(padProvider&&padProvider!==kind){slots=[null,null];padState.clear()}
-   padProvider=kind;
-   slots=slots.map(id=>ids.includes(id)?id:null);
-   for(const id of old)if(!ids.includes(id))padState.delete(id);
-   connected=ids;
-   if(modal==='ready'&&missingSeat()>=0)beginPairing();
-   status();
-   if(ids.length&&canPlay()&&!paired)showController();
-   if(['ask','feedback'].includes(stage)){
-    if(paired?.length){
-      for(const id of old)if(!paired.includes(id)&&!reconnecting)blocked.add(id);
-      if(missingSeat()>=0||lost)updateLost()
-    }else if(!paired&&!ids.length&&old.length&&!modal){
-      lost='Stik terlepas. Sambungkan lagi, lalu tekan Start.';dialog('pause')
-    }
-   }
-   if(reconnecting||lost&&modal==='pause')syncOnReturn=true
- }
- const active=canPlay(),now=performance.now();
- const sync=syncOnReturn;
- if(active)syncOnReturn=false;
- const was=stage+modal;
- pads.forEach((p,n)=>{
-   const id=ids[n];
+// Standalone HTML is the sole user of navigator.getGamepads.
+function pollWebPads(){
+ let pads=[];
+ try{pads=Array.from(navigator.getGamepads?.()||[]).filter(x=>x?.connected)}catch{}
+ const active=canPlay(),now=performance.now(),actions=[],list=[];
+ pads.forEach(p=>{
+   const id='g'+p.index;
    const old=padState.get(id)||{held:{},axis:'',repeat:0};
    const down=b=>!!p.buttons[b]?.pressed;
    const held={pause:down(9),trigger:down(7)||(p.buttons[7]?.value||0)>.55,more:down(11),back:down(1),hint:down(2),bag:down(3),half:down(4),ice:down(5),less:down(6),screen:down(8),ok:down(0)};
    const x=p.axes[0]||0,y=p.axes[1]||0;
    const axis=down(12)?'up':down(13)?'down':down(14)?'left':down(15)?'right':Math.max(Math.abs(x),Math.abs(y))<.58?'':Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down';
-   let repeat=old.repeat;
-   if(!axis)repeat=0;
-   if(!active||sync){repeat=axis?Infinity:0}
-   else if(was===stage+modal){
-     if(axis&&(axis!==old.axis||now>=repeat)){padAction(id,axis);repeat=now+(axis===old.axis?215:420)}
-     for(const k of Object.keys(held))if(held[k]&&!old.held[k]){
-       if(was===stage+modal)padAction(id,k);
-       break
-     }
+   const key=Object.keys(held).find(k=>held[k]&&!old.held[k]);
+   list.push([id,p.id||'Gamepad',Object.keys(held).find(k=>held[k])||axis]);
+   let repeat=axis?old.repeat:0;
+   if(!active)repeat=Infinity;
+   else if(key)actions.push([id,key]);
+   else if(axis&&(axis!==old.axis||now>=repeat)){
+     actions.push([id,axis]);repeat=now+(axis===old.axis?215:420)
    }
-   if(axis&&was!==stage+modal)repeat=Infinity;
    padState.set(id,{axis,repeat,held})
- })
+ });
+ receivePads(list,actions)
+}
+function selectAnswer(i,j,fromPad=false){
+ const p=players[i];
+ if(!p||p.lock||stage!=='ask'||modal||p.hidden.includes(j))return;
+ if(!fromPad&&duel&&paired?.some(Boolean)){
+   // A teacher can point at an option without submitting a child's answer.
+   document.querySelectorAll('#lane'+i+' .teacherChoice').forEach(b=>b.classList.remove('teacherChoice'));
+   opt(i,j).classList.add('teacherChoice');
+   $('live').textContent='Ditunjuk guru. Jawab dengan stik P'+(i+1)+'.';
+   return
+ }
+ beginClock();choose(i,j)
 }
 window.addEventListener('keydown',e=>{
  if(e.target?.tagName==='INPUT')return;
  if(e.altKey||e.metaKey||e.ctrlKey||e.defaultPrevented)return;
+ if(e.key==='F2'&&native){e.preventDefault();if(!e.repeat)native.postMessage('diagnostics');return}
  const k=e.key.toLowerCase(),map={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',enter:'ok',' ':'ok',escape:'back',h:'hint',q:'half',r:'ice',i:'hint',o:'half',p:'ice',t:'bag',u:'bag'};
  if(!map[k]&&!['tab','f','m'].includes(k)&&!'abcd1234'.includes(k))return;
  e.preventDefault();if(e.repeat)return;
@@ -254,7 +332,21 @@ window.addEventListener('keydown',e=>{
  else if(k==='tab')move(e.shiftKey?-1:1);
  else if(map[k])input(duel&&'iopu'.includes(k)?1:0,map[k]);
  else if(!modal&&stage==='ask'){
-   const code='abcd1234'.indexOf(k);choose(duel&&code>=4?1:0,code%4)
+   const code='abcd1234'.indexOf(k);selectAnswer(duel&&code>=4?1:0,code%4)
  }
 });
-document.addEventListener('pointerdown',()=>document.body.classList.remove('navMode'),true);
+document.addEventListener('pointerdown',()=>{
+ if(!modal&&stage==='ask'&&paired?.some(Boolean))return;
+ document.body.classList.remove('navMode')
+},true);
+
+let idleMouse;
+function mouseAwake(e){
+ if(e&&e.pointerType&&e.pointerType!=='mouse')return;
+ clearTimeout(idleMouse);
+ document.documentElement.classList.remove('idleMouse');
+ if(!document.hidden)idleMouse=setTimeout(()=>document.documentElement.classList.add('idleMouse'),3000)
+}
+for(const k of ['pointermove','pointerdown','pointerup','wheel','visibilitychange'])
+ window.addEventListener(k,mouseAwake,{capture:true,passive:true});
+mouseAwake();

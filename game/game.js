@@ -89,7 +89,7 @@ function dialog(mode){
   title='Pengaturan';content=settingsSound+rule('time','Pilih durasi saat masuk mode Tantangan. Mode Belajar selalu 5 menit.')+rule('again','Soal diacak saat bermain. Skor dan riwayat tidak disimpan.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
  }else if(mode==='pause'){
   title='Jeda';defaultBtn='resume';
-  content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost|| (duel?players.map(p=>'P'+(p.i+1)+' • '+padTime(remainAt(pausedAt,p))).join('&ensp; |&ensp; '):timed()?'Sisa '+padTime(remainAt(pausedAt)):'Sisa '+players[0].lives+' nyawa'))+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'
+  content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost|| (duel?players.map(p=>'P'+(p.i+1)+' • '+padTime(remainAt(pausedAt,p))).join('&ensp; |&ensp; '):timed()?'Sisa '+padTime(remainAt(pausedAt)):'Sisa '+players[0].lives+' nyawa'))+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'+(duel?button('pairAgain','Pasangkan ulang stik','pad'):'')+(native?button('diagnostics','Cek stik · F2','gear'):'')
  }else if(mode==='exitGame'&&native){
   title='Keluar dari game?';defaultBtn='back';
   content='<div class="actions">'+button('back','Tetap Main','play','primary')+button('exitNow','Keluar','close')+'</div>'
@@ -104,9 +104,11 @@ function dialog(mode){
  $('popup').scrollTop=0;
  for(const b of $('popup').querySelectorAll('[data-course]'))b.onclick=()=>pickCourse(b.dataset.course);
  if(mode==='practice')wirePractice();
+ if($('padMeter'))wireMeter();
  if(mode==='ready'){
-   bindSwitches('ready');beginPairing();on('newPads',()=>{beginPairing();status()})
+   bindSwitches('ready');beginPairing();on('newPads',pairAgain)
  }
+ bind('pairAgain',pairAgain);bind('diagnostics',()=>native.postMessage('diagnostics'));
  bind('launch',launchDuel);bind('survival',()=>start('survival'));status();
  if($('legal'))$('legal').textContent=licenses;
  for(const k of ['dismiss','resume','close'])bind(k,()=>cancel());
@@ -148,5 +150,5 @@ $('scene').style.setProperty('--sea','url("'+photos.raja+'")');
 $('sparks').innerHTML=[[26,18,1.7],[71,13,1.3],[19,33,1],[82,28,.9],[69,67,1.3],[30,78,.9],[76,73,.72],[37,9,.65],[12,75,1.1],[88,61,.8]].map(([x,y,w],i)=>'<i style="left:'+x+'%;top:'+y+'%;width:'+w+'rem;animation-delay:-'+(i*.63)+'s"></i>').join('');
 // KONTROL
 home();
-setInterval(refresh,60);setInterval(pollPad,25);
+setInterval(refresh,60);if(!native)setInterval(pollWebPads,25);
 

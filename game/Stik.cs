@@ -1,12 +1,14 @@
 using System;
-using System.Text;
+using System.Linq;
 using System.IO;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 // SDL enumerates every device. The game assigns seats only on input.
 // SDL joystick IDs stay distinct even for controllers of the same model.
-internal sealed class Stik: IDisposable {
+internal sealed class Stik: IDisposable, IPadReader {
+    public string Label {get{return "SDL3";}}
+    [DllImport(Lib)] static extern IntPtr SDL_GetJoystickName(IntPtr stick);
     const string Lib="SDL3.dll";
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode,SetLastError=true)]
     static extern IntPtr LoadLibraryEx(string path,IntPtr file,uint flags);
@@ -33,7 +35,6 @@ internal sealed class Stik: IDisposable {
     [DllImport(Lib)] static extern byte SDL_JoystickConnected(IntPtr stick);
     [DllImport(Lib)] static extern IntPtr SDL_GetGamepadJoystick(IntPtr pad);
     readonly Dictionary<uint,Device> devices=new Dictionary<uint,Device>();
-    readonly StringBuilder output=new StringBuilder();
     readonly System.Diagnostics.Stopwatch clock=System.Diagnostics.Stopwatch.StartNew();
     long nextScan;
     IntPtr library;
@@ -54,11 +55,11 @@ internal sealed class Stik: IDisposable {
         Directory.CreateDirectory(dir);
         Extract(dir,"SDL3-LICENSE.txt");
         library=LoadLibraryEx(Extract(dir,Lib),IntPtr.Zero,0x900);
-        // Keep the WebView Gamepad API available if the SDL driver cannot start.
         if(library!=IntPtr.Zero)ready=SDL_Init(0x2000)!=0;
     }
     sealed class Device {
         public IntPtr pad,joy;
+        public string name;
         public bool sony;
         public int count;
         public void Close(){
@@ -81,27 +82,11 @@ internal sealed class Stik: IDisposable {
                 d.count=SDL_GetNumJoystickButtons(d.joy);
                 if(d.count<2){d.Close();continue;}
                 d.sony=SDL_GetJoystickVendor(d.joy)==0x054c;
+                d.name=Marshal.PtrToStringAnsi(SDL_GetJoystickName(d.joy))??"Gamepad";
+                if(d.name.Length>42)d.name=d.name.Substring(0,42);
                 devices[id]=d;
             }
         }finally{SDL_free(list);}
-    }
-    // Unmapped generic USB pads, including the older Sony button order.
-    internal static int Buttons(uint bits,uint hat,bool sony){
-        int mask=(int)(bits&0x30)<<4; // LB / RB
-        if((bits&1)!=0)mask|=sony?16384:4096;
-        if((bits&2)!=0)mask|=sony?4096:8192;
-        if((bits&4)!=0)mask|=sony?8192:16384;
-        if((bits&8)!=0)mask|=32768;
-        if((bits&64)!=0)mask|=1024; // LT, kurangi isi keranjang
-        if((bits&128)!=0)mask|=2048; // RT / R2
-        if((bits&2048)!=0)mask|=128; // R3
-        if((bits&256)!=0)mask|=32;
-        if((bits&512)!=0)mask|=16;
-        if((hat&1)!=0)mask|=1;
-        if((hat&2)!=0)mask|=8;
-        if((hat&4)!=0)mask|=2;
-        if((hat&8)!=0)mask|=4;
-        return mask;
     }
     static readonly int[] map={4096,8192,16384,32768,32,0,16,64,128,256,512,1,2,4,8};
     static int ReadButtons(Device d){
@@ -109,7 +94,7 @@ internal sealed class Stik: IDisposable {
             uint bits=0;
             for(int i=0;i<Math.Min(12,d.count);i++)
                 if(SDL_GetJoystickButton(d.joy,i)!=0)bits|=1u<<i;
-            return Buttons(bits,SDL_GetJoystickHat(d.joy,0),d.sony);
+            return PadReading.Generic(bits,SDL_GetJoystickHat(d.joy,0),d.sony);
         }
         int mask=0;
         for(int i=0;i<map.Length;i++)if(SDL_GetGamepadButton(d.pad,i)!=0)mask|=map[i];
@@ -117,14 +102,14 @@ internal sealed class Stik: IDisposable {
         if(SDL_GetGamepadAxis(d.pad,5)>16383)mask|=2048;
         return mask;
     }
-    public string Read(){
-        if(!ready)return "[]";
+    public List<PadReading> Read(){
+        var output=new List<PadReading>();
+        if(!ready)return output;
         SDL_PumpEvents();
         SDL_UpdateGamepads();
         SDL_FlushEvents(0,0xffff);
         long now=clock.ElapsedMilliseconds;
         if(now>=nextScan){nextScan=now+350;Discover();}
-        output.Clear();
         List<uint> gone=null;
         foreach(var item in devices){
             var d=item.Value;
@@ -134,11 +119,11 @@ internal sealed class Stik: IDisposable {
             }
             int x=d.pad==IntPtr.Zero?SDL_GetJoystickAxis(d.joy,0):SDL_GetGamepadAxis(d.pad,0);
             int y=d.pad==IntPtr.Zero?SDL_GetJoystickAxis(d.joy,1):SDL_GetGamepadAxis(d.pad,1);
-            if(output.Length>0)output.Append(',');
-            output.Append('[').Append(item.Key).Append(',').Append(ReadButtons(d)).Append(',').Append(x).Append(',').Append(-y).Append(']');
+            if(!Bootstrap.check||testIds.Contains(item.Key))
+                output.Add(new PadReading("s"+item.Key,d.name,ReadButtons(d),x,y));
         }
         if(gone!=null)foreach(var id in gone)devices.Remove(id);
-        return "["+output.ToString()+"]";
+        return output;
     }
     public void Dispose(){
         foreach(var d in devices.Values)d.Close();
@@ -156,29 +141,24 @@ internal sealed class Stik: IDisposable {
     [DllImport(Lib)] static extern byte SDL_SetJoystickVirtualButton(IntPtr joy,int button,byte down);
     [DllImport(Lib)] static extern byte SDL_SetJoystickVirtualAxis(IntPtr joy,int axis,short value);
     [DllImport(Lib)] static extern byte SDL_DetachVirtualJoystick(uint id);
-    public void TestDevices(){
-        if(!ready)throw new Exception("SDL3 init");
-        var ids=new uint[3];
-        try{
-            for(int n=0;n<3;n++){
-                var d=new VirtualPad{version=136,type=1,axes=6,buttons=15};
-                ids[n]=SDL_AttachVirtualJoystick(ref d);
-            }
-            nextScan=0;Read();
-            foreach(uint id in ids)if(!devices.ContainsKey(id)||devices[id].pad==IntPtr.Zero)
-                throw new Exception("Virtual gamepad "+id);
-            SDL_SetJoystickVirtualButton(devices[ids[1]].joy,0,1);
-            SDL_SetJoystickVirtualButton(devices[ids[2]].joy,3,1);
-            SDL_SetJoystickVirtualAxis(devices[ids[2]].joy,5,32767);
-            var frames=Read();
-            if(!frames.Contains("["+ids[0]+",0,")||!frames.Contains("["+ids[1]+",4096,")||!frames.Contains("["+ids[2]+",34816,"))
-                throw new Exception("Virtual pads "+frames);
-            SDL_DetachVirtualJoystick(ids[0]);
-            if(Read().Contains("["+ids[0]+","))throw new Exception("Detach");
-            Console.WriteLine("SDL3: 3 virtual pads, idle first, simultaneous second + third, RT, detach PASS");
-        }finally{
-            foreach(uint id in ids)if(id!=0&&devices.ContainsKey(id))SDL_DetachVirtualJoystick(id);
-            Read();
-        }
+    readonly uint[] testIds=new uint[3];
+    public void AttachTest(int slot){
+        if(!Bootstrap.check||!ready)throw new InvalidOperationException();
+        var desc=new VirtualPad{version=136,type=1,axes=6,buttons=15};
+        uint id=testIds[slot]=SDL_AttachVirtualJoystick(ref desc);
+        nextScan=0;Read();
+        if(!devices.ContainsKey(id)||devices[id].pad==IntPtr.Zero)throw new Exception("Virtual gamepad "+id);
+    }
+    public void DetachTest(int slot){
+        if(!Bootstrap.check)throw new InvalidOperationException();
+        SDL_DetachVirtualJoystick(testIds[slot]);
+        testIds[slot]=0;
+    }
+    public void TestInput(int slot,int mask){
+        if(!Bootstrap.check)throw new InvalidOperationException();
+        var device=devices[testIds[slot]].joy;
+        for(int n=0;n<map.Length;n++)
+            SDL_SetJoystickVirtualButton(device,n,(byte)((map[n]&mask)!=0?1:0));
+        SDL_SetJoystickVirtualAxis(device,5,(short)((mask&2048)!=0?32767:-32768));
     }
 }

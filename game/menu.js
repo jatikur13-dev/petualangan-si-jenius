@@ -30,8 +30,8 @@ function gallery(){
 function lobby(){
  return '<div class="lesson">'+subject()+' • 2 menit per pemain</div>'+switches('ready')+
  '<div class="padStatus"><span id="pad0"></span><span id="pad1"></span></div>'+
- '<div id="joinNote" role="status"></div><small>R2 / RT untuk ganti mode stikmu.</small>'+
- rule('time','<b>Soal dan waktu masing-masing</b>Benar +1 detik, salah −3 detik. Beku hanya untuk jam sendiri. Saat jam teman habis, teruslah bermain! Poin terbanyak menang.')+button('launch','Mulai Duel','play','primary')+'<button id="newPads" class="text">Pasangkan ulang stik</button>'
+ '<div id="joinNote" role="status"></div><small>R2 / RT untuk ganti mode stikmu.</small>'+meter()+
+ rule('time','<b>Soal dan jam masing-masing</b>Benar +1 detik, salah −3 detik. Beku hanya untuk jam sendiri.')+button('launch','Mulai Duel','play','primary')+'<button id="newPads" class="text">Pasangkan ulang stik</button>'
 }
 function guideText(){
  return rule('pad','<b>Normal atau Alternatif?</b>Tekan R2 / RT di beranda untuk ganti mode stikmu. Normal pakai arah atau analog kiri lalu A atau ✕. Alternatif langsung pilih jawaban dengan empat tombol di kanan.'+
@@ -66,6 +66,7 @@ function closeDialog(resume=true){
  if(resume){
   if(stage==='ask'||stage==='feedback'){
     const elapsed=performance.now()-pausedAt;
+    if(waitingForPlayers)waitingSince+=elapsed;
     for(const p of players){
       if(p.finished)continue;
       p.expires+=elapsed;

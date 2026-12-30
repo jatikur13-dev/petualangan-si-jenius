@@ -2,7 +2,7 @@ PETUALANGAN SI JENIUS
 Panduan keluarga dan guru | Kelas 4–6 SD
 
 BERMAIN DI WINDOWS
-Buka Petualangan-Si-Jenius-4.3.exe di Windows 64-bit dengan Edge WebView2. Versi HTML juga bisa dibuka langsung di Edge atau Chrome.
+Buka Petualangan-Si-Jenius-4.4.exe di Windows 64-bit dengan Edge WebView2. Versi HTML juga bisa dibuka langsung di Edge atau Chrome.
 Setelah jendela EXE aktif, Main Sendiri langsung disorot. Tekan A untuk memilih atau arah kanan lalu A untuk Duel 2 Pemain. Tidak perlu klik atau menekan keyboard. Sambungkan stik sebelum atau sesudah game dibuka.
 Tekan View atau Select untuk beralih ke layar penuh. Di beranda, tekan B, arah kanan, lalu A untuk keluar. Pilih Tetap Main untuk membatalkan.
 
@@ -15,8 +15,8 @@ DUEL DUA HP ANDROID
 6. Setiap HP menampilkan hasil duel dan pembahasan milik pemainnya. Kalau sambungan putus, duel berhenti tanpa pemenang. Buat ruang lagi untuk bermain ulang.
 Jika sulit tersambung, coba hotspot sendiri, ketuk Ganti alamat jika tersedia, lalu pindai QR yang baru. Jaringan umum kadang memisahkan perangkat. Bluetooth langsung belum tersedia.
 
-DUEL DUA STIK DI PC 4.3
-1. Pilih Duel 2 Pemain dan pelajaran. Pilih kelas jika diminta.
+DUEL DUA STIK DI PC 4.4
+1. Pilih Duel 2 Pemain dan pelajaran dengan mouse, keyboard atau stik. Memulai lewat klik atau Enter tetap mengizinkan dua stik bergabung saat soal sudah tampil.
 2. Di lobi, P1 tekan A atau ✕ di stiknya. Lepaskan tombol. Setelah P1 siap, P2 tekan A atau ✕ di stik lain.
 3. Pastikan nomor stik benar. Stik lain yang tersambung tidak ikut bermain. Jika perlu, pilih Pasangkan ulang stik.
 4. R2 atau RT mengganti mode stik masing-masing di beranda, latihan dan lobi setelah konfirmasi. Setelah dua pemain siap, tekan Start.
@@ -24,7 +24,7 @@ DUEL DUA STIK DI PC 4.3
 6. Poin terbanyak menang. Pilih P1 atau P2 untuk melihat rapor. Atas dan bawah untuk menggulir, kiri dan kanan untuk memilih tombol.
 7. Jika stik terputus, sambungkan kembali. Lepaskan semua tombol, lalu ikuti permintaan konfirmasi di layar dan tekan Start. Di ROG Ally, pakai Gamepad Mode.
 
-KONTROL PC 4.3
+KONTROL PC 4.4
 Di menu, A atau ✕ memilih dan B atau ○ kembali. Coba Latihan Stik tanpa skor dan waktu.
 Normal memakai arah atau analog kiri, lalu A atau ✕ untuk mengirim jawaban.
 Alternatif langsung menjawab. Cocokkan tombol dengan huruf di layar.
@@ -33,17 +33,23 @@ B = Xbox B atau PS ○ (kanan)
 C = Xbox X atau PS □ (kiri)
 D = Xbox Y atau PS △ (atas)
 Start menjeda dan melanjutkan. R2 / RT saat soal muncul memberi petunjuk. L1 / LB menyisakan dua pilihan. R1 / RB membekukan waktu sendiri 5 detik. Di kios, tekan analog kanan (R3) untuk menambah dan L2 / LT untuk mengurangi barang.
-Jika memakai keyboard atau layar sentuh, pilih Main tanpa stik di lobi saat stik terhubung.
+Jika belum ada stik terdaftar, kamu bisa langsung menjawab dengan keyboard atau layar sentuh.
 Keyboard P1 memakai A, B, C, D. H untuk petunjuk, Q untuk 50:50, R untuk waktu beku dan T untuk kios.
 Keyboard P2 memakai 1, 2, 3, 4. I untuk petunjuk, O untuk 50:50, P untuk waktu beku dan U untuk kios.
 Esc menjeda. Gunakan jeda lalu Akhiri Ronde dan Lihat Hasil untuk menyelesaikan permainan lebih awal.
 Di HP, ketuk tombol atau pin peta. Putar HP mendatar untuk duel berdampingan.
 
+UNTUK GURU
+Mouse dan keyboard tetap aktif. Pointer menghilang setelah 3 detik diam. Gerakkan mouse atau klik untuk memunculkannya.
+Di duel dengan stik terdaftar, guru dapat menandai pilihan siswa lewat klik atau tombol jawaban tanpa mengubah skor. Hanya stik pemain yang mengirim jawaban.
+Esc atau tombol jeda membuka menu untuk melanjutkan, mengakhiri ronde atau memasangkan ulang tanpa menghapus poin.
+Pada EXE, tekan F2 atau klik Cek stik. Coba tombol di kedua stik dan lihat tombol terakhir. Jika tidak terbaca, klik Ganti pembaca. Coba Windows, SDL3 atau XInput. Setelah mengganti pembaca, pasangkan lagi. Cek stik berfungsi selama aplikasi merespons.
+
 MAIN SENDIRI
 Belajar memberi 5 menit. Jawab sebanyak mungkin.
 Tantangan memberi 3 menit pada Mudah, 2 menit pada Sedang dan 1 menit pada Sulit. Benar menambah 1 detik, salah mengurangi 3 detik.
 Survival memberi 3 nyawa tanpa batas waktu. Setiap jawaban salah menghabiskan 1 nyawa.
-50:50 dan waktu beku bisa dipakai sekali oleh setiap pemain per ronde. Di PC 4.3, waktu beku hanya berlaku untuk pemain yang menekannya. Survival dan duel dua HP tidak memiliki waktu beku.
+50:50 dan waktu beku bisa dipakai sekali oleh setiap pemain per ronde. Di PC 4.4, waktu beku hanya berlaku untuk pemain yang menekannya. Survival dan duel dua HP tidak memiliki waktu beku.
 
 POIN DAN RAPOR
 Setiap jawaban benar bernilai 100 poin. Tiap 5 jawaban benar beruntun memberi bonus 250 poin. Setelah setiap 10 jawaban benar, soal berikutnya adalah Boss senilai 500 poin. Dalam duel, tiap pemain membuka Boss berdasarkan jawaban benarnya sendiri.

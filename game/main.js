@@ -5,7 +5,7 @@ const optId=(i,j)=>'ans'+i+'-'+j;
 const opt=(i,j)=>$(optId(i,j));
 const playerState=i=>({i,expires:0,iceUntil:0,finished:false,score:0,hits:0,lives:3,combo:0,best:0,steps:0,tier:0,bossDue:false,bossCount:0,half:true,freeze:true,log:[]});
 function start(selected){
- mode=selected;duel=mode==='duel';closeDialog(false);unlockMusic();lost='';
+ waitingForPlayers=false;mode=selected;duel=mode==='duel';closeDialog(false);unlockMusic();lost='';
  players=duel?[playerState(0),playerState(1)]:[playerState(0)];
  const seed=mode==='lan'?room.seed:Math.floor(Math.random()*4294967296);
  const deadline=performance.now()+modes[mode].seconds*1000;
@@ -16,7 +16,9 @@ function start(selected){
    if(duel||mode==='lan'){p.deck.side=duel?p.i:room.side;p.deck.seed=seed}
  }
  source=players[0].deck;turn=0;viewPlayer=0;
- tone('go');nextTurn()
+ tone('go');nextTurn();
+ if(duel&&paired?.some(Boolean))document.body.classList.add('navMode');
+ if(duel&&paired?.includes(null)&&connected.length)waitForPair();else showSeats()
 }
 function powerBar(p){
  const i=p.i;
@@ -40,7 +42,7 @@ function pane(p){
  const i=p.i,o=p.q;
  const compact=o.opts.every(a=>a.length<=14);
  const itemLabel=duel?'P'+(i+1)+' • Soal '+p.number:subject();
- const score='<div class="pscore">'+(duel?'<strong>'+itemLabel+'</strong>':'')+'<span id="combo'+i+'">'+(p.combo?'🔥 '+p.combo:'')+'</span>'+icon('star')+'<b id="pts'+i+'">'+p.score+'</b></div>';
+ const score='<div class="pscore">'+(duel?'<strong id="seat'+i+'">'+itemLabel+'</strong>':'')+'<span id="combo'+i+'">'+(p.combo?'🔥 '+p.combo:'')+'</span>'+icon('star')+'<b id="pts'+i+'">'+p.score+'</b></div>';
  const title=(o.boss?'👑 BOSS • 500 poin':o.retry?'↻ Coba lagi':levelNames[o.tier]+' • '+(p.hits%10)+'/10');
  const visual=o.type==='daily'&&o.lifeKind===0?shop(p):uniqueArt(o,'p'+i);
  return '<section class="lane lane'+i+(o.boss?' bossLane':'')+'" id="lane'+i+'"><div class="lane-top"><div class="turnname '+(o.boss?'boss':'')+'">'+title+'</div>'+score+'</div>'+
@@ -53,7 +55,7 @@ function showPins(p){
  const i=p.i,art=$('pic'+i);
  for(const node of art.querySelectorAll('g[data-answer]')){
    const j=Number(node.dataset.answer);
-   node.onclick=()=>choose(i,j);node.style.cursor='pointer';
+   node.onclick=()=>selectAnswer(i,j);node.style.cursor='pointer';
    node.setAttribute('aria-label','Pin '+letters[j]);node.setAttribute('role','button')
  }
 }
@@ -76,23 +78,24 @@ function nextTurn(){
  const hud=duel?'<div class="duel-clock">'+clockStrip(0)+'</div>'+stop+'<div class="duel-clock">'+clockStrip(1)+'</div>':
    stop+'<span class="tag" id="roundtag">'+(mode==='lan'?'Lawan • '+room.rival:'Soal '+turn)+'</span><span class="tag mode-tag">'+modes[mode].label+'</span>'+clockStrip('');
  $('main').innerHTML='<div class="arena '+(duel?'split':'single')+'"><div class="hud">'+hud+'</div><div class="lanes">'+players.map(pane).join('')+'</div></div>';
+ if(duel)$('main').insertAdjacentHTML('beforeend','<div id="pairNote" hidden role="status"></div>');
  on('pause',pause);
  for(const p of players)wire(p);
  renderClock();$('live').textContent=players.map(p=>p.q.q).join('. ')
 }
 function wire(p){
   const i=p.i;
-  for(let j=0;j<answerIds.length;j++)on(optId(i,j),()=>choose(i,j));
+  for(let j=0;j<answerIds.length;j++)on(optId(i,j),()=>selectAnswer(i,j));
   on('hint'+i,()=>power(i,'hint'));on('half'+i,()=>power(i,'half'));bind('ice'+i,()=>power(i,'ice'));
   if($('bag'+i)){on('plus'+i,()=>shopCount(i,1));on('minus'+i,()=>shopCount(i,-1));shopCount(i,0)}
   showPins(p);updateCursor(p)
 }
 function advanceDuel(p){
- drawFor(p);$('lane'+p.i).outerHTML=pane(p);wire(p);
+ drawFor(p);$('lane'+p.i).outerHTML=pane(p);wire(p);showSeats();
  $('live').textContent='Pemain '+(p.i+1)+'. '+p.q.q
 }
 function renderClock(){
- const t=performance.now();
+ const t=waitingForPlayers?waitingSince:performance.now();
  for(const p of players){
   const i=duel?p.i:'',r=remainAt(t,p),frozen=t<p.iceUntil&&r>0;
   $('counter'+i).classList.toggle('urgent',timed()&&r<=10000&&!frozen);
@@ -131,7 +134,7 @@ function stepCursor(p,d,vertical){
 }
 function power(i,k){
  const p=players[i];if(!p||stage!=='ask'||modal||p.lock)return;
- const t=performance.now();if(timeIsUp(p,t))return;
+ const t=waitingForPlayers?waitingSince:performance.now();if(timeIsUp(p,t))return;
  if(k==='half'&&p.half){
   const right=p.q.opts.indexOf(p.q.correct);
   p.hidden=shuffle(answerIds.filter(j=>j!==right)).slice(0,2);
@@ -150,7 +153,9 @@ function power(i,k){
 }
 function choose(i,j){
  const p=players[i];if(stage!=='ask'||modal||!p||p.lock||p.hidden.includes(j)||!(j>=0&&j<answerIds.length))return;
+ beginClock();
  const now=performance.now();if(timeIsUp(p,now))return;
+ opt(i,p.cursor)?.closest('.answers')?.querySelector('.teacherChoice')?.classList.remove('teacherChoice');
  p.lock=true;p.q.chosen=j;p.q.elapsed=now-p.q.opened;p.cursor=j;updateCursor(p);
  $('lane'+i).querySelector('.hinttext')?.remove();
  for(let n=0;n<answerIds.length;n++)opt(i,n).disabled=true;
@@ -192,7 +197,7 @@ function settle(p){
 }
 function refresh(){
  if(mode==='lan'&&modal==='netLeave'&&!remainAt(performance.now())){finish(true);return}
- if(modal||!['ask','feedback'].includes(stage))return;
+ if(waitingForPlayers||modal||!['ask','feedback'].includes(stage))return;
  renderClock();
  const now=performance.now(),over=timed()?!remainAt(now):players[0].lives===0;
  if(duel){
@@ -207,7 +212,7 @@ function refresh(){
 }
 function finish(timeout=false){
  if(!['ask','feedback'].includes(stage))return;
- closeDialog(false);
+ waitingForPlayers=false;closeDialog(false);
  if(timeout)for(const p of players)if(!p.lock)applyScore(p);
  if(mode==='lan'){lanEnd(timeout);return}
  scene('done');showReport(0);if(players.some(p=>p.hits>0))cheer();else tone('end')

@@ -6,7 +6,7 @@ Jalankan perintah dari direktori `game`. Gunakan Python 3.10 atau lebih baru. Ja
 
 ```powershell
 cd game
-python -X utf8 build.py Petualangan-Si-Jenius-4.3.html
+python -X utf8 build.py Petualangan-Si-Jenius-4.4.html
 ```
 
 Buka hasilnya langsung di browser. Tahap ini hanya menggunakan pustaka standar Python dan berkas lokal. `page.html` adalah templat. `build.py` menggabungkan kode, data, tampilan, foto, huruf, peta, dan musik menjadi satu berkas.
@@ -27,22 +27,22 @@ Pengujian mencakup opsi jawaban, pembahasan, perhitungan 3.000 soal matematika, 
 
 ## Windows x64
 
-Gunakan Windows 64-bit dengan kompilator .NET Framework di `C:\Windows\Microsoft.NET\Framework64\v4.0.30319` dan Edge WebView2 Runtime. Buat HTML terlebih dahulu.
+Gunakan Windows 64-bit dengan kompilator .NET Framework di `C:\Windows\Microsoft.NET\Framework64\v4.0.30319` dan Edge WebView2 Runtime. Untuk kompilasi, gunakan Windows SDK 10 atau 11 dengan Windows.winmd di direktori UnionMetadata. Buat HTML terlebih dahulu.
 
 ```powershell
 python -X utf8 deps.py windows
 python -X utf8 deps.py sdl
-.\compile.ps1 -Html .\Petualangan-Si-Jenius-4.3.html -Output .\Petualangan-Si-Jenius-4.3.exe
+.\compile.ps1 -Html .\Petualangan-Si-Jenius-4.4.html -Output .\Petualangan-Si-Jenius-4.4.exe
 ```
 
 `deps.py` mengambil Microsoft.Web.WebView2 1.0.4402.50 dari NuGet dan memeriksa SHA-256 sebelum menyiapkan tiga DLL yang dibutuhkan. Jika paket sudah tersedia, gunakan `python deps.py windows --file lokasi-paket.nupkg`.
 
 Perintah `deps.py sdl` memeriksa SHA-256 paket [SDL3 3.4.22 x64](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.22) dan menyiapkan DLL serta lisensinya. Untuk paket lokal, gunakan `python deps.py sdl --file lokasi-paket.zip`. Keduanya tertanam dalam EXE. Saat dijalankan, game memeriksa salinannya di direktori data lokal aplikasi.
 
-Untuk memeriksa navigasi stik di dalam EXE tanpa mengirim tombol ke aplikasi lain, jalankan pengujian lokal. Kode keluar 0 berarti pengujian lulus. Pengujian mencakup tiga stik virtual dalam proses game, pendaftaran P1 lalu P2, pemblokiran stik lain, serta dua jam terpisah.
+Untuk memeriksa navigasi stik di dalam EXE tanpa mengirim tombol ke aplikasi lain, jalankan pengujian lokal. Kode keluar 0 berarti pengujian lulus. Pengujian menghubungkan tiga stik virtual SDL langsung ke pembaca EXE. Pengujian memeriksa pendaftaran P1 dan P2 sebelum dan sesudah klik Mulai Duel, isolasi tombol stik ketiga, sambung ulang, dua jam, dan jawaban yang tercatat. Uji ini tidak membuktikan koneksi Bluetooth, dongle maupun respons perangkat Windows fisik.
 
 ```powershell
-$uji = Start-Process -FilePath .\Petualangan-Si-Jenius-4.3.exe -ArgumentList '--uji-lokal' -WindowStyle Hidden -Wait -PassThru
+$uji = Start-Process -FilePath .\Petualangan-Si-Jenius-4.4.exe -ArgumentList '--uji-lokal' -WindowStyle Hidden -Wait -PassThru
 $uji.ExitCode
 ```
 
@@ -54,7 +54,7 @@ Skrip pengemasan ditujukan untuk Windows dengan Android Studio dan Android SDK. 
 
 ```powershell
 python -X utf8 deps.py android
-python -X utf8 android.py Petualangan-Si-Jenius-4.3.html pkg41
+python -X utf8 android.py Petualangan-Si-Jenius-4.4.html pkg41
 ```
 
 Dependensi QR memakai ZXing Core 3.5.3 dari Maven Central. Untuk paket lokal gunakan `python deps.py android --file core-3.5.3.jar`. APK hasil kompilasi ada di `pkg41`. Nama folder keluaran harus baru.
@@ -66,5 +66,5 @@ Dependensi QR memakai ZXing Core 3.5.3 dari Maven Central. Untuk paket lokal gun
 - `game/bank.js`, `game/matematika.js`, `game/materi.js` dan berkas teks memuat data serta aturan penyusunan soal.
 - `game/main.js`, `game/menu.js`, `game/kontrol.js` dan `game/rapor.js` mengatur permainan, masukan, dan hasil.
 - `game/duahp.js`, `game/Lokal.java` dan `game/Pindai.java` mengatur ruang duel lokal dan pemindaian QR.
-- `game/Nusantara.cs` menjalankan tampilan Windows. `game/Stik.cs` membaca tombol dan analog lewat SDL3.
+- `game/Nusantara.cs` menjalankan tampilan kuis WebView2 dan panel pemeriksaan stik Windows. `game/EngineStik.cs` menangani perubahan tombol dan pengulangan arah. `game/WindowsPads.cs` membaca XInput dan Windows.Gaming.Input. `game/Stik.cs` membaca SDL3. Hanya satu pembaca aktif mengirim perintah ke game. HTML mandiri memakai Gamepad API browser.
 - `music/musik.py` berisi komposisi musik. MP3 sudah tersedia di direktori game sehingga pembuatan ulang musik bersifat opsional.

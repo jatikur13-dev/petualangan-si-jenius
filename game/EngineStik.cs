@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Web.Script.Serialization;
+
+// The PC sends button transitions, never browser Gamepad snapshots.
+internal sealed class PadReading {
+    internal readonly string id,name;
+    internal readonly int keys;
+    internal PadReading(string id,string name,int keys,int x=0,int y=0){
+        this.id=id;this.name=name;
+        if((keys&15)==0&&Math.Max(Math.Abs(x),Math.Abs(y))>19000)
+            keys|=Math.Abs(x)>Math.Abs(y)?(x<0?4:8):(y<0?2:1);
+        this.keys=keys;
+    }
+    internal static int Generic(uint bits,uint hat,bool sony){
+        int mask=(int)(bits&0x30)<<4;
+        if((bits&1)!=0)mask|=sony?16384:4096;
+        if((bits&2)!=0)mask|=sony?4096:8192;
+        if((bits&4)!=0)mask|=sony?8192:16384;
+        if((bits&8)!=0)mask|=32768;
+        if((bits&64)!=0)mask|=1024;
+        if((bits&128)!=0)mask|=2048;
+        if((bits&2048)!=0)mask|=128;
+        if((bits&256)!=0)mask|=32;
+        if((bits&512)!=0)mask|=16;
+        if((hat&1)!=0)mask|=1;
+        if((hat&2)!=0)mask|=8;
+        if((hat&4)!=0)mask|=2;
+        if((hat&8)!=0)mask|=4;
+        return mask;
+    }
+}
+internal interface IPadReader {
+    string Label {get;}
+    List<PadReading> Read();
+}
+internal sealed class EngineStik {
+    sealed class State { public int keys; public long repeat; }
+    readonly IPadReader[] readers;
+    readonly Dictionary<string,State> states=new Dictionary<string,State>();
+    readonly Stopwatch watch=Stopwatch.StartNew();
+    readonly JavaScriptSerializer json=new JavaScriptSerializer();
+    static readonly int[] bits={16,2048,128,8192,16384,32768,256,512,1024,32,4096,1,2,4,8};
+    static readonly string[] names={"pause","trigger","more","back","hint","bag","half","ice","less","screen","ok","up","down","left","right"};
+    int choice=-1,current=-1;
+    bool resync;
+    string visible="";
+    public EngineStik(params IPadReader[] sources){readers=sources;}
+    public void NextReader(){
+        choice=(current+1)%readers.Length;
+        resync=true;
+    }
+    public string Driver {get{return current<0?"Otomatis":readers[current].Label;}}
+    public string Detail {get;private set;}
+    readonly Dictionary<string,string> lastPress=new Dictionary<string,string>();
+    static readonly string[] display={"Start","RT / R2","R3","B / ○","X / □","Y / △","LB / L1","RB / R1","LT / L2","View","A / ✕","Atas","Bawah","Kiri","Kanan"};
+    public void Suspend(){
+        resync=true;visible="";
+    }
+    static List<PadReading> Poll(IPadReader reader){
+        try{return reader.Read();}
+        catch(Exception e){
+            if(!(e is System.Runtime.InteropServices.COMException || e is InvalidOperationException || e is TypeLoadException || e is DllNotFoundException || e is EntryPointNotFoundException))throw;
+            return new List<PadReading>();
+        }
+    }
+    // Automatic selection listens for real input before committing to one API.
+    // Never combine overlapping views of the same physical controller.
+    List<PadReading> Sample(){
+        if(choice>=0){current=choice;return Poll(readers[current]);}
+        List<PadReading> best=null;
+        int selected=0;
+        bool live=false;
+        for(int n=0;n<readers.Length;n++){
+            var list=Poll(readers[n]);
+            bool signal=list.Any(p=>(p.keys&0xff3f)!=0);
+            if(best==null||(signal&&!live)||(signal==live&&list.Count>best.Count)){
+                best=list;selected=n;live=signal;
+            }
+        }
+        current=selected;
+        if(live)choice=selected;
+        return best;
+    }
+    public string Tick(){
+        var pads=Sample();
+        var actions=new List<string[]>();
+        var devices=new List<string[]>();
+        long now=watch.ElapsedMilliseconds;
+        bool dirty=resync;
+        foreach(string old in states.Keys.Where(id=>!pads.Any(p=>p.id==id)).ToArray()){
+            states.Remove(old);lastPress.Remove(old);
+        }
+        foreach(var p in pads){
+            State s;
+            if(!states.TryGetValue(p.id,out s))states.Add(p.id,s=new State());
+            int edge=p.keys&~s.keys;
+            int dir=p.keys&15;
+            if(resync){edge=0;s.repeat=long.MaxValue;}
+            else if(dir==0)s.repeat=0;
+            else if((s.keys&15)!=dir)s.repeat=now+420;
+            else if(now>=s.repeat){edge|=dir;s.repeat=now+215;}
+            s.keys=p.keys;
+            string held="";
+            bool sent=false;
+            for(int k=0;k<bits.Length;k++){
+                if((p.keys&bits[k])!=0&&held=="")held=names[k];
+                if(!sent&&(edge&bits[k])!=0){
+                    actions.Add(new[]{p.id,names[k]});sent=true;lastPress[p.id]=display[k];
+                }
+            }
+            devices.Add(new[]{p.id,p.name,held});
+        }
+        resync=false;
+        var tag=readers[current].Label;
+        string snapshot=tag+"|"+String.Join("|",devices.Select(x=>x[0]+":"+x[2]));
+        if(!dirty&&actions.Count==0&&visible==snapshot)return null;
+        visible=snapshot;
+        Detail=devices.Count==0?"Belum ada stik. Coba pembaca lain.":String.Join(Environment.NewLine+Environment.NewLine,
+            devices.Select((d,i)=>(i+1)+"  "+d[1]+Environment.NewLine+"     "+(lastPress.ContainsKey(d[0])?"Tombol terakhir   "+lastPress[d[0]]:"Belum menerima tombol")));
+        return json.Serialize(new {hostActive=true,driver=tag,devices=devices,actions=actions});
+    }
+}

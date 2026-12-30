@@ -55,33 +55,34 @@ internal sealed class Game: Form {
     static extern IntPtr GetForegroundWindow();
     readonly Stik controllers=new Stik();
     readonly Timer pads=new Timer();
-    string lastFrame=null;
-    bool foreground,wasActive;
-    void SendPadMessage(bool active,string frame,bool reset){
-        view.CoreWebView2.PostWebMessageAsJson("{\"hostActive\":"+(active?"true":"false")+
-            ",\"reset\":"+(reset?"true":"false")+",\"frames\":"+frame+"}");
+    EngineStik engine;
+    bool foreground,reading,checking;
+    void SendInput(){
+        string packet=engine.Tick();
+        if(packet!=null&&(Bootstrap.check||GetForegroundWindow()==Handle))
+            view.CoreWebView2.PostWebMessageAsJson(packet);
+    }
+    void SuspendInput(){
+        foreground=false;
+        engine.Suspend();
+        view.CoreWebView2.PostWebMessageAsJson("{\"hostActive\":false}");
     }
     void CheckPads(){
-        if(IsDisposed||Disposing||view.IsDisposed||view.CoreWebView2==null)return;
+        if(checking||reading||IsDisposed||Disposing||view.IsDisposed||view.CoreWebView2==null)return;
         bool active=Visible&&WindowState!=FormWindowState.Minimized&&GetForegroundWindow()==Handle;
         if(!active){
-            if(foreground)SendPadMessage(false,"[]",false);
-            foreground=false;lastFrame=null;
+            if(foreground)SuspendInput();
             return;
         }
-        // WebView2 may have keyboard focus in its own child HWND. The active
-        // top-level window determines which game receives the controller.
-        if(!foreground)view.Focus();
-        string frame=controllers.Read();
-        if(GetForegroundWindow()!=Handle)return;
-        if(frame!=lastFrame||!foreground){
-            SendPadMessage(true,frame,!foreground&&wasActive);
-            lastFrame=frame;
-        }
-        foreground=wasActive=true;
+        reading=true;
+        try{
+            if(!foreground)view.Focus();
+            foreground=true;
+            SendInput();
+        }finally{reading=false;}
     }
     void EnablePads(){
-        pads.Interval=15;
+        pads.Interval=10;
         pads.Tick+=(s,e)=>CheckPads();
         Activated+=(s,e)=>CheckPads();
         Deactivate+=(s,e)=>CheckPads();
@@ -89,8 +90,46 @@ internal sealed class Game: Form {
         CheckPads();pads.Start();
     }
 
+    // This window reads the PC engine without any JavaScript or Gamepad API.
+    void CheckDevices(){
+        if(checking||Bootstrap.check||IsDisposed||GetForegroundWindow()!=Handle)return;
+        checking=true;
+        SuspendInput();
+        try{
+            using(var panel=new Form())
+            using(var refresh=new Timer()){
+                panel.Text="Cek stik • Petualangan Si Jenius";
+                panel.Font=new Font("Segoe UI",11);
+                panel.StartPosition=FormStartPosition.CenterParent;
+                panel.ClientSize=new Size(540,390);panel.MinimumSize=new Size(480,340);
+                panel.MinimizeBox=false;panel.MaximizeBox=false;
+                var info=new Label{Dock=DockStyle.Top,Height=76,Padding=new Padding(14,12,6,6),UseMnemonic=false};
+                var list=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,BackColor=Color.White,BorderStyle=BorderStyle.None};
+                var row=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=60,Padding=new Padding(8,8,0,0)};
+                var next=new Button{Text="Ganti pembaca",AutoSize=true};
+                var back=new Button{Text="Kembali",AutoSize=true,DialogResult=DialogResult.OK};
+                row.Controls.Add(next);row.Controls.Add(back);
+                panel.Controls.Add(list);panel.Controls.Add(info);panel.Controls.Add(row);
+                panel.CancelButton=back;panel.AcceptButton=back;
+                next.Click+=(s,e)=>engine.NextReader();
+                refresh.Interval=15;
+                refresh.Tick+=(s,e)=>{
+                    if(!panel.Visible||GetForegroundWindow()!=panel.Handle)return;
+                    engine.Tick();
+                    string text=engine.Driver+"    •    Tekan tombol di tiap stik.\r\nJika tombol tidak muncul, coba ganti pembaca.";
+                    if(info.Text!=text)info.Text=text;
+                    if(list.Text!=engine.Detail)list.Text=engine.Detail;
+                };
+                refresh.Start();panel.ShowDialog(this);
+            }
+        }finally{
+            engine.Suspend();checking=false;
+            if(!IsDisposed)CheckPads();
+        }
+    }
+
     public Game() {
-        Text="Petualangan Si Jenius 4.3";
+        Text="Petualangan Si Jenius 4.4";
         BackColor=Color.FromArgb(30,174,228);
         StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(1280,720);
@@ -123,6 +162,7 @@ internal sealed class Game: Form {
         try {
             string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PetualanganSiJenius");
             controllers.Initialize(root);
+            engine=Bootstrap.check?new EngineStik(controllers):new EngineStik(new XboxPads(),new WindowsPads(),controllers);
             string dllDir=Path.Combine(root,"WebView2-1.0.4402.50-x64");
             Directory.CreateDirectory(dllDir);
             string loader=Path.Combine(dllDir,"WebView2Loader.dll");
@@ -160,6 +200,8 @@ internal sealed class Game: Form {
             web.WebMessageReceived+=(s,a)=>{
                 if(a.Source!=Url||GetForegroundWindow()!=Handle||Bootstrap.check)return;
                 var command=a.TryGetWebMessageAsString();
+                if(command=="diagnostics")BeginInvoke(new Action(CheckDevices));
+                if(command=="reader"){engine.NextReader();CheckPads();}
                 if(command=="fullscreen")ToggleScreen();
                 if(command=="exit")BeginInvoke(new Action(Close));
             };
@@ -167,11 +209,14 @@ internal sealed class Game: Form {
             web.Navigate(Url);
         } catch(Exception ex) { code=Bootstrap.Fail(ex);Close(); }
     }
-    // Exercise the same WebView message path as a physical controller. These
-    // inputs stay in the invisible self-test window and never reach Windows.
+    // Self-test uses the same poll, edge detection, transport and input dispatch as normal play.
     void Press(int first,int second,int unused=0){
-        SendPadMessage(true,"[[7,"+unused+",0,0],[0,"+first+",0,0],[1,"+second+",0,0]]",false);
-        SendPadMessage(true,"[[7,0,0,0],[0,0,0,0],[1,0,0,0]]",false);
+        controllers.TestInput(0,unused);
+        controllers.TestInput(1,first);
+        controllers.TestInput(2,second);
+        SendInput();
+        for(int n=0;n<3;n++)controllers.TestInput(n,0);
+        SendInput();
     }
     async Task ExpectPad(string step,string condition){
         for(int attempt=0;attempt<25;attempt++){
@@ -183,9 +228,9 @@ internal sealed class Game: Form {
     }
     async Task VerifyControls(){
         const int a=4096,b=8192,start=16,right=8,left=4;
-        if(Stik.Buttons(128,0,true)!=2048||Stik.Buttons(2048,0,false)!=128||
-           Stik.Buttons(1,0,false)!=a||Stik.Buttons(2,2,true)!=(a|right)||
-           Stik.Buttons(512,8,false)!=(start|left))throw new Exception("Windows joystick mapping");
+        if(PadReading.Generic(128,0,true)!=2048||PadReading.Generic(2048,0,false)!=128||
+           PadReading.Generic(1,0,false)!=a||PadReading.Generic(2,2,true)!=(a|right)||
+           PadReading.Generic(512,8,false)!=(start|left))throw new Exception("Windows joystick mapping");
         await view.CoreWebView2.ExecuteScriptAsync("sound=false;musicLevel=0;");
         await ExpectPad("startup","stage==='home'&&$('solo').classList.contains('padFocus')");
         Press(a,0);
@@ -200,12 +245,12 @@ internal sealed class Game: Form {
         await ExpectPad("report","stage==='done'&&!modal");
         Press(b,0);Press(0,2048);
         await ExpectPad("R2 P2","!alternate[0]&&alternate[1]");
-        Press(right,0);Press(a,0);Press(a,0);
+        await view.CoreWebView2.ExecuteScriptAsync("$('duel').click();$('go-geo').click()");
         await ExpectPad("waiting","modal==='ready'&&paired[0]===null");
         Press(a,0);Press(a,0);
         await ExpectPad("one pad only","modal==='ready'&&paired[0]!==null&&paired[1]===null");
         Press(0,a);Press(0,0,start);Press(0,0,b);Press(0,0,2048);
-        await ExpectPad("third in lobby","modal==='ready'&&paired.join(',')==='s0,s1'&&!alternate[0]&&alternate[1]");
+        await ExpectPad("third in lobby","modal==='ready'&&paired[0]===connected[1]&&paired[1]===connected[2]&&!alternate[0]&&alternate[1]");
         Press(start,0);
         await ExpectPad("duel","stage==='ask'&&duel&&!modal&&players.length===2");
         Press(0,0,a);Press(0,0,start);Press(0,0,right);
@@ -214,35 +259,40 @@ internal sealed class Game: Form {
         await ExpectPad("separate clocks","!players[0].freeze&&players[1].freeze&&players[0].expires-players[1].expires===5000");
         Press(right,0);Press(a,32768);
         await ExpectPad("dual answer","players[0].log[0]?.chosen===1&&players[1].log[0]?.chosen===3");
-        SendPadMessage(false,"[]",false);
+        SuspendInput();
         PressAfterReturn();
         await ExpectPad("return","modal==='pause'&&hostActive");
         Press(start,0);
         await ExpectPad("resume","!modal&&stage!=='done'");
-        SendPadMessage(true,"[[7,0,0,0],[0,0,0,0]]",false);
+        controllers.DetachTest(2);SendInput();
         await ExpectPad("disconnect","modal==='pause'&&lost.length>0");
+        controllers.AttachTest(2);
         Press(0,a);
-        await ExpectPad("reconnect held","modal==='pause'&&connected.length===3");
-        Press(start,0);
+        await ExpectPad("reconnect held","modal==='pause'&&connected.length===3&&missingSeat()===1");
+        Press(0,a);Press(start,0);
         await ExpectPad("reconnect","!modal&&connected.length===3");
+        await view.CoreWebView2.ExecuteScriptAsync("home();$('duel').click();$('go-map').click();$('launch').click()");
+        await ExpectPad("mouse launch","duel&&stage==='ask'&&paired.length===2&&paired.every(x=>x===null)&&waitingForPlayers");
+        Press(a,0);Press(0,a);
+        await ExpectPad("late pair","!waitingForPlayers&&paired.every(Boolean)&&players.every(p=>p.log.length===0)");
+        Press(0,0,start);Press(a,8192);
+        await ExpectPad("late answers","players[0].log[0]?.chosen===0&&players[1].log[0]?.chosen===1");
         await view.CoreWebView2.ExecuteScriptAsync("home()");
         Press(b,0);Press(right,0);
         await ExpectPad("exit","modal==='exitGame'&&menuTarget==='exitNow'");
         Press(b,0);
         await ExpectPad("cancel exit","stage==='home'&&!modal");
-        Console.WriteLine("PAD ONLY: first A, solo, report, R2, ordered P1 P2, third blocked, two clocks, mixed controls, background, resume, reconnect, exit dialog PASS");
+        Console.WriteLine("SDL3 END-TO-END: mouse launch, late pair, first A, solo, report, R2, ordered P1 P2, third blocked, two clocks, mixed controls, background, resume, reconnect, exit dialog PASS");
     }
-    void PressAfterReturn(){
-        SendPadMessage(true,"[[0,4096,0,0],[1,0,0,0]]",true);
-        SendPadMessage(true,"[[0,0,0,0],[1,0,0,0]]",false);
-    }
+    void PressAfterReturn(){Press(4096,0);}
     async void Ready(object sender, CoreWebView2NavigationCompletedEventArgs e){
         try{
             if(!e.IsSuccess)throw new Exception(e.WebErrorStatus.ToString());
             if(GetForegroundWindow()==Handle)view.Focus();
             if(!Bootstrap.check){EnablePads();return;}
-            Console.WriteLine("Windows pads present "+(controllers.Read().Split('[').Length-2));
-            controllers.TestDevices();
+            Console.WriteLine("Windows Gaming Input "+new WindowsPads().Read().Count+", XInput "+new XboxPads().Read().Count);
+            for(int n=0;n<3;n++)controllers.AttachTest(n);
+            SendInput();
             var web=view.CoreWebView2;
             var initial=await web.ExecuteScriptAsync("JSON.stringify([stage,bank.length,typeof navigator.getGamepads,isSecureContext,document.querySelectorAll('.home .btn').length])");
             Console.WriteLine("MENU "+initial);
@@ -266,8 +316,7 @@ internal sealed class Game: Form {
                 }
                 home();$('duel').click();$('go-geo').click();$('launch').click();
                 if(players.length!==2||document.querySelectorAll('.lane').length!==2)return 'duel';
-                readNative([[0,0,0,0],[1,0,0,0]]);
-                if(nativePads.length!==2)return 'native';
+                if(connected.length!==3)return 'native';
                 if(players[0].q.id===players[1].q.id)return 'duplicate';
                 const still=players[1].q;
                 choose(0,1);if(!players[0].lock||players[1].lock||stage!=='ask')return 'lock';

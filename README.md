@@ -2,7 +2,7 @@
 
 Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung kembalian di kios, atau tantang teman dalam duel yang dimulai dengan dua menit per pemain. Setiap pemain mendapat soal berbeda dan bisa langsung lanjut setelah menjawab.
 
-**[Unduh EXE Windows 4.3](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.3/Petualangan-Si-Jenius-4.3.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.3](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.3/Petualangan-Si-Jenius-4.3.html)**
+**[Unduh EXE Windows 4.4](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.4/Petualangan-Si-Jenius-4.4.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.4](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.4/Petualangan-Si-Jenius-4.4.html)**
 
 [Semua rilis dan SHA-256](https://github.com/jatikur13-dev/petualangan-si-jenius/releases) · [Panduan keluarga dan guru](docs/Cara-Main.txt)
 
@@ -36,14 +36,24 @@ Jawaban benar bernilai **100 poin**. Setiap lima jawaban benar beruntun memberi 
 
 HP pertama menjadi tuan rumah sementara. Kedua HP bertukar pengaturan ronde dan skor melalui jaringan lokal. Izin kamera hanya diperlukan untuk pemindaian QR. Jika ada beberapa alamat jaringan, coba **Ganti alamat** dan pindai QR baru. Jika Wi-Fi membatasi hubungan antarperangkat, coba hotspot pribadi. Bluetooth langsung belum didukung.
 
-## Duel dua stik di Windows dan HTML 4.3
+## Duel dua stik di Windows dan HTML 4.4
 
-1. Di beranda, tekan **kanan → A / ✕** untuk memilih Duel 2 Pemain. Pilih pelajaran dan kelas jika diminta.
-2. Di lobi, **P1 menekan A / ✕**, lepaskan, lalu **P2 menekan A / ✕ pada stik lain**. Lihat nomor stik di bawah setiap pemain. Stik yang tidak ikut boleh tetap tersambung.
-3. Tekan **R2 / RT** pada stik sendiri untuk mengganti mode. P1 dan P2 boleh memilih mode yang berbeda. Tekan **Start** setelah keduanya siap.
-4. Jawab soal di sisimu. Waktu, bantuan, dan soal masing-masing terpisah. Begitu waktumu habis, tunggu temanmu selesai. Buka tab P1 atau P2 untuk melihat rapor.
+1. Gunakan **mouse, keyboard atau stik** untuk memilih **Duel 2 Pemain** dan pelajaran. Klik **Mulai Duel** atau tekan Enter kapan saja. Stik tetap bisa didaftarkan setelah soal tampil.
+2. P1 menekan **A / ✕** di stik yang diinginkan. Lepaskan, lalu P2 menekan **A / ✕** di stik lain. Dua tombol pendaftaran ini tidak dihitung sebagai jawaban. Stik lain boleh tetap aktif.
+3. Jika masih di lobi, tekan **Start** atau klik **Mulai Duel**. Tekan **R2 / RT** untuk mengubah mode tiap pemain sebelum bermain.
+4. Waktu, soal dan bantuan tiap pemain terpisah. Rapor P1 dan P2 tersedia setelah kedua jam habis.
 
-![Pemain kedua mendaftar setelah pemain pertama](docs/10-Lobi.png)
+![Contoh uji simulasi dengan stik kedua dan ketiga terdaftar](docs/13-Stik-Windows.png)
+
+Dalam contoh simulasi ini, perangkat diberi nama Bawaan, Dongle dan Bluetooth. Nama asli di PC mengikuti pembaca yang aktif.
+
+### Jika stik terdaftar tapi tombolnya tidak bereaksi
+
+Tekan **F2** di EXE atau klik **Cek stik**. Tekan tombol di masing-masing stik. Perhatikan nama tombol terakhir yang muncul, termasuk jika dua stik punya nama yang sama. Jika tidak ada reaksi, klik **Ganti pembaca** untuk mencoba Windows, SDL3 atau XInput. Pilih pembaca yang menerima kedua stik. Setelah ganti pembaca, pasangkan lagi.
+
+### Kontrol guru
+
+Guru selalu bisa menjeda dengan **Esc** atau tombol jeda, mengecek stik, memasangkan ulang, atau mengakhiri ronde. Saat bermain dengan stik, klik pada jawaban atau tombol jawaban di keyboard memberi tanda untuk membimbing siswa. Siswa mengirim jawaban dengan stik masing-masing. Pointer otomatis menghilang setelah 3 detik diam dan muncul lagi saat mouse bergerak atau diklik.
 
 Bila ingin mengganti pasangan sebelum mulai, pilih **Pasangkan ulang stik**. Jika stik pemain terputus, game menjeda ronde. Sambungkan lagi, lepaskan tombol, lalu ikuti petunjuk di layar. Gunakan **Start** untuk melanjutkan.
 
@@ -64,7 +74,7 @@ Di menu, gunakan A / ✕ untuk memilih dan B / ○ untuk kembali. Start menjeda 
 
 Saat bermain, R2 / RT membuka petunjuk. LB / L1 menyisakan dua pilihan. RB / R1 membekukan waktu sendiri selama lima detik. Di kios, tekan analog kanan untuk menambah dan L2 / LT untuk mengurangi barang.
 
-Untuk keyboard atau sentuhan, pilih **Main tanpa stik** jika stik terdeteksi. P1 memakai **A–D**, P2 memakai **1–4**. Tata letak menyesuaikan jendela, termasuk layar 16:9, 21:9 dan 32:9.
+Jika belum ada stik yang didaftarkan, kamu juga bisa menjawab dengan keyboard atau sentuhan. P1 memakai **A–D**, P2 memakai **1–4**. Tata letak menyesuaikan jendela, termasuk layar 16:9, 21:9 dan 32:9.
 
 Pada ROG Ally, gunakan [Gamepad Mode di Command Center](https://rog.asus.com/uk/articles/how-to-remap-buttons-and-create-custom-game-profiles-on-the-rog-ally/) agar tombol terbaca sebagai stik. Cek jumlah perangkat di lobi dan konfirmasikan dua stik yang ingin dipakai.
 
@@ -73,4 +83,4 @@ Pada ROG Ally, gunakan [Gamepad Mode di Command Center](https://rog.asus.com/uk/
 - [Membuat HTML, EXE, dan APK serta menjalankan pengujian](docs/BUILD.md)
 - [Sumber materi, kredit foto, musik, dan lisensi komponen](docs/KREDIT.md)
 
-**Pengujian** — EXE 4.3 diuji dengan tiga stik virtual dan simulasi tombol di jendela game. Kombinasi kontrol bawaan ROG Ally, dongle, dan Bluetooth masih perlu diuji pada perangkat fisik. APK 4.1 diuji pada emulator Android 15 sebagai tamu dengan lawan simulasi di PC. Dua HP fisik dan dua stik fisik belum diuji.
+**Pengujian** — EXE 4.4 diuji dengan tiga stik virtual SDL melalui mesin input PC hingga pencatatan jawaban. Tampilan dan logika soal menggunakan WebView2. Pembacaan tombol di EXE berjalan di C# secara terpisah dari Gamepad API browser. Kombinasi kontrol bawaan ROG Ally, dongle, dan Bluetooth masih perlu diuji pada perangkat fisik. APK 4.1 diuji pada emulator Android 15 sebagai tamu dengan lawan simulasi di PC. Dua HP fisik dan dua stik fisik belum diuji.

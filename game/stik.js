@@ -36,7 +36,7 @@ function toggleLayout(i){
 }
 const trials=[{cursor:0,target:2},{cursor:0,target:2}];
 function practicePage(){
- return '<div class="training">'+switches('demo')+
+ return '<div class="training">'+switches('demo')+meter()+
  '<p>Tekan <b>R2 / RT</b> di stikmu untuk ganti cara menjawab.</p>'+
  '<div id="example"></div><div class="trialKeys">'+answerIds.map(j=>'<button id="try'+j+'">'+face(j)+'<strong>'+letters[j]+'</strong></button>').join('')+'</div>'+
  '<p id="reaction" role="status"></p>'+button('dismiss','Selesai · Start','ok','primary')+'</div>'
