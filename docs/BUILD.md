@@ -6,7 +6,7 @@ Jalankan perintah dari direktori `game`. Gunakan Python 3.10 atau lebih baru. Ja
 
 ```powershell
 cd game
-python -X utf8 build.py Petualangan-Si-Jenius-4.6.html
+python -X utf8 build.py Petualangan-Si-Jenius-4.6.1.html
 ```
 
 Buka hasilnya langsung di browser. Tahap ini hanya menggunakan pustaka standar Python dan berkas lokal. `page.html` adalah templat. `build.py` menggabungkan kode, data, tampilan, foto, huruf, peta, dan musik menjadi satu berkas.
@@ -32,7 +32,7 @@ Gunakan Windows 64-bit dengan kompilator .NET Framework di `C:\Windows\Microsoft
 ```powershell
 python -X utf8 deps.py windows
 python -X utf8 deps.py sdl
-.\compile.ps1 -Html .\Petualangan-Si-Jenius-4.6.html -Output .\Petualangan-Si-Jenius-4.6.exe
+.\compile.ps1 -Html .\Petualangan-Si-Jenius-4.6.1.html -Output .\Petualangan-Si-Jenius-4.6.1.exe
 ```
 
 `deps.py` mengambil Microsoft.Web.WebView2 1.0.4402.50 dari NuGet dan memeriksa SHA-256 sebelum menyiapkan tiga DLL yang dibutuhkan. Jika paket sudah tersedia, gunakan `python deps.py windows --file lokasi-paket.nupkg`.
@@ -42,7 +42,7 @@ Perintah `deps.py sdl` memeriksa SHA-256 paket [SDL3 3.4.22 x64](https://github.
 Untuk memeriksa navigasi stik di dalam EXE tanpa mengirim tombol ke aplikasi lain, jalankan pengujian lokal. Kode keluar 0 berarti pengujian lulus. Pengujian menghubungkan tiga stik virtual SDL langsung ke pembaca EXE. Pengujian memeriksa pendaftaran P1 dan P2 sebelum dan sesudah klik Mulai Duel, isolasi tombol stik ketiga, sambung ulang, dua jam, dan jawaban yang tercatat. Uji ini tidak membuktikan koneksi Bluetooth, dongle maupun respons perangkat Windows fisik.
 
 ```powershell
-$uji = Start-Process -FilePath .\Petualangan-Si-Jenius-4.6.exe -ArgumentList '--uji-lokal' -WindowStyle Hidden -Wait -PassThru
+$uji = Start-Process -FilePath .\Petualangan-Si-Jenius-4.6.1.exe -ArgumentList '--uji-lokal' -WindowStyle Hidden -Wait -PassThru
 $uji.ExitCode
 ```
 
@@ -54,6 +54,10 @@ Uji EXE juga mengirim tekanan singkat yang sudah dilepas sebelum pembacaan berik
 
 Pengujian meliputi kelas 4 melawan kelas 6, tiga batas waktu Survival, dua Boss, waktu 20 detik tiap soal dan empat kecepatan Tantangan. Jam Tantangan menyimpan sisa waktu permainan ketika jawaban ditampilkan. Bonus dan penalti dihitung dalam detik permainan, sedangkan fitur beku berlangsung lima detik nyata.
 
+Uji bawaan EXE 4.6.1 juga memeriksa dua gerakan yang dipisahkan oleh pelepasan sangat singkat. P1 menekan arah yang sama dua kali dan P2 membalik arah lalu menjawab. Pada soal berikutnya, P1 menggeser analog sebelum A dan P2 menggesernya sesudah A. Kedua urutan harus menghasilkan pilihan yang berbeda.
+
+Pembaca SDL3 menyimpan perubahan tombol, posisi tombol arah dan sumbu analog kiri per perangkat hingga pembacaan berikutnya. Saat konfirmasi masuk, posisi analog memakai perubahan yang mendahuluinya. Status terakhir digunakan untuk menyelaraskan pembacaan dan menangani kontrol tanpa peristiwa SDL. Lihat [struktur peristiwa SDL3](https://github.com/libsdl-org/SDL/blob/release-3.4.22/include/SDL3/SDL_events.h). Jaminan urutan ini terbatas pada peristiwa yang benar-benar diterima SDL3. Windows.Gaming.Input, XInput dan HTML mandiri tetap membaca status saat itu.
+
 ## Android
 
 Rilis Android tetap di versi 4.1. Pilihan kelas terpisah di ruang dua HP hanya tersedia dalam sumber terbaru dan sudah diuji dengan simulasi pengiriman pesan antara dua halaman. Untuk membuat ulang versi tersebut, gunakan sumber dari tag [v4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/tree/v4.1) beserta petunjuk di sana. Untuk menguji kode antarmuka terbaru dengan kemasan Android 4.1, gunakan berkas HTML dari langkah pertama di atas.
@@ -62,7 +66,7 @@ Skrip pengemasan ditujukan untuk Windows dengan Android Studio dan Android SDK. 
 
 ```powershell
 python -X utf8 deps.py android
-python -X utf8 android.py Petualangan-Si-Jenius-4.6.html pkg41
+python -X utf8 android.py Petualangan-Si-Jenius-4.6.1.html pkg41
 ```
 
 Dependensi QR memakai ZXing Core 3.5.3 dari Maven Central. Untuk paket lokal gunakan `python deps.py android --file core-3.5.3.jar`. APK hasil kompilasi ada di `pkg41`. Nama folder keluaran harus baru.

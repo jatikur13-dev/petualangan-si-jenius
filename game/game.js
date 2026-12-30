@@ -87,7 +87,7 @@ function dialog(mode){
   title='Cara Main';
   content=guideText();
  }else if(mode==='settings'){
-  title='Pengaturan • v4.6';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Soal diacak saat bermain. Skor dan riwayat tidak disimpan.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
+  title='Pengaturan • v4.6.1';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Soal diacak saat bermain. Skor dan riwayat tidak disimpan.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
  }else if(mode==='pause'){
   title='Jeda';defaultBtn='resume';
   content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost||pauseSummary())+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'+(duel?button('pairAgain','Pasangkan ulang stik','pad'):'')+(native?button('diagnostics','Cek stik · F2','gear'):'')

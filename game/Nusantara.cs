@@ -129,7 +129,7 @@ internal sealed class Game: Form {
     }
 
     public Game() {
-        Text="Petualangan Si Jenius 4.6";
+        Text="Petualangan Si Jenius 4.6.1";
         BackColor=Color.FromArgb(30,174,228);
         StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(1280,720);
@@ -341,8 +341,24 @@ internal sealed class Game: Form {
         await ExpectPad("fast A and down-A","!modal&&players[0].log[0]?.chosen===0&&players[1].log[0]?.chosen===1");
         await Task.Delay(560);
         await ExpectPad("second questions","players.every(p=>p.number===2&&!p.lock)");
-        Press(0,4096);
-        await ExpectPad("single count","players[1].log.length===2&&players[0].log.length===1");
+        controllers.TestState(1,2);controllers.TestState(2,2);SendInput();
+        await ExpectPad("hold down","players.every(p=>p.cursor===1)");
+        // No host read at neutral. P1 repeats down, P2 reverses then confirms.
+        controllers.TestState(1,0);controllers.TestState(2,0);
+        controllers.TestState(1,2);controllers.TestTap(2,1);controllers.TestTap(2,4096);
+        SendInput();SendInput();
+        await ExpectPad("repress and reverse","players[0].cursor===2&&players[0].log.length===1&&players[1].log.length===2&&players[1].log[1].chosen===0");
+        controllers.TestState(1,0);controllers.TestTap(1,4096);SendInput();
+        await ExpectPad("one answer each","players[0].log.length===2&&players[0].log[1].chosen===2&&players[1].log.length===2");
+        await Task.Delay(560);
+        await ExpectPad("third questions","players.every(p=>p.number===3&&!p.lock)");
+        controllers.TestTilt(1,31000,0);controllers.TestState(1,0);
+        controllers.TestTap(1,4096);controllers.TestTap(2,4096);
+        controllers.TestTilt(2,0,31000);controllers.TestState(2,0);SendInput();
+        await ExpectPad("tilt before A vs A before tilt","players[0].log[2]?.chosen===1&&players[1].log[2]?.chosen===0");
+        controllers.TestTilt(1,0,0);controllers.TestTilt(2,0,0);SendInput();
+        Console.WriteLine("PASS analog before A and A before analog in one read");
+        Console.WriteLine("PASS release-repress and reverse-confirm across reads, held D-pad, both seats");
         Console.WriteLine("PASS SDL short taps between frames, simultaneous join, grade 4 vs 6, P2 down+A, no duplicate");
     }
     async void Ready(object sender, CoreWebView2NavigationCompletedEventArgs e){

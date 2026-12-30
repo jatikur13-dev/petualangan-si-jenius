@@ -4,13 +4,20 @@ using System.Diagnostics;
 using System.Linq;
 using System.Web.Script.Serialization;
 
-// The PC sends button transitions, never browser Gamepad snapshots.
+// Preserve SDL's order within one device. Positive masks update button bits
+// or the entire D-pad. Horizontal and vertical motion carry signed positions.
+internal struct PadChange {
+    public const int AxisX=-1,AxisY=-2;
+    public readonly int mask,value;
+    public PadChange(int mask,int value){this.mask=mask;this.value=value;}
+    public int Apply(int held){return (held&~mask)|value;}
+}
 internal sealed class PadReading {
     internal readonly string id,name;
     internal readonly int keys,x,y;
-    internal readonly List<int> presses;
-    internal PadReading(string id,string name,int keys,int x=0,int y=0,List<int> presses=null){
-        this.id=id;this.name=name;this.keys=keys;this.x=x;this.y=y;this.presses=presses;
+    internal readonly List<PadChange> changes;
+    internal PadReading(string id,string name,int keys,int x=0,int y=0,List<PadChange> changes=null){
+        this.id=id;this.name=name;this.keys=keys;this.x=x;this.y=y;this.changes=changes;
     }
     internal static int Generic(uint bits,uint hat,bool sony){
         int mask=(int)(bits&0x30)<<4;
@@ -38,24 +45,17 @@ internal sealed class EngineStik {
     // One push gives one step. A new step requires a return to the center.
     // A held diagonal cannot change columns or spill into the next screen.
     sealed class State {
-        public int keys;
+        public int keys,axisX,axisY;
         bool latched;
         long readyAt;
-        public int Direction(PadReading p,long now,bool reset){
-            int dpad=p.keys&15;
-            int x=Math.Abs(p.x),y=Math.Abs(p.y),radius=Math.Max(x,y);
-            if(reset){latched=dpad!=0||radius>11000;return 0;}
-            // A slightly off-center analog stick must never block the D-pad.
-            if(dpad!=0){
-                latched=true;
-                if((keys&15)!=0||(dpad&(dpad-1))!=0)return 0;
-                return dpad;
-            }
+        public int Analog(long now,bool reset,bool digital){
+            int x=Math.Abs(axisX),y=Math.Abs(axisY),radius=Math.Max(x,y);
+            if(reset||digital){latched=radius>11000;return 0;}
             if(radius<=11000){latched=false;return 0;}
             if(latched)return 0;
             if(now<readyAt||radius<22282||Math.Abs(x-y)<3300)return 0;
             latched=true;readyAt=now+175;
-            return x>y?(p.x<0?4:8):(p.y<0?2:1);
+            return x>y?(axisX<0?4:8):(axisY<0?2:1);
         }
     }
     readonly IPadReader[] readers;
@@ -99,6 +99,53 @@ internal sealed class EngineStik {
         }
         return list;
     }
+    void Emit(string id,int bit,List<string[]> actions){
+        int index=Array.IndexOf(bits,bit);
+        if(index<0)return;
+        actions.Add(new[]{id,names[index]});
+        lastPress[id]=display[index];
+    }
+    int ReadChanges(State state,PadReading pad,long now,List<string[]> actions){
+        int held=state.keys,pending=0,step=0;
+        bool moved=false;
+        if(pad.changes!=null){
+            // Replay ALL edges in SDL order, including neutral between two taps.
+            // Defer a D-pad step just long enough to discard a diagonal chord.
+            foreach(var change in pad.changes){
+                if(change.mask==PadChange.AxisX){state.axisX=change.value;moved=true;continue;}
+                if(change.mask==PadChange.AxisY){state.axisY=change.value;moved=true;continue;}
+                int before=held;
+                held=change.Apply(held);
+                if((change.mask&15)!=0){
+                    int direction=held&15;
+                    if(direction==0){
+                        if(pending!=0){Emit(pad.id,pending,actions);step=pending;}
+                        pending=0;
+                    }else if((direction&(direction-1))!=0)pending=0;
+                    else if((before&15)==0)pending=direction;
+                }else if((held&~before)!=0){
+                    if(pending!=0){Emit(pad.id,pending,actions);step=pending;pending=0;}
+                    // Evaluate X and Y together at the button edge, so a tilt
+                    // before A takes effect before A, but a later tilt cannot.
+                    if(moved){
+                        int analog=state.Analog(now,false,step!=0||(held&15)!=0);
+                        if(analog!=0){Emit(pad.id,analog,actions);step=analog;}
+                        moved=false;
+                    }
+                    Emit(pad.id,held&~before,actions);
+                }
+            }
+        }
+        // Reconcile with current state for controls without SDL events and
+        // for the Windows/XInput readers. Already delivered edges stay held.
+        int dpad=pad.keys&15;
+        if(dpad!=0&&(dpad&(dpad-1))==0&&((held&15)==0||pending==dpad)){
+            Emit(pad.id,dpad,actions);step=dpad;
+        }
+        int edge=pad.keys&~held&~15;
+        if(edge!=0)foreach(int bit in bits)if((edge&bit)!=0){Emit(pad.id,bit,actions);break;}
+        return step;
+    }
     public string Tick(){
         var pads=Sample();
         var actions=new List<string[]>();
@@ -111,31 +158,14 @@ internal sealed class EngineStik {
         foreach(var p in pads){
             State s;
             if(!states.TryGetValue(p.id,out s))states.Add(p.id,s=new State());
-            int direction=s.Direction(p,now,resync);
-            int edge=resync?0:(p.keys&~s.keys&~15)|direction;
-            // SDL can deliver down and up between two reads. Keep button order,
-            // and suppress duplicates from the current state of that same device.
-            if(!resync&&p.presses!=null){
-                foreach(int pressed in p.presses){
-                    if((pressed&15)!=0){
-                        if((p.keys&15)!=0&&direction!=pressed)continue;
-                        if((p.keys&15)==0&&(s.keys&15)!=0)continue;
-                    }
-                    int index=Array.IndexOf(bits,pressed);
-                    if(index<0)continue;
-                    actions.Add(new[]{p.id,names[index]});
-                    lastPress[p.id]=display[index];
-                    edge&=~pressed;
-                }
-            }
+            int step=resync?0:ReadChanges(s,p,now,actions);
+            s.axisX=p.x;s.axisY=p.y;
+            int analog=s.Analog(now,resync,step!=0||(p.keys&15)!=0);
+            if(analog!=0)Emit(p.id,analog,actions);
             s.keys=p.keys;
             string held="";
-            bool sent=false;
             for(int k=0;k<bits.Length;k++){
-                if((((p.keys&~15)|direction)&bits[k])!=0&&held=="")held=names[k];
-                if(!sent&&(edge&bits[k])!=0){
-                    actions.Add(new[]{p.id,names[k]});sent=true;lastPress[p.id]=display[k];
-                }
+                if((((p.keys&~15)|step|analog)&bits[k])!=0){held=names[k];break;}
             }
             devices.Add(new[]{p.id,p.name,held});
         }
