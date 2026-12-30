@@ -2,7 +2,7 @@ let duel=false,course='geo',trackMode='',mode='belajar',turn=0,players=[],source
 const modes={lan:{label:'Duel 2 HP',seconds:120},belajar:{label:'Belajar',seconds:300},easy:{label:'Mudah',seconds:180},medium:{label:'Sedang',seconds:120},hard:{label:'Sulit',seconds:60},survival:{label:'Survival',seconds:20},duel:{label:'Duel',seconds:120}};
 const currentMode=()=>mode;
 const battleGrades=[5,5];
-const courseName=()=>trackMode==='map'?'Peta interaktif':trackMode==='daily'?'Misi sehari-hari':courses[course][0];
+const courseName=()=>course==='jawa'&&pepakChoice?'Bahasa Jawa • '+pepakChapters[pepakChoice][1]:trackMode==='map'?'Peta interaktif':trackMode==='daily'?'Misi sehari-hari':courses[course][0];
 const subject=()=>courseName()+(!duel?' • Kelas '+grade:'');
 function gradeBar(i){
  return '<div class="gradeBar team'+i+'" role="group" aria-label="Kelas P'+(i+1)+'"><strong>P'+(i+1)+' · Kelas</strong>'+
@@ -28,19 +28,21 @@ function status(){
 function home(){
  soloSeat=0;unpair();
  if(room)leaveRoom();
- closeDialog(false);scene('home');players=[];source=null;baseQ=null;turn=0;lost='';duel=false;trackMode='';tools();status();
+ closeDialog(false);scene('home');players=[];source=null;baseQ=null;turn=0;lost='';duel=false;trackMode='';pepakChoice=0;tools();status();
  $('location').innerHTML=icon('pin')+'Raja Ampat, Papua Barat Daya';
  $('main').innerHTML='<div class="home"><h1 class="logo">'+$('logo').innerHTML+'</h1><div class="actions"><div class="subjects">'+button('solo','Main Sendiri','play','primary')+button('duel','Duel 2 Pemain','pad','primary math-btn')+'</div>'+'<div class="learnRow">'+button('guide','Cara Main','book','secondary')+button('practice','Latihan Stik','pad','secondary')+'</div>'+switches('pick')+'</div></div>';
  bindSwitches('pick');on('practice',()=>dialog('practice'));
  on('solo',()=>{duel=false;dialog('courses')});on('duel',()=>{duel=true;dialog(window.Lokal?'netPick':'courses')});on('guide',()=>dialog('guide'));focus('solo')
 }
 function pickCourse(k){
+ pepakChoice=0;
  trackMode=['map','daily'].includes(k)?k:'';
  course=k==='map'?'geo':k==='daily'?'math':k;
- dialog(duel?readyScreen():'class')
+ dialog(duel?(course==='jawa'&&!room?'pepak':readyScreen()):'class')
 }
 function gallery(){
- return '<div class="catalog">'+Object.entries({...courses,map:['Peta interaktif','📍','Sentuh pin di peta'],daily:['Misi sehari-hari','🛍️','Belanja, jam, panjang']}).map(([k,[name,ic,sub]])=>'<button class="course '+k+'" data-course="'+k+'" id="go-'+k+'"><i>'+ic+'</i><span><b>'+name+'</b><small>'+sub+'</small></span></button>').join('')+'</div>'
+ const {mix,...lessons}=courses;
+ return '<div class="catalog">'+Object.entries({...lessons,map:['Peta interaktif','📍','Sentuh pin di peta'],daily:['Misi sehari-hari','🛍️','Belanja, jam, panjang'],mix}).map(([k,[name,ic,sub]])=>'<button class="course '+k+'" data-course="'+k+'" id="go-'+k+'"><i>'+ic+'</i><span><b>'+name+'</b><small>'+sub+'</small></span></button>').join('')+'</div>'
 }
 function lobby(){
  return '<div class="lesson">'+courseName()+' • 2 menit per pemain</div>'+switches('ready')+
@@ -69,8 +71,10 @@ function cancel(){
  if(mode==='lan'&&['ask','feedback'].includes(stage)){if(modal)closeDialog(false);else dialog('netLeave');return}
  if(modal==='courses'&&window.Lokal&&duel){leaveRoom();dialog('netPick');return}
  if(modal==='level')dialog('mode');
- else if(modal==='ready')dialog('courses');
- else if(modal==='mode')dialog('class');
+ else if(modal==='ready')dialog(course==='jawa'?'pepak':'courses');
+ else if(modal==='pepak'){pepakChoice=0;dialog(duel?'courses':'class')}
+ else if(modal==='pepBook'){dialog('pepak');focus('readPepak')}
+ else if(modal==='mode')dialog(course==='jawa'?'pepak':'class');
  else if(modal==='class')dialog('courses');
  else if(modal==='refs')dialog(prev);
  else if(modal==='quit')dialog('pause');

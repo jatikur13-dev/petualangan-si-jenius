@@ -113,6 +113,7 @@ function themedSets(k,g){
  return byKind
 }
 function registerPack(k,g){
+ if(k==='jawa')return pepakPack(g);
  const items=[],used=new Set();
  function put(id,topic,kind,make,cues=[]){
   if(used.has(id))throw Error('ID soal ganda '+id);
@@ -152,13 +153,15 @@ function classPack(k,g){
  return catalogues.get(key)
 }
 function drawClassCard(k,g,level){
- const key=k+g,duo=source.side!=null;
+ const chapter=k==='jawa'&&course==='jawa'&&mode!=='lan'?pepakChoice:0;
+ const key=k+g+(chapter?'/'+chapter:''),duo=source.side!=null;
  const bags=duo?(source.classBags??=new Map()):soloBags;
- const history=recency.get(key)||{topics:[],cues:[],last:new Set()};
- recency.set(key,history);
+ const history=recency.get(k+g)||{topics:[],cues:[],last:new Set()};
+ recency.set(k+g,history);
  let pile=bags.get(key);
  if(!pile?.length){
    let list=classPack(k,g);
+   if(chapter)list=list.filter(a=>a.chapter===chapter);
    if(duo)list=list.filter(r=>keyHash(r.id,source.seed)%2===source.side);
    pile=shuffle(list);bags.set(key,pile)
  }
@@ -179,7 +182,7 @@ function drawClassCard(k,g,level){
  history.topics.push(chosen.topic);
  if(history.topics.length>3)history.topics.shift();
  const q=chosen.make();
- q.id=chosen.id;q.schoolGrade=g;
+ q.id=chosen.id;q.schoolGrade=g;q.chapter=chosen.chapter;
  if(q.course==='math')q.grade=g;
  q.kind=chosen.kind;
  return q

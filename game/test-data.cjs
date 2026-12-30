@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const read=x=>fs.readFileSync(x,'utf8');
 const ctx={rawCities:read('wilayah.txt'),rawPhotos:read('foto.txt'),rawNature:read('alam.txt'),rawLessons:read('pelajaran.txt'),console,assert};
-vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','tema.js','paket.js','terapan.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
+vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','tema.js','paket.js','terapan.js','aksara.js','pepak.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
 let numChecks=0;
 function check(q){
  assert(q.opts.length===4&&q.opts.every(x=>x&&typeof x==='string')&&new Set(q.opts).size===4&&q.opts.includes(q.correct),[q.type,q.q,q.correct,q.opts]);
@@ -30,7 +30,7 @@ for(const k of mainKeys.concat('mix')){
   players[0].tier=turn%3;
   const q=questionForTurn();drawn.push(q.course);check(q);
  }
- if(k==='mix')for(let n=0;n<231;n+=7)assert(new Set(drawn.slice(n,n+7)).size===7)
+ if(k==='mix')for(let n=0;n+mainKeys.length<=drawn.length;n+=mainKeys.length)assert(new Set(drawn.slice(n,n+mainKeys.length)).size===mainKeys.length)
 }
 console.log('PASS content checks',numChecks);
 `,ctx);

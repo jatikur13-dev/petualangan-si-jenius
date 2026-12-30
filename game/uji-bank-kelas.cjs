@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const read=x=>fs.readFileSync(x,'utf8');
 const ctx={rawCities:read('wilayah.txt'),rawPhotos:read('foto.txt'),rawNature:read('alam.txt'),console,assert};
-const modules=['bank','matematika','gambar','hasil','materi','tema','paket','terapan','nilai','menu','main'];
+const modules=['bank','matematika','gambar','hasil','materi','tema','paket','terapan','aksara','pepak','nilai','menu','main'];
 vm.runInNewContext(modules.map(s=>read(s+'.js')).join('\n')+'\n('+audit.toString()+')()',ctx);
 function audit(){
  let count=0,failures=0;

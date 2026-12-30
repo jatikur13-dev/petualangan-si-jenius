@@ -19,6 +19,7 @@ function cheer(){
 }
 function wordImage(v){
  const {prompt,k}=v.card;
+ if(k==='jawa'&&javaneseText(prompt))return aksaraCard(prompt);
  const size=prompt.length>76?'small':prompt.length>35?'mid':'big';
  if(stage==='done'||stage==='waiting')return '<div class="wordpic '+size+' '+k+'"><div class="bubble">'+prompt+'</div></div>';
  const lines=prompt.split('\n');

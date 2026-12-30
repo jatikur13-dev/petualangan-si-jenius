@@ -129,7 +129,7 @@ internal sealed class Game: Form {
     }
 
     public Game() {
-        Text="Petualangan Si Jenius 4.8";
+        Text="Petualangan Si Jenius 4.9";
         BackColor=Color.FromArgb(30,174,228);
         StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(1280,720);
@@ -378,12 +378,17 @@ internal sealed class Game: Form {
             var result=await web.ExecuteScriptAsync(@"(() => {
                 if(stage!=='home'||classSize!==5000||bank.length!==1000||typeof navigator.getGamepads!=='function'||!isSecureContext)return 'init';
                 sound=false;musicLevel=0;
-                for(const courseId of ['geo','math','ipa','en','id','sejarah','umum','mix','map','daily']){
+                for(const courseId of ['geo','math','ipa','en','id','sejarah','umum','jawa','mix','map','daily']){
                  home();$('solo').click();$('go-'+courseId).click();if(modal!=='class')return 'class '+courseId;$('grade5').click();
+                 if(courseId==='jawa'){
+                    if(modal!=='pepak'||!document.fonts.check('24px Carakan','ꦧꦸꦏꦸ'))return 'pepak font';
+                    $('readPepak').click();$('nextPage').click();$('closeBook').click();$('bab1').click()
+                 }
                  $('learn').click();
                  for(let step=1;step<=12;step++){
                     if(stage!=='ask'||turn!==step||document.querySelectorAll('.answer').length!==4)return 'question '+courseId;
                     const o=players[0].q;
+                    if(courseId==='jawa'&&(o.chapter!==1||o.course!=='jawa'))return 'pepak';
                     if(step===11&&!o.boss)return 'boss';
                     choose(0,(o.opts.indexOf(o.correct)+(step===12?1:0))%4);
                     if(stage!=='feedback')return 'feedback';
@@ -428,7 +433,7 @@ internal sealed class Game: Form {
                 if(!document.getElementById('report1'))return 'duel report';
                 return 'PASS';
             })()");
-            Console.WriteLine("10 ROUTES + BOSS + RESTART + SURVIVAL 20s + HEARTS + PACE + DUEL "+result);
+            Console.WriteLine("11 ROUTES + BOSS + RESTART + SURVIVAL 20s + HEARTS + PACE + DUEL "+result);
             code=result=="\"PASS\""?0:3;
             Close();
         }catch(Exception ex){code=Bootstrap.Fail(ex);Close();}

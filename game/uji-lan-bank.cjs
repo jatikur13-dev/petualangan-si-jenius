@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),read=x=>fs.readFileSync(x,'utf8');
 function device(side){
  const ctx={rawCities:read('wilayah.txt'),rawPhotos:read('foto.txt'),rawNature:read('alam.txt'),rawLessons:read('pelajaran.txt'),console,assert,performance,side};
- vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','tema.js','paket.js','terapan.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
+ vm.runInNewContext(['bank.js','matematika.js','gambar.js','hasil.js','materi.js','tema.js','paket.js','terapan.js','aksara.js','pepak.js','nilai.js','menu.js','main.js'].map(read).join('\n')+`
 function tone(){}
 this.paths=Object.keys(courses);
 this.deal=(path,seed,g)=>{
@@ -34,4 +34,4 @@ for(const name of [...a.paths,'map','daily']){
   draws+=(host.length+guest.length)/2;
  }
 }
-console.log('Two independent game instances PASS',draws,'draws in 100 LAN rounds');
+console.log('Two independent game instances PASS',draws,'draws in 110 LAN rounds');

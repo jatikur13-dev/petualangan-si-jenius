@@ -2,7 +2,8 @@ const courses={
  geo:['Geografi','🌏','Jelajah Nusantara'],math:['Matematika','🧮','Angka & logika'],
  ipa:['IPA','🔬','Alam & tubuh'],en:['Bahasa Inggris','💬','Words & phrases'],
  id:['Bahasa Indonesia','📚','Kata & cerita'],sejarah:['Sejarah Indonesia','🏛️','Tokoh & peristiwa'],
- umum:['Pengetahuan Umum','💡','Seni, sains & olahraga'],mix:['Campuran','🎲','Semua pelajaran']
+ umum:['Pengetahuan Umum','💡','Seni, sains & olahraga'],jawa:['Bahasa Jawa','ꦗꦮ','Pepak Basa Jawa'],
+ mix:['Campuran','🎲','Semua pelajaran']
 };
 const mainKeys=Object.keys(courses).filter(k=>k!=='mix');
 function mathLife(kind,n,tier){

@@ -50,3 +50,12 @@ Peta memakai geometri Indonesia dari Natural Earth 1:50m. Garis pantai disederha
 - [ZXing Core 3.5.3](https://github.com/zxing/zxing) digunakan untuk membuat dan memindai QR di Android. [Apache License 2.0](../game/data/Apache-2.0.txt).
 
 Kredit foto dan lisensi WebView2, ZXing serta huruf tersedia di menu **Cara Main → Sumber & kredit**.
+
+## Bahasa Jawa
+
+Latihan dan penjelasan disusun untuk game. Topik mengacu pada [daftar materi Baboning Pepak Basa Jawa, Budi Anwari](https://www.gramedia.com/products/baboning-pepak-basa-jawa-ed-lengkap). Sebagai contoh pembagian muatan lokal, [ketentuan Kota Surabaya, halaman 7](https://jdih.surabaya.go.id/uploads/peraturan/2025perwali3578017.pdf#page=7) menempatkan kelas IV dalam Fase B dan kelas V–VI dalam Fase C.
+
+- [Pedoman aksara dari Kulon Progo](https://jdih.kulonprogokab.go.id/peraturan/2053/SALINAN%2BPB-69-2021_compressed.pdf#page=77) dan [catatan teknis Unicode tentang aksara Jawa](https://www.unicode.org/notes/tn47/UTN47-Implementing-Javanese-1.pdf) menjadi acuan untuk tanda vokal dan penyusunan pasangan.
+- [Museum Sonobudoyo](https://sonobudoyo.jogjaprov.go.id/id/tulisan/read/bahasa-jawa-dan-unggah-ungguh-sopan-santun-yang-masih-hidup-di-jogja) membahas unggah-ungguh. [Koleksi Museum Ranggawarsita](https://museum.kemenbud.go.id/koleksi/profile/wayang%2Bkulit%2Bpurwo%2Babimanyu_89676) memberi contoh silsilah Abimanyu. Nama dan cerita mengikuti tradisi wayang Jawa dan bisa berbeda menurut lakon.
+- Contoh istilah dipelajari dari [daftar anak kewan](https://www.detik.com/jogja/budaya/d-7069753/90-arane-anak-kewan-nama-anak-hewan-dalam-bahasa-jawa), [modul macapat](https://emodul.mtsn5tulungagung.sch.id/wp-content/uploads/2021/01/BAHASA-JAWA-7.pdf#page=9) dan [Kridha Basa](https://upload.wikimedia.org/wikipedia/commons/3/3e/Kridha_Basa_SMP.pdf#page=58).
+- [Noto Sans Javanese](https://github.com/google/fonts/tree/main/ofl/notosansjavanese), Copyright 2022 The Noto Project Authors, disertakan menurut [SIL Open Font License 1.1](../game/data/NotoSansJavanese-OFL.txt).

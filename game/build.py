@@ -39,16 +39,22 @@ sources=[
 ["Candi Borobudur • UNESCO","https://whc.unesco.org/en/list/592/"],
 ["Taman Nasional Komodo • UNESCO","https://whc.unesco.org/en/list/609/"],
 ["Monumen Nasional • Dinas Kebudayaan Jakarta","https://dinaskebudayaan.jakarta.go.id/cagar-budaya/bangunan/monumen-nasional/"]]
+fonts+="@font-face{font-family:Carakan;font-style:normal;font-weight:100 900;unicode-range:U+A980-A9DF;src:url("+data('data/NotoSansJavanese.ttf','font/ttf')+") format('truetype')}\n"
+sources+=[
+["Baboning Pepak Basa Jawa • Budi Anwari","https://www.gramedia.com/products/baboning-pepak-basa-jawa-ed-lengkap"],
+["Pedoman aksara Jawa • Kulon Progo","https://jdih.kulonprogokab.go.id/peraturan/2053/SALINAN%2BPB-69-2021_compressed.pdf#page=77"],
+["Bahasa Jawa dan unggah-ungguh • Museum Sonobudoyo","https://sonobudoyo.jogjaprov.go.id/id/tulisan/read/bahasa-jawa-dan-unggah-ungguh-sopan-santun-yang-masih-hidup-di-jogja"],
+["Wayang Purwa • Museum Ranggawarsita","https://museum.kemenbud.go.id/koleksi/profile/wayang%2Bkulit%2Bpurwo%2Babimanyu_89676"]]
 credit=json.loads(read('credits.json'))
 photos={k:data('data/'+k+'.jpg','image/jpeg') for k in credit}
-legal='\n\n'.join(read('data/'+k+'.txt') for k in ['LilitaOne','Nunito','LICENSE'])
+legal='\n\n'.join(read('data/'+k+'.txt') for k in ['LilitaOne','Nunito','LICENSE','NotoSansJavanese-OFL'])
 legal+='\n\nZXing Core 3.5.3 • Copyright ZXing authors • https://github.com/zxing/zxing\n'+read('data/Apache-2.0.txt')
 params=dict(FONTS=fonts,LOGO=read('judul.svg'),CSS=read('ui.css'),PLANE=read('plane.svg'),PIN=pin,FRONDS=''.join(canopy(i) for i in range(4)),MAP=geography(),CITIES=js(read('wilayah.txt')),NATURE=js(read('alam.txt')),STORY=js(read('foto.txt')),PHOTOS=js(photos),CREDITS=js(credit),LICENSES=js(legal),BANK=read('bank.js'),GAME='const sources='+js(sources)+';\n'+read('game.js'))
 params['CSS']+='\n'+read('touch.css')+'\n'+read('kelas.css')+'\n'+read('hasil.css')+'\n'+read('ronde.css')
 params['BANK']+='\n'+read('matematika.js')+'\n'+read('gambar.js')+'\n'+read('hasil.js')+'\n'+read('nilai.js')+'\n'+read('alur.js')
 params['GAME']="const songData='"+data('Terbang-Pagi.mp3','audio/mpeg').split(',')[1]+"';\n"+params['GAME'].replace('// MUSIK','\n'.join(read(k+'.js') for k in ['irama','langit','lagu']))
-params['CSS']+='\n'+read('jenius.css')+'\n'+read('stik.css')+'\n'+read('langit.css')
-params['BANK']+='\n'+'\n'.join(read(k+'.js') for k in ['materi','tema','paket','terapan','teman','menu','main','rapor','duahp'])
+params['CSS']+='\n'+read('jenius.css')+'\n'+read('stik.css')+'\n'+read('langit.css')+'\n'+read('jawa.css')
+params['BANK']+='\n'+'\n'.join(read(k+'.js') for k in ['materi','tema','paket','terapan','aksara','pepak','pustaka','teman','menu','main','rapor','duahp'])
 params['GAME']=params['GAME'].replace('// KONTROL',read('stik.js')+'\n'+read('kontrol.js'))
 s=read('page.html')
 for k,v in params.items():s=s.replace('%%'+k+'%%',v)

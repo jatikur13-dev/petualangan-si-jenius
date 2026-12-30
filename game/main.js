@@ -76,7 +76,7 @@ function pane(p){
  return '<section class="lane lane'+i+(o.boss?' bossLane':'')+'" id="lane'+i+'"><div class="lane-top"><div class="turnname '+(o.boss?'boss':'')+'">'+title+'</div>'+(duel?'':journeyBadge())+score+'</div>'+
  '<div class="panel quiz"><div class="media" id="pic'+i+'">'+visual+'</div>'+
  '<div class="question"><div class="topic">'+courses[o.course][0]+(duel?'':' • Kelas '+p.grade)+' • '+o.title+'</div><h1>'+o.q+'</h1>'+
- '<div class="answers '+(compact?'compact':'long')+'">'+o.opts.map((v,j)=>'<button class="answer" id="'+optId(i,j)+'"><b>'+letters[j]+'</b><span>'+(o.type==='mapgame'?'Pin '+letters[j]:v)+'</span>'+(p.direct?face(j):'')+'</button>').join('')+'</div></div></div>'+powerBar(p)+'</section>'
+ '<div class="answers '+(compact?'compact':'long')+(o.course==='jawa'&&javaneseText(o.correct)?' jvAnswers':'')+'">'+o.opts.map((v,j)=>'<button class="answer" id="'+optId(i,j)+'"><b>'+letters[j]+'</b><span>'+(o.type==='mapgame'?'Pin '+letters[j]:v)+'</span>'+(p.direct?face(j):'')+'</button>').join('')+'</div></div></div>'+powerBar(p)+'</section>'
 }
 function showPins(p){
  const v=p.q.visual;if(!v.trio)return;

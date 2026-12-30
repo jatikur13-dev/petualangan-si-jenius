@@ -1,0 +1,85 @@
+/* Batik-inspired geometry frames the reading area. The interior is plain to
+   keep every above- and below-base sign visible, even on the duel screen. */
+.carakan,.course.jawa i,.bab1 i,.jvAnswers .answer>span:first-of-type{
+ font-family:Carakan,"Javanese Text",sans-serif;font-weight:500;
+ letter-spacing:normal;font-style:normal;text-transform:none;font-synthesis:none
+}
+.course.jawa,.babList .bab1{background:#fff3d4;border-color:#754516}
+.course.jawa i,.bab1 i{font-size:1.21rem;background:#693919;color:#ffe4a4;line-height:2.35;white-space:nowrap}
+.catalog>.course.mix:last-child:nth-child(odd){grid-column:1/-1;justify-content:center;padding:.22rem}
+.catalog>.course.mix:last-child:nth-child(odd) i{font-size:1.37rem;line-height:1.36}
+.catalog>.course.mix:last-child:nth-child(odd) small{display:none}
+#popup:has(.pepakLead),#popup:has(.pepakBook){background:linear-gradient(150deg,#fff6da,#fffbef);border-color:#562e21}
+#popup:has(.pepakLead) h2,#popup:has(.pepakBook) h2{color:#6c3418}
+.pepakLead{
+ color:#ffefca;background-color:#67321e;
+ background-image:radial-gradient(ellipse 48% 49% at 0 0,transparent 66%,#f7c07b23 71% 80%,transparent 84%),
+ radial-gradient(ellipse 48% 49% at 100% 100%,transparent 65%,#f7c07b23 71% 80%,transparent 84%);
+ background-size:1.24rem 1.24rem;
+ border-radius:1rem;margin:.38rem .3rem .75rem;padding:.26rem .65rem .4rem;
+ display:flex;align-items:center;justify-content:center;gap:1.4rem;line-height:1.2
+}
+.pepakLead .carakan{font-size:1.86rem;line-height:1.74;color:#ffdd84}
+.pepakLead b{font-size:1.04rem}
+.babList .bab0{background:#ffdf75}
+.babList .bab2 i{background:#e6dcfd}
+.babList .bab3 i{background:#ffdfc7}
+.babList .bab4 i{background:#cdf6d7}
+.babList .bab5 i{background:#c4eeff}
+.pepakLink{background:#174968;color:#fffcef;border-radius:2rem;margin:.94rem auto 0;padding:.65rem 1.25rem;font-size:.98rem;box-shadow:0 .18rem #092c42}
+.pepakBook{font-size:.89rem;line-height:1.33}
+.pepakBook table{width:100%;border-collapse:separate;border-spacing:0 .15rem;margin:.5rem 0;font-weight:800}
+.pepakBook td{padding:.27em .6em;background:#ffebbe}
+.pepakBook tr:nth-child(2n) td{background:#ffe0ac}
+.pepakBook td:first-child{border-radius:.62em 0 0 .62em;color:#5d2c16}
+.pepakBook td:last-child{border-radius:0 .62em .62em 0}
+.pepakBook td.carakan{font-size:1.45rem;line-height:1.82;padding:.05rem .4rem .1rem}
+.pepakNav{margin-top:.8rem;display:flex;align-items:center;justify-content:center;gap:.67rem}
+.pepakNav button:disabled{opacity:.36}
+.pepakNav .pill{padding:.35em .78em}
+.pepakNav button:not(.selected){font-size:1.44rem;line-height:.92;padding:.33rem .86rem}
+.pepakNav b{white-space:nowrap}
+.arena .reading{padding:.6rem}
+.palmLeaf{
+ position:relative;color:#402414;border:.15rem solid #593115;
+ background:linear-gradient(100deg,#fff1bb,#fff9df 50%,#ffe4a5);border-radius:.84rem;padding:.36rem 1.68rem .54rem;
+ box-shadow:inset 0 0 0 .19rem #e3ae57,inset 0 0 0 .32rem #fff8d0,0 .22rem #633719,0 .45rem .84rem #09153c59;
+ max-width:98%;min-width:52%
+}
+.palmLeaf:before,.palmLeaf:after{position:absolute;content:"";width:.48rem;height:.48rem;background:#683b20;border-radius:50%;box-shadow:0 0 0 .11rem #e4ab5e;left:.65rem;top:48%}
+.palmLeaf:after{left:auto;right:.65rem}
+.palmLeaf>div{display:flex;align-items:center;justify-content:center;gap:1rem}
+.palmLeaf.double>div{justify-content:flex-start}
+.palmLeaf.double>div+div{border-top:1px dashed #9b622d}
+.palmLeaf b{font:400 1rem Lilita;padding:.18rem .5rem;border-radius:.4rem;background:#723e1f;color:#fff5da}
+.palmLeaf .carakan{font-size:clamp(2rem,3.6rem,6vw);line-height:1.85;white-space:nowrap;padding-bottom:.28em}
+.double .carakan{font-size:min(2.28rem,4.7vw)}
+.arena .jvAnswers .answer>span:first-of-type{font-size:1.55rem;line-height:1.88;overflow-wrap:normal;white-space:nowrap}
+.arena .jvAnswers .answer{padding-block:.15rem .24rem}
+.arena.split .jvAnswers .answer>span:first-of-type{font-size:1.24rem;line-height:1.84}
+.split .palmLeaf .carakan{font-size:2.32rem}
+.split .double .carakan{font-size:1.54rem}
+.arena .reading .little{height:34%}
+.lesson,.review-card .detail,.wordpic.jawa .bubble,.hinttext{font-family:Carakan,Nunito,sans-serif}
+.mini .reading .little,.mini .reading svg{display:none}
+.mini .palmLeaf{padding:.22rem .65rem;min-width:65%}
+.mini .palmLeaf .carakan{font-size:1.65rem}
+.mini .palmLeaf.double .carakan{font-size:1.23rem}
+.mini .palmLeaf:before,.mini .palmLeaf:after{display:none}
+.mini .palmLeaf>div{gap:.4rem}
+.mini .palmLeaf b{font-size:.8rem}
+@media(max-aspect-ratio:1/1){
+ .course.jawa i,.bab1 i{font-size:1rem}
+ .palmLeaf .carakan{font-size:min(3.5rem,11vw)}
+ .double .carakan{font-size:min(2.22rem,7.5vw)}
+ .pepakLead{gap:.8rem}.pepakLead b{font-size:.92rem}
+ .arena.split .jvAnswers .answer>span:first-of-type{font-size:1.08rem}
+ .arena.split .palmLeaf{padding:.15rem .39rem}
+ .arena.split .palmLeaf:after,.arena.split .palmLeaf:before{display:none}
+ .arena.split .palmLeaf .carakan{font-size:min(1.65rem,4.6vw)}
+ .arena.split .palmLeaf.double .carakan{font-size:min(1.32rem,3.9vw)}
+ .arena.split .palmLeaf>div{gap:.28rem}
+ .arena.split .palmLeaf b{font-size:.74rem;padding:.15rem .29rem}
+}
+@media(max-height:690px) and (max-aspect-ratio:4/5){.arena .jvAnswers .answer>span:first-of-type{font-size:1.28rem}}
+@media(max-height:570px) and (min-aspect-ratio:1/1){.pepakBook td.carakan{font-size:1.24rem}}

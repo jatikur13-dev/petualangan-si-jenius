@@ -72,11 +72,15 @@ function dialog(mode){
  const settingsSound=scoreSettings();
  if(mode.startsWith('net')){[title,content,defaultBtn]=netPage(mode)}else if(mode==='courses'){
   title=duel?'Duel • Pilih pelajaran':'Pilih pelajaran';defaultBtn='go-geo';content=gallery()
+ }else if(mode==='pepak'){
+  title='Pepak Basa Jawa';defaultBtn='bab'+pepakChoice;content=pepakMenu()
+ }else if(mode==='pepBook'){
+  title=pepakPages[pepakPage][0];defaultBtn='nextPage';content=pepakReference()
  }else if(mode==='ready'){
   title='Duel 2 Pemain';defaultBtn='launch';content=lobby()
  }else if(mode==='class'){
   title='Pilih kelas';defaultBtn='grade4';
-  content='<div class="lesson">'+courses[course][1]+' '+courseName()+'</div><div class="gradecards">'+[4,5,6].map((g,i)=>'<button id="grade'+g+'" class="gradecard"><b>'+g+'</b><span><strong>Kelas '+g+'</strong><small>'+['Kenali dan cocokkan','Bandingkan dan urutkan','Analisis dan simpulkan'][i]+'</small></span>'+icon('next')+'</button>').join('')+'</div><p class="timing">'+icon('book')+(course==='mix'?'7 pelajaran dalam satu permainan':'5.000 variasi soal per kelas')+'</p>';
+  content='<div class="lesson">'+courses[course][1]+' '+courseName()+'</div><div class="gradecards">'+[4,5,6].map((g,i)=>'<button id="grade'+g+'" class="gradecard"><b>'+g+'</b><span><strong>Kelas '+g+'</strong><small>'+['Kenali dan cocokkan','Bandingkan dan urutkan','Analisis dan simpulkan'][i]+'</small></span>'+icon('next')+'</button>').join('')+'</div><p class="timing">'+icon('book')+(course==='mix'?'8 pelajaran dalam satu permainan':'5.000 variasi soal per kelas')+'</p>';
  }else if(mode==='mode'){
    title='Pilih mode';defaultBtn='learn';content=modeMenu()
  }else if(mode==='level'){
@@ -87,7 +91,7 @@ function dialog(mode){
   title='Cara Main';
   content=guideText();
  }else if(mode==='settings'){
-  title='Pengaturan • v4.8';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Main Lagi melanjutkan acakan soal. Saat game ditutup, riwayat dan skor hilang.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
+  title='Pengaturan • v4.9';content=settingsSound+rule('time','Belajar 5 menit. Survival 20 detik per soal. Jam Tantangan makin cepat.')+rule('again','Main Lagi melanjutkan acakan soal. Saat game ditutup, riwayat dan skor hilang.')+button('dismiss','Selesai','ok','primary')+'<button id="refs" class="text">Sumber & kredit</button>'
  }else if(mode==='pause'){
   title='Jeda';defaultBtn='resume';
   content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost||pauseSummary())+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'+(duel?button('pairAgain','Pasangkan ulang stik','pad'):'')+(native?button('diagnostics','Cek stik · F2','gear'):'')
@@ -103,6 +107,7 @@ function dialog(mode){
  }
  $('popup').innerHTML=circle('close','close','Tutup','close')+'<h2 id="dialogtitle">'+title+'</h2>'+content;
  $('popup').scrollTop=0;
+ wirePepak(mode);
  for(const b of $('popup').querySelectorAll('[data-course]'))b.onclick=()=>pickCourse(b.dataset.course);
  if(mode==='practice')wirePractice();
  if($('padMeter'))wireMeter();
@@ -116,7 +121,7 @@ function dialog(mode){
  bind('tempoMode',toggleTempo);bind('sound2',toggleSound);bind('refs',()=>{prev=mode;dialog('refs')});bind('retire',()=>dialog('quit'));bind('quit',()=>finish(false));
  bind('back',()=>cancel());
  bind('exitNow',()=>{if(native&&modal==='exitGame')native.postMessage('exit')});
- for(let g=4;g<=6;g++)bind('grade'+g,()=>{grade=g;dialog('mode')});
+ for(let g=4;g<=6;g++)bind('grade'+g,()=>{grade=g;dialog(course==='jawa'?'pepak':'mode')});
  for(let i=0;i<3;i++)bind('music'+i,()=>setMusic(i));
  bind('learn',()=>start('belajar'));bind('challenge',()=>dialog('level'));
  for(let k of ['easy','medium','hard'])bind(k,()=>start(k));

@@ -1,5 +1,5 @@
 // Each line describes one relation. All alternatives within a set answer the same question.
-const themes={ipa:[],en:[],id:[],sejarah:[],umum:[]};
+const themes={ipa:[],en:[],id:[],sejarah:[],umum:[],jawa:[]};
 function theme(k,title,label,hint,data){
  const rows=data.trim().split('\n').map(line=>line.trim().split('|'));
  const terms=rows.map(row=>row[0]),examples=[];

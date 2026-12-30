@@ -2,7 +2,7 @@
 
 Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung kembalian di kios, atau tantang teman dalam duel yang dimulai dengan dua menit per pemain. Setiap pemain mendapat soal berbeda dan bisa langsung lanjut setelah menjawab.
 
-**[Unduh EXE Windows 4.8](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.8/Petualangan-Si-Jenius-4.8.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.8](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.8/Petualangan-Si-Jenius-4.8.html)**
+**[Unduh EXE Windows 4.9](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.9/Petualangan-Si-Jenius-4.9.exe) · [Unduh APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk) · [Unduh HTML luring 4.9](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.9/Petualangan-Si-Jenius-4.9.html)**
 
 [Semua rilis dan SHA-256](https://github.com/jatikur13-dev/petualangan-si-jenius/releases) · [Panduan keluarga dan guru](docs/Cara-Main.txt)
 
@@ -16,9 +16,31 @@ Kuis berbahasa Indonesia untuk anak kelas 4–6 SD. Cari kota di peta, hitung ke
 | Windows 64-bit | Jalankan EXE di PC dengan Microsoft Edge WebView2 Runtime. Menu langsung siap dikendalikan dengan stik. |
 | Browser | Unduh satu berkas HTML, lalu buka di Chrome atau Edge. Semua gambar, soal, dan musik sudah ada di dalamnya. |
 
-Di Windows dan HTML 4.8, pilih **Main Sendiri → pelajaran → kelas 4, 5, atau 6 → mode**. Pilih Geografi, Matematika, IPA, Bahasa Indonesia, Bahasa Inggris, Sejarah Indonesia, atau Pengetahuan Umum. Coba juga Campuran, Peta Interaktif, dan Misi Sehari-hari.
+Di Windows dan HTML 4.9, pilih **Main Sendiri → pelajaran → kelas 4, 5, atau 6 → mode**. Pilih Geografi, Matematika, IPA, Bahasa Indonesia, Bahasa Jawa, Bahasa Inggris, Sejarah Indonesia, atau Pengetahuan Umum. Coba juga Campuran, Peta Interaktif, dan Misi Sehari-hari.
 
 ![Pilihan kelas 4, 5 dan 6 untuk IPA](docs/18-Pilih-Kelas.png)
+
+### Pepak Basa Jawa
+
+Pilih **Main Sendiri → Bahasa Jawa → kelas → materi**. Buka **Ringkasan Pepak** sebelum bermain untuk melihat sembilan halaman contoh. Setelah itu pilih satu bab atau **Semua materi**. Pada **Duel 2 Pemain** di PC, pilih satu materi untuk dimainkan bersama, lalu atur kelas masing-masing.
+
+| Bab | Contoh latihan | Variasi per kelas |
+|---|---|---:|
+| Aksara Jawa | Membaca bakti, membandingkan 20 pasangan dan memilih sandhangan yang tepat | 1.600 |
+| Unggah-ungguh | Kula nedha, Simbah dhahar | 850 |
+| Pewayangan | Pandhawa, silsilah keluarga, Ramayana, Punakawan dan pentas wayang | 900 |
+| Kawruh basa | Anak kewan, kosok balen dan dasanama | 900 |
+| Kasusastran | Macapat, paribasan dan cangkriman | 750 |
+
+Semua bab bisa dimainkan di kelas 4, 5 dan 6. Kelas yang lebih tinggi mendapat lebih banyak latihan pasangan dan tugas mengurutkan beberapa petunjuk. Label **latihan bunyi** berarti anak cukup membaca gabungan huruf. Latihan ini tidak selalu membentuk kata. Aksara rekan seperti fa dan za tidak diujikan. Huruf Jawa sudah disertakan sehingga permainan dapat berjalan luring.
+
+| Pilih materi | Pelajari pasangan |
+|---|---|
+| ![Menu Pepak](docs/26-Pepak.png) | ![Contoh bakti dan sampun](docs/27-Pasangan.png) |
+| **Baca dua kata** | **Kenali keluarga wayang** |
+| ![Latihan dua kata](docs/28-Maca.png) | ![Tentukan ibu tokoh wayang](docs/29-Wayang.png) |
+
+Pembagian kelas adalah rancangan latihan dalam game. Guru bisa menyesuaikan dengan ragam bahasa dan materi di sekolahnya. Lihat [rujukan Pepak dan aksara](docs/KREDIT.md#bahasa-jawa). Paket Android 4.1 belum memuat Bahasa Jawa.
 
 ### Perjalanan dari pagi sampai malam
 
@@ -39,7 +61,7 @@ Di **Pengaturan** atau **Jeda**, tekan tombol di bawah **Tempo musik** untuk ber
 
 ### Bank latihan
 
-Setiap pelajaran menyediakan **5.000 variasi soal per kelas**. Tujuh pelajaran dan tiga kelas menghasilkan 105.000 variasi. Campuran mengambil soal dari ketujuh pelajaran. Peta Interaktif dan Misi Sehari-hari masing-masing punya 5.000 variasi tambahan per kelas.
+Setiap pelajaran menyediakan **5.000 variasi soal per kelas**. Delapan pelajaran dan tiga kelas menghasilkan 120.000 variasi. Campuran mengambil soal dari kedelapan pelajaran. Peta Interaktif dan Misi Sehari-hari masing-masing punya 5.000 variasi tambahan per kelas.
 
 Game menyusun soal dari contoh, pasangan konsep, tabel pengamatan, bacaan, lokasi, dan data hitung. Konsep dasar bisa sama di beberapa kelas. Kelas mengubah komposisi latihan, contoh yang dipilih atau cara mengolah informasi. Pengacakan letak A–D tidak menambah hitungan. Angka ini menyatakan variasi latihan yang diperiksa otomatis. Belum ada penelaahan manual oleh guru untuk setiap variasi.
 
@@ -47,9 +69,9 @@ Saat menjawab soal tentang makanan hewan, bandingkan makanan kedua hewan. Keempa
 
 ![Hitungan di papan tulis](docs/24-Hitung.png)
 
-## Aturan Windows dan HTML 4.8
+## Aturan Windows dan HTML 4.9
 
-Tidak ada batas jumlah soal. Dalam Main Sendiri, setiap kelas dan pelajaran punya urutan acak sendiri. **Main Lagi** mengulang skor dari nol dan melanjutkan urutan soal yang tersisa. Soal yang salah masuk ke rapor. Setelah 5.000 soal atau saat aplikasi dibuka kembali, bank itu diacak dari awal. Menutup game atau memuat ulang halaman menghapus riwayat. Tiap 10 jawaban benar, soal berikutnya adalah **Boss** senilai 500 poin. Setelah itu ronde berlanjut.
+Tidak ada batas jumlah soal. Dalam Main Sendiri, setiap kelas dan pelajaran punya urutan acak sendiri. **Main Lagi** mengulang skor dari nol dan melanjutkan urutan soal yang tersisa. Soal yang salah masuk ke rapor. Setelah semua soal dalam pilihan itu habis atau saat aplikasi dibuka kembali, bank itu diacak dari awal. Menutup game atau memuat ulang halaman menghapus riwayat. Tiap 10 jawaban benar, soal berikutnya adalah **Boss** senilai 500 poin. Setelah itu ronde berlanjut.
 
 | Mode | Aturan |
 | --- | --- |
@@ -77,7 +99,7 @@ Jam Tantangan berhenti sebentar saat game menampilkan hasil jawaban. Angka di at
 
 ### Memeriksa versi
 
-Judul jendela dan menu Pengaturan menampilkan versi 4.8. Game berjalan luring. Untuk memperbarui, unduh dan buka EXE atau HTML yang baru. Rilis ini tidak mengganti salinan lama di perangkat.
+Judul jendela dan menu Pengaturan menampilkan versi 4.9. Game berjalan luring. Untuk memperbarui, unduh dan buka EXE atau HTML yang baru. Rilis ini tidak mengganti salinan lama di perangkat.
 
 ## Duel dengan dua HP
 
@@ -88,7 +110,7 @@ Judul jendela dan menu Pengaturan menampilkan versi 4.8. Game berjalan luring. U
 
 HP pertama menjadi tuan rumah sementara. Kedua HP bertukar pengaturan ronde dan skor melalui jaringan lokal. Izin kamera hanya diperlukan untuk pemindaian QR. Jika ada beberapa alamat jaringan, coba **Ganti alamat** dan pindai QR baru. Jika Wi-Fi membatasi hubungan antarperangkat, coba hotspot pribadi. Bluetooth langsung belum didukung.
 
-## Duel dua stik di Windows dan HTML 4.8
+## Duel dua stik di Windows dan HTML 4.9
 
 1. Gunakan **mouse, keyboard atau stik** untuk memilih **Duel 2 Pemain** dan pelajaran. Klik **Mulai Duel** atau tekan Enter kapan saja. Stik tetap bisa didaftarkan setelah soal tampil.
 2. P1 menekan **A / ✕** di stik yang diinginkan. Lepaskan, lalu P2 menekan **A / ✕** di stik lain. Dua tombol pendaftaran ini tidak dihitung sebagai jawaban. Stik lain boleh tetap aktif.
@@ -102,7 +124,7 @@ HP pertama menjadi tuan rumah sementara. Kedua HP bertukar pengaturan ronde dan 
 
 Pilih **Alternatif** dengan RT / R2 untuk menjawab langsung memakai A, B, X, Y atau ✕, ○, □, △. Dalam mode Normal, tekan lalu lepas tombol arah untuk setiap langkah. Menahan arah tidak mengulang gerakan.
 
-EXE 4.8 memakai urutan gerakan analog, tekanan dan pelepasan tombol dari SDL3, termasuk ketika beberapa gerakan terjadi di antara dua pembacaan. Saat hasil jawaban terlihat, panel tersebut mengabaikan tombol jawaban sampai soal baru tampil. Tunggu sekitar 0,34 detik setelah benar atau 0,51 detik setelah salah. Pemain lain tetap bisa menjawab.
+EXE 4.9 memakai urutan gerakan analog, tekanan dan pelepasan tombol dari SDL3, termasuk ketika beberapa gerakan terjadi di antara dua pembacaan. Saat hasil jawaban terlihat, panel tersebut mengabaikan tombol jawaban sampai soal baru tampil. Tunggu sekitar 0,34 detik setelah benar atau 0,51 detik setelah salah. Pemain lain tetap bisa menjawab.
 
 ### Jika stik terdaftar tapi tombolnya tidak bereaksi
 
@@ -146,6 +168,6 @@ Pada ROG Ally, gunakan [Gamepad Mode di Command Center](https://rog.asus.com/uk/
 - [Membuat HTML, EXE, dan APK serta menjalankan pengujian](docs/BUILD.md)
 - [Sumber materi, kredit foto, musik, dan lisensi komponen](docs/KREDIT.md)
 
-**Pengujian PC 4.8** meliputi 30 kombinasi pilihan solo dan kelas, sembilan pasangan kelas pada duel, serta simulasi tiga stik SDL di EXE. Pengujian langsung tombol fisik di ROG Ally masih diperlukan untuk memastikan perilaku perangkat tersebut.
+**Pengujian PC 4.9** meliputi 33 kombinasi pilihan solo dan kelas, sembilan pasangan kelas pada duel, serta simulasi tiga stik SDL di EXE. Pengujian langsung tombol fisik di ROG Ally masih diperlukan untuk memastikan perilaku perangkat tersebut.
 
 Game Windows menggunakan WebView2 untuk tampilan dan C# untuk membaca stik. HTML mandiri menggunakan Gamepad API browser. APK 4.1 diuji pada emulator Android 15 sebagai tamu dengan lawan simulasi di PC. Duel dua HP fisik belum diuji.
