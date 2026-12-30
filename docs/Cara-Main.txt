@@ -2,7 +2,9 @@ PETUALANGAN SI JENIUS
 Panduan keluarga dan guru | Kelas 4–6 SD
 
 BERMAIN DI WINDOWS
-Buka Petualangan-Si-Jenius-4.1.exe di Windows 64-bit dengan Edge WebView2. Versi HTML juga bisa dibuka langsung di Edge atau Chrome. Tekan F untuk layar penuh.
+Buka Petualangan-Si-Jenius-4.2.exe di Windows 64-bit dengan Edge WebView2. Versi HTML juga bisa dibuka langsung di Edge atau Chrome.
+Setelah jendela EXE aktif, Main Sendiri langsung disorot. Tekan A untuk memilih atau arah kanan lalu A untuk Duel 2 Pemain. Tidak perlu klik atau menekan keyboard. Sambungkan stik sebelum atau sesudah game dibuka.
+Tekan View atau Select untuk beralih ke layar penuh. Di beranda, tekan B, arah kanan, lalu A untuk keluar. Pilih Tetap Main untuk membatalkan.
 
 DUEL DUA HP ANDROID
 1. Buka Petualangan Si Jenius 4.1 di kedua HP. Versi 4.1 dipasang terpisah dari 4.0. Mintalah bantuan orang dewasa untuk memasang APK.
@@ -16,14 +18,14 @@ Jika sulit tersambung, coba hotspot sendiri, ketuk Ganti alamat jika tersedia, l
 DUEL DUA STIK
 1. Sambungkan dua stik ke PC. Buka game dan pilih Duel 2 Pemain.
 2. Pilih pelajaran. Untuk Matematika dan Campuran, pilih kelasnya juga.
-3. Lihat dua tanda siap. Jika perlu, tekan tombol pada masing-masing stik supaya terdeteksi. Tekan Mulai Duel. Pastikan jendela game aktif.
+3. Lihat dua tanda siap. Tekan A atau Start untuk memulai duel. Pastikan jendela game aktif.
 4. Stik pertama untuk sisi kiri, stik kedua untuk sisi kanan. Gerakkan analog kiri atau tombol arah, lalu tekan A untuk memilih. Kalian mendapat soal berbeda. Soalmu langsung berganti setelah umpan balik singkat.
 5. Selama dua menit, kumpulkan poin sebanyak mungkin. Poin tertinggi menang. Kalau salah satu stik terlepas, permainan dijeda. Sambungkan kembali sebelum masuk lagi.
 6. Pilih P1 atau P2 untuk melihat rapor masing-masing. Gunakan kiri dan kanan untuk memilih tombol. Atas dan bawah untuk menggulir daftar soal.
 
 KONTROL
-A memilih dan mengunci jawaban. B kembali. Start menjeda.
-X memberi petunjuk. LB menghilangkan tiga jawaban salah. RB membekukan waktu selama lima detik. Y menambah barang di kios.
+A memilih dan mengunci jawaban. B kembali. Start menjeda atau melanjutkan. Setelah stik terputus, sambungkan lagi lalu tekan Start.
+X memberi petunjuk. LB menghilangkan tiga jawaban salah. RB membekukan waktu selama lima detik. Y menambah barang dan LT mengurangi barang di kios.
 Jika stik memakai simbol, A biasanya tombol bawah, B kanan, X kiri dan Y atas. Tata letak bergantung pada stik.
 Keyboard pemain 1 memakai A, B, C, D, E. H untuk petunjuk, Q untuk 50:50, R untuk waktu beku dan T untuk kios.
 Keyboard pemain 2 memakai 1, 2, 3, 4, 5. I untuk petunjuk, O untuk 50:50, P untuk waktu beku dan U untuk kios.

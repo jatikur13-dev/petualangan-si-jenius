@@ -51,47 +51,46 @@ internal sealed class Game: Form {
     FormWindowState previousState;
     bool fullscreen;
     internal int code;
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    struct State {
-        public uint packet;
-        public ushort buttons;
-        public byte lt, rt;
-        public short x, y, rx, ry;
-    }
-    [System.Runtime.InteropServices.DllImport("xinput1_4.dll")]
-    static extern uint XInputGetState(uint index, out State state);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern IntPtr GetForegroundWindow();
+    readonly Stik controllers=new Stik();
     readonly Timer pads=new Timer();
     string lastFrame=null;
-    string ReadPads(){
-        string result="";
-        for(uint i=0;i<4;i++){
-            State st;
-            if(XInputGetState(i,out st)!=0)continue;
-            if(result.Length>0)result+=",";
-            result+="["+i+","+st.buttons+","+st.x+","+st.y+"]";
+    bool foreground,wasActive;
+    void SendPadMessage(bool active,string frame,bool reset){
+        view.CoreWebView2.PostWebMessageAsJson("{\"hostActive\":"+(active?"true":"false")+
+            ",\"reset\":"+(reset?"true":"false")+",\"frames\":"+frame+"}");
+    }
+    void CheckPads(){
+        if(IsDisposed||Disposing||view.IsDisposed||view.CoreWebView2==null)return;
+        bool active=Visible&&WindowState!=FormWindowState.Minimized&&GetForegroundWindow()==Handle;
+        if(!active){
+            if(foreground)SendPadMessage(false,"[]",false);
+            foreground=false;lastFrame=null;
+            return;
         }
-        return "["+result+"]";
+        // WebView2 may have keyboard focus in its own child HWND. The active
+        // top-level window determines which game receives the controller.
+        if(!foreground)view.Focus();
+        string frame=controllers.Read();
+        if(GetForegroundWindow()!=Handle)return;
+        if(frame!=lastFrame||!foreground){
+            SendPadMessage(true,frame,!foreground&&wasActive);
+            lastFrame=frame;
+        }
+        foreground=wasActive=true;
     }
     void EnablePads(){
-        pads.Interval=23;
-        pads.Tick+=(s,e)=>{
-            if(!ContainsFocus||Form.ActiveForm!=this)return;
-            try{
-                string frame=ReadPads();
-                if(frame!=lastFrame){
-                    view.CoreWebView2.PostWebMessageAsJson(frame);
-                    lastFrame=frame;
-                }
-            }catch(DllNotFoundException){pads.Stop();}
-             catch(EntryPointNotFoundException){pads.Stop();}
-             catch(InvalidOperationException){pads.Stop();}
-        };
+        pads.Interval=15;
+        pads.Tick+=(s,e)=>CheckPads();
+        Activated+=(s,e)=>CheckPads();
+        Deactivate+=(s,e)=>CheckPads();
         FormClosed+=(s,e)=>pads.Dispose();
-        pads.Start();
+        CheckPads();pads.Start();
     }
 
     public Game() {
-        Text="Petualangan Si Jenius";
+        Text="Petualangan Si Jenius 4.2";
         BackColor=Color.FromArgb(30,174,228);
         StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(1280,720);
@@ -157,20 +156,83 @@ internal sealed class Game: Form {
                     match?new MemoryStream(document,false):new MemoryStream(new byte[0]),
                     match?200:404,match?"OK":"Not Found","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
             };
-            web.WebMessageReceived+=(s,a)=>{if(a.Source==Url && a.TryGetWebMessageAsString()=="fullscreen") ToggleScreen();};
+            web.WebMessageReceived+=(s,a)=>{
+                if(a.Source!=Url||GetForegroundWindow()!=Handle||Bootstrap.check)return;
+                var command=a.TryGetWebMessageAsString();
+                if(command=="fullscreen")ToggleScreen();
+                if(command=="exit")BeginInvoke(new Action(Close));
+            };
             web.NavigationCompleted+=Ready;
             web.Navigate(Url);
         } catch(Exception ex) { code=Bootstrap.Fail(ex);Close(); }
     }
+    // Exercise the same WebView message path as a physical controller. These
+    // inputs stay in the invisible self-test window and never reach Windows.
+    void Press(int first,int second){
+        SendPadMessage(true,"[[0,"+first+",0,0],[1,"+second+",0,0]]",false);
+        SendPadMessage(true,"[[0,0,0,0],[1,0,0,0]]",false);
+    }
+    async Task ExpectPad(string step,string condition){
+        for(int attempt=0;attempt<25;attempt++){
+            await Task.Delay(16);
+            if(await view.CoreWebView2.ExecuteScriptAsync("Boolean("+condition+")")=="true")return;
+        }
+        string context=await view.CoreWebView2.ExecuteScriptAsync("[stage,modal,menuTarget,hostActive,document.hidden,document.hasFocus(),connected]");
+        throw new Exception("Pad test "+step+": "+context);
+    }
+    async Task VerifyControls(){
+        const int a=4096,b=8192,start=16,right=8,left=4;
+        if(Stik.Axis(0,0,65535)!=-32767||Stik.Axis(65535,0,65535)!=32767||
+           Stik.Buttons(1,65535,false)!=a||Stik.Buttons(2,9000,true)!=(a|right)||
+           Stik.Buttons(512,27000,false)!=(start|left))throw new Exception("Windows joystick mapping");
+        await view.CoreWebView2.ExecuteScriptAsync("sound=false;musicLevel=0;");
+        await ExpectPad("startup","stage==='home'&&$('solo').classList.contains('padFocus')");
+        Press(a,0);
+        await ExpectPad("first A","modal==='courses'&&menuTarget==='go-geo'");
+        Press(a,0);Press(a,0);
+        await ExpectPad("solo","stage==='ask'&&!duel&&!modal");
+        Press(right,0);Press(a,0);
+        await ExpectPad("answer","players[0].log[0]?.chosen===1");
+        Press(start,0);Press(right,0);Press(a,0);
+        await ExpectPad("quit","modal==='quit'&&menuTarget==='back'");
+        Press(right,0);Press(a,0);
+        await ExpectPad("report","stage==='done'&&!modal");
+        Press(b,0);Press(right,0);Press(a,0);Press(a,0);Press(start,0);
+        await ExpectPad("duel","stage==='ask'&&duel&&!modal&&players.length===2");
+        Press(right,left);Press(a,a);
+        await ExpectPad("dual answer","players[0].log[0]?.chosen===1&&players[1].log[0]?.chosen===4");
+        SendPadMessage(false,"[]",false);
+        PressAfterReturn();
+        await ExpectPad("return","modal==='pause'&&hostActive");
+        Press(start,0);
+        await ExpectPad("resume","!modal&&stage!=='done'");
+        SendPadMessage(true,"[[0,0,0,0]]",false);
+        await ExpectPad("disconnect","modal==='pause'&&lost.length>0");
+        Press(0,a);
+        await ExpectPad("reconnect held","modal==='pause'&&connected.length===2");
+        Press(start,0);
+        await ExpectPad("reconnect","!modal&&connected.length===2");
+        await view.CoreWebView2.ExecuteScriptAsync("home()");
+        Press(b,0);Press(right,0);
+        await ExpectPad("exit","modal==='exitGame'&&menuTarget==='exitNow'");
+        Press(b,0);
+        await ExpectPad("cancel exit","stage==='home'&&!modal");
+        Console.WriteLine("PAD ONLY: first A, solo, report, duel, background, resume, reconnect, exit dialog PASS");
+    }
+    void PressAfterReturn(){
+        SendPadMessage(true,"[[0,4096,0,0],[1,0,0,0]]",true);
+        SendPadMessage(true,"[[0,0,0,0],[1,0,0,0]]",false);
+    }
     async void Ready(object sender, CoreWebView2NavigationCompletedEventArgs e){
         try{
             if(!e.IsSuccess)throw new Exception(e.WebErrorStatus.ToString());
-            view.Focus();
+            if(GetForegroundWindow()==Handle)view.Focus();
             if(!Bootstrap.check){EnablePads();return;}
-            try{Console.WriteLine("XInput controllers present "+(ReadPads().Split('[').Length-2));}catch(Exception){Console.WriteLine("XInput unavailable");}
+            Console.WriteLine("Windows pads present "+(controllers.Read().Split('[').Length-2));
             var web=view.CoreWebView2;
             var initial=await web.ExecuteScriptAsync("JSON.stringify([stage,bank.length,typeof navigator.getGamepads,isSecureContext,document.querySelectorAll('.home .btn').length])");
             Console.WriteLine("MENU "+initial);
+            await VerifyControls();
             var result=await web.ExecuteScriptAsync(@"(() => {
                 if(stage!=='home'||bank.length!==1000||typeof navigator.getGamepads!=='function'||!isSecureContext)return 'init';
                 sound=false;musicLevel=0;

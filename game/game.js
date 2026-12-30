@@ -31,7 +31,11 @@ const letters='ABCDE';
 const native=window.chrome?.webview;
 const on=(id,fn)=>$(id).onclick=fn;
 const bind=(id,fn)=>{if($(id))on(id,fn)};
-const focus=(id)=>$(id)?.focus({preventScroll:true});
+const focus=(id)=>{
+ const b=$(id);if(!b)return;
+ if(b.tagName==='BUTTON'&&document.body.classList.contains('navMode'))markMenu(b);
+ b.focus({preventScroll:true})
+};
 // MUSIK
 const scene=s=>{stage=s;document.body.classList.toggle('game',s!=='home');applyMix()};
 function tone(kind){
@@ -57,7 +61,7 @@ function tools(){
 const rule=(ic,text)=>'<div class="rule">'+icon(ic)+'<div>'+text+'</div></div>';
 function dialog(mode){
  if(!modal){
-   lastFocus=document.activeElement.id;
+   lastFocus=document.activeElement.id||(stage==='home'?menuTarget:'');
    if(stage==='ask'||stage==='feedback'){
      pausedAt=performance.now();
    }
@@ -84,6 +88,9 @@ function dialog(mode){
  }else if(mode==='pause'){
   title='Jeda';defaultBtn='resume';
   content='<p>'+subject()+' • '+modes[currentMode()].label+'</p><p>'+(lost|| (timed()?'Sisa '+padTime(remainAt(pausedAt)):'Sisa '+players[0].lives+' nyawa'))+'</p>'+settingsSound+'<div class="actions">'+button('resume','Kembali Main','play','primary')+button('retire','Akhiri Ronde','star')+'</div>'
+ }else if(mode==='exitGame'&&native){
+  title='Keluar dari game?';defaultBtn='back';
+  content='<div class="actions">'+button('back','Tetap Main','play','primary')+button('exitNow','Keluar','close')+'</div>'
  }else if(mode==='quit'){
   title='Akhiri ronde?';defaultBtn='back';
   content='<p>Kamu bisa melihat poin dan pembahasan sekarang.</p><div class="actions">'+button('back','Tetap Main','play','primary')+button('quit','Lihat Hasil','star')+'</div>'
@@ -99,6 +106,7 @@ function dialog(mode){
  for(const k of ['dismiss','resume','close'])bind(k,()=>cancel());
  bind('sound2',toggleSound);bind('refs',()=>{prev=mode;dialog('refs')});bind('retire',()=>dialog('quit'));bind('quit',()=>finish(false));
  bind('back',()=>cancel());
+ bind('exitNow',()=>{if(native&&modal==='exitGame')native.postMessage('exit')});
  for(let g=4;g<=6;g++)bind('grade'+g,()=>{grade=g;dialog(duel?readyScreen():'mode')});
  for(let i=0;i<3;i++)bind('music'+i,()=>setMusic(i));
  bind('learn',()=>start('belajar'));bind('challenge',()=>dialog('level'));

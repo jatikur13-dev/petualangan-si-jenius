@@ -219,3 +219,14 @@ g[data-answer].solved path{fill:#08753d}
 .netCode{font-size:1.12rem;color:#10385c}
 .bigCount{font:7.4rem Lilita;color:#0b6f97;text-shadow:0 .2rem #b6edff}
 #netStatus{color:#9a3109}
+.pcGame #feet{justify-content:space-between}
+.pcGame #device{display:flex}
+.padKeys{display:inline-flex;align-items:center;gap:.42em;margin-left:.35em}
+.padKeys kbd{font:400 1.12em/1.35 Lilita;color:#113b58;background:#fff;border-radius:.65em;min-width:1.35em;text-align:center;padding:.03em .2em;margin-left:.32em;box-shadow:0 .12em #afcde4}
+.padKeys kbd:nth-child(2){background:#8affbc}.padKeys kbd:nth-child(3){background:#ffb7bd}
+body.navMode button.padFocus:not(.answer):not(:disabled){outline:.22rem solid white;outline-offset:.17rem;box-shadow:0 0 0 .36rem #074576,0 0 0 .56rem #ffe135,0 .6rem .75rem #062d527a}
+body.navMode .home .subjects button.padFocus{transform:translateY(-.15rem) scale(1.035);filter:brightness(1.04)}
+body.navMode .home .subjects button.padFocus:before{opacity:1}
+body.navMode .home .subjects .btn:not(.padFocus):hover{transform:none;filter:none}
+body.navMode .arena .answer:not(.marked):not(:disabled):is(:hover,:focus){outline:none;background:#fff;border-color:#97c4d4;box-shadow:0 .17rem #95bdc9;transform:none;filter:none}
+@media(max-width:850px){#feet:has(.padKeys) #location{display:none}.padKeys{font-size:.92em}}

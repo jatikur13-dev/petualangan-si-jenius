@@ -8,6 +8,6 @@ foreach($item in $items){
   $options+="/resource:data\$item,$item"
   if($item -ne 'WebView2Loader.dll'){$options+="/r:data\$item"}
 }
-& 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' @options Nusantara.cs
+& 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' @options Nusantara.cs Stik.cs
 if($LASTEXITCODE -ne 0){throw 'Kompilasi gagal'}
 Get-Item -LiteralPath $Output | Select-Object Name,Length
