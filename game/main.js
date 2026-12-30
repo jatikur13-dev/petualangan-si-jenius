@@ -1,0 +1,186 @@
+const timed=()=>mode!=='survival';
+const remainAt=t=>Math.max(0,expires-Math.max(iceUntil,t));
+const optId=(i,j)=>'ans'+i+'-'+j;
+const opt=(i,j)=>$(optId(i,j));
+const playerState=i=>({i,score:0,hits:0,lives:3,combo:0,best:0,steps:0,tier:0,bossDue:false,bossCount:0,half:true,freeze:true,log:[]});
+function start(selected){
+ mode=selected;duel=mode==='duel';closeDialog(false);unlockMusic();lost='';
+ players=duel?[playerState(0),playerState(1)]:[playerState(0)];
+ const seed=mode==='lan'?room.seed:Math.floor(Math.random()*4294967296);
+ for(const p of players){
+   p.deck=newSource();
+   if(duel||mode==='lan'){p.deck.side=duel?p.i:room.side;p.deck.seed=seed}
+ }
+ source=players[0].deck;turn=0;iceUntil=0;viewPlayer=0;
+ expires=performance.now()+modes[mode].seconds*1000;tone('go');nextTurn()
+}
+function powerBar(p){
+ const i=p.i;
+ return '<div class="powerbar" id="bar'+i+'"><button id="hint'+i+'">'+icon('hint')+'Petunjuk</button><button id="half'+i+'" '+(p.half?'':'disabled')+'>50:50</button>'+(timed()&&mode!=='lan'?'<button id="ice'+i+'" '+(p.freeze?'':'disabled')+'>'+icon('time')+'Beku 5 dtk</button>':'')+'</div>'
+}
+function shop(p){
+ const i=p.i,v=p.q.visual.math;
+ return '<div class="shop"><div class="price">🏪 '+rupiah(v.price)+' / '+v.item+'</div><div>Uangmu <b>'+rupiah(v.pay)+'</b></div><div class="basket"><button id="minus'+i+'" aria-label="Kurangi barang">−</button><span id="bag'+i+'"></span><button id="plus'+i+'" aria-label="Tambah barang">+</button></div><div id="bill'+i+'"></div></div>'
+}
+function shopCount(i,d){
+ const p=players[i];
+ if(!p||p.lock||modal||stage!=='ask'||!$('bag'+i))return;
+ const v=p.q.visual.math;
+ p.qty=Math.min(v.qty,Math.max(0,(p.qty||0)+d));
+ $('bag'+i).textContent=p.qty+' / '+v.qty+' '+v.item;
+ $('bill'+i).textContent='Belanja '+rupiah(p.qty*v.price);
+ $('minus'+i).disabled=p.qty===0;$('plus'+i).disabled=p.qty===v.qty;
+ if(d)tone('tick')
+}
+function pane(p){
+ const i=p.i,o=p.q;
+ const compact=o.opts.every(a=>a.length<=14);
+ const itemLabel=duel?'P'+(i+1)+' • Soal '+p.number:subject();
+ const score='<div class="pscore">'+(duel?'<strong>'+itemLabel+'</strong>':'')+'<span id="combo'+i+'">'+(p.combo?'🔥 '+p.combo:'')+'</span>'+icon('star')+'<b id="pts'+i+'">'+p.score+'</b></div>';
+ const title=(o.boss?'👑 BOSS • 500 poin':o.retry?'↻ Coba lagi':levelNames[o.tier]+' • '+(p.hits%10)+'/10');
+ const visual=o.type==='daily'&&o.lifeKind===0?shop(p):uniqueArt(o,'p'+i);
+ return '<section class="lane lane'+i+(o.boss?' bossLane':'')+'" id="lane'+i+'"><div class="lane-top"><div class="turnname '+(o.boss?'boss':'')+'">'+title+'</div>'+score+'</div>'+
+ '<div class="panel quiz"><div class="media" id="pic'+i+'">'+visual+'</div>'+
+ '<div class="question"><div class="topic">'+courses[o.course][0]+' • '+o.title+'</div><h1>'+o.q+'</h1>'+
+ '<div class="answers '+(compact?'compact':'long')+'">'+o.opts.map((v,j)=>'<button class="answer" id="'+optId(i,j)+'"><b>'+letters[j]+'</b><span>'+(o.type==='mapgame'?'Pin '+letters[j]:v)+'</span></button>').join('')+'</div></div></div>'+powerBar(p)+'</section>'
+}
+function showPins(p){
+ const v=p.q.visual;if(!v.trio)return;
+ const i=p.i,art=$('pic'+i);
+ for(const node of art.querySelectorAll('g[data-answer]')){
+   const j=Number(node.dataset.answer);
+   node.onclick=()=>choose(i,j);node.style.cursor='pointer';
+   node.setAttribute('aria-label','Pin '+letters[j]);node.setAttribute('role','button')
+ }
+}
+function drawFor(p){
+ source=p.deck;p.number=p.log.length+1;
+ const q=questionForTurn(p,p.number,duel?players[1-p.i].q:null);
+ p.q={...q,opts:[...q.opts],opened:performance.now(),chosen:-1,hit:false,gain:0};
+ turn=Math.max(turn,p.number);if(!p.i)baseQ=q;
+ p.cursor=0;p.hidden=[];p.lock=false;p.help=false;p.qty=0;
+ if(q.boss)tone('boss')
+}
+function nextTurn(){
+ scene('ask');
+ for(const p of players)drawFor(p);
+ $('main').innerHTML='<div class="arena '+(duel?'split':'single')+'"><div class="hud">'+circle('pause','pause','Jeda')+'<span class="tag" id="roundtag">'+(duel?'Duel 2P':mode==='lan'?'Lawan • '+room.rival:'Soal '+turn)+'</span><span class="tag mode-tag">'+modes[mode].label+'</span><div class="track" id="track"><i id="fill"></i></div><div class="counter" id="counter">'+(timed()?icon('time'):'')+'<span id="time"></span></div></div><div class="lanes">'+players.map(pane).join('')+'</div></div>';
+ on('pause',pause);
+ for(const p of players)wire(p);
+ renderClock();$('live').textContent=players.map(p=>p.q.q).join('. ')
+}
+function wire(p){
+  const i=p.i;
+  for(let j=0;j<5;j++)on(optId(i,j),()=>choose(i,j));
+  on('hint'+i,()=>power(i,'hint'));on('half'+i,()=>power(i,'half'));bind('ice'+i,()=>power(i,'ice'));
+  if($('bag'+i)){on('plus'+i,()=>shopCount(i,1));on('minus'+i,()=>shopCount(i,-1));shopCount(i,0)}
+  showPins(p);updateCursor(p)
+}
+function advanceDuel(p){
+ drawFor(p);$('lane'+p.i).outerHTML=pane(p);wire(p);
+ $('live').textContent='Pemain '+(p.i+1)+'. '+p.q.q
+}
+function renderClock(){
+ const t=performance.now(),r=remainAt(t),frozen=t<iceUntil;
+ $('counter').classList.toggle('urgent',timed()&&r<=10000&&!frozen);
+ $('counter').classList.toggle('cold',frozen);
+ $('track').classList.toggle('urgent',timed()?r<=10000:players[0].lives<2);
+ $('time').textContent=timed()?(frozen?'❄ '+Math.ceil((iceUntil-t)/1000)+' • ':'')+padTime(r):'❤️'.repeat(players[0].lives)||'0 nyawa';
+ $('fill').style.width=(timed()?Math.min(100,100*r/(modes[mode].seconds*1000)):players[0].lives*100/3)+'%'
+}
+function updateCursor(p){
+ for(let j=0;j<5;j++)opt(p.i,j).classList.toggle('marked',!p.lock&&j===p.cursor);
+ for(const node of $('pic'+p.i).querySelectorAll('g[data-answer]')){
+  const j=Number(node.dataset.answer);node.classList.toggle('targetPin',!p.lock&&j===p.cursor);
+  node.style.opacity=p.hidden.includes(j)?'.16':'1'
+ }
+}
+function stepCursor(p,d,vertical){
+ if(p.lock)return;
+ const compact=$('lane'+p.i).querySelector('.compact');
+ let j=p.cursor;
+ if(vertical&&compact&&!p.hidden.length)j=(d>0?[2,3,4,4,0]:[4,4,0,1,2])[j];
+ else do{j=(j+d+5)%5}while(p.hidden.includes(j));
+ p.cursor=j;updateCursor(p)
+}
+function power(i,k){
+ const p=players[i];if(!p||stage!=='ask'||modal||p.lock)return;
+ const t=performance.now();if(timed()&&!remainAt(t)){finish(true);return}
+ if(k==='half'&&p.half){
+  const right=p.q.opts.indexOf(p.q.correct);
+  p.hidden=shuffle([0,1,2,3,4].filter(j=>j!==right)).slice(0,3);
+  for(const j of p.hidden){opt(i,j).disabled=true;opt(i,j).classList.add('eliminated')}
+  if(p.hidden.includes(p.cursor))p.cursor=[0,1,2,3,4].find(j=>!p.hidden.includes(j));
+  updateCursor(p);p.half=false;$('half'+i).disabled=true
+ }else if(k==='ice'&&p.freeze&&timed()&&mode!=='lan'&&t>=iceUntil){
+  p.freeze=false;iceUntil=t+5000;expires+=5000;$('ice'+i).disabled=true;renderClock()
+ }else if(k==='hint'){
+  const box=$('lane'+i),old=box.querySelector('.hinttext');
+  if(old){old.remove();return}
+  box.insertAdjacentHTML('beforeend','<button class="hinttext">'+icon('hint')+'<span>'+p.q.clue+'</span>'+icon('close')+'</button>');
+  const tip=box.querySelector('.hinttext');tip.onclick=()=>tip.remove();$('live').textContent=p.q.clue;p.help=true
+ }else return;
+ tone('hint')
+}
+function choose(i,j){
+ const p=players[i];if(stage!=='ask'||modal||!p||p.lock||p.hidden.includes(j)||!(j>=0&&j<5))return;
+ const now=performance.now();if(timed()&&!remainAt(now)){finish(true);return}
+ p.lock=true;p.q.chosen=j;p.q.elapsed=now-p.q.opened;p.cursor=j;updateCursor(p);
+ $('lane'+i).querySelector('.hinttext')?.remove();
+ for(let n=0;n<5;n++)opt(i,n).disabled=true;
+ settle(p)
+}
+function applyScore(p){
+ const o=p.q;
+ p.log.push(o);o.hit=o.chosen===o.opts.indexOf(o.correct);o.usedHint=p.help;
+ if(o.chosen<0)return;
+ if(o.hit){
+   p.hits++;p.combo++;p.best=Math.max(p.best,p.combo);
+   if(p.hits%10===0)p.bossDue=true;
+   if(o.boss)p.bossCount++;
+   o.bonus=p.combo%5===0?250:0;o.gain=(o.boss?500:100)+o.bonus;
+   p.score+=o.gain;
+   if(++p.steps>=3){p.tier=Math.min(2,p.tier+1);p.steps=0}
+ }else{
+   p.combo=0;p.steps=0;p.tier=Math.max(0,p.tier-1);
+   if(mode==='survival')p.lives--
+ }
+ if(challenge())expires+=o.hit?1000:-3000
+}
+function settle(p){
+ p.due=performance.now()+850;
+ if(!duel){scene('feedback');feedbackDue=p.due}
+ applyScore(p);
+    const o=p.q,i=p.i,j=o.chosen,good=o.opts.indexOf(o.correct),b=opt(i,j);
+   $('lane'+i).classList.remove('sealed');b.classList.add(o.hit?'good':'bad','pulse');b.innerHTML+=icon(o.hit?'ok':'close');
+   if(!o.hit){const c=opt(i,good);c.classList.add('reveal');c.innerHTML+=icon('ok')}
+   $('pts'+i).textContent=p.score;$('combo'+i).textContent=p.combo?'🔥 '+p.combo:'';
+   const word=o.hit?(o.bonus?'Combo! ':o.boss?'Boss kalah! ':'Benar! ')+'+'+o.gain:'Salah • '+letters[good]+' benar';
+   const delta=challenge()?(o.hit?' • +1 dtk':' • −3 dtk'):mode==='survival'&&!o.hit?' • −1 nyawa':'';
+   $('bar'+i).innerHTML='<span class="'+(o.hit?'yes':'no')+'">'+icon(o.hit?'ok':'close')+word+delta+'</span>';
+   for(const pin of $('pic'+i).querySelectorAll('g[data-answer]'))pin.classList.toggle('solved',+pin.dataset.answer===good)
+ if(!o.hit&&!o.retry)p.deck.retry.push({due:p.number+3,q:o});
+ if(mode==='lan')lanSend('score',p.score);
+ tone(o.hit?(o.bonus||o.boss?'end':'ok'):'no');
+ renderClock();$('live').textContent=$('bar'+i).textContent
+}
+function refresh(){
+ if(mode==='lan'&&modal==='netLeave'&&!remainAt(performance.now())){finish(true);return}
+ if(modal||!['ask','feedback'].includes(stage))return;
+ renderClock();
+ const now=performance.now(),over=timed()?!remainAt(now):players[0].lives===0;
+ if(duel){
+   if(over){finish(true);return}
+   for(const p of players)if(p.lock&&now>=p.due)advanceDuel(p)
+ }else if(mode==='lan'&&over)finish(true);
+ else if(stage==='feedback'){
+    if(now>=feedbackDue){if(over)finish(true);else nextTurn()}
+ }else if(over)finish(true)
+}
+function finish(timeout=false){
+ if(!['ask','feedback'].includes(stage))return;
+ closeDialog(false);
+ if(timeout)for(const p of players)if(!p.lock)applyScore(p);
+ if(mode==='lan'){lanEnd(timeout);return}
+ scene('done');showReport(0);if(players.some(p=>p.hits>0))cheer();else tone('end')
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+<title>Petualangan Si Jenius</title>
+<style>%%FONTS%%
+%%CSS%%</style></head>
+<body>
+<div id="scene" aria-hidden="true"></div>
+<div id="homeArt" aria-hidden="true">
+<svg class="trail" viewBox="0 0 1440 810" preserveAspectRatio="none">
+<g stroke="white" stroke-width="4" stroke-dasharray="9 13" fill="none" stroke-linecap="round">
+<path d="M-20 510Q137 544 152 423 C157 354 27 394 79 472Q112 516 224 413"/>
+<path d="M1480 221C1255 200 1290 387 1179 360C1119 346 1171 257 1220 326Q1266 395 1162 477"/>
+</g></svg>
+<div class="marker">%%PIN%%</div>
+<div class="plane">%%PLANE%%</div>
+<div id="sparks"></div>
+</div>
+<div id="canopy" aria-hidden="true">%%FRONDS%%</div>
+<header id="top">
+<div class="grade"><span class="flag"></span>Kelas 4–6 SD</div>
+<nav id="tools"></nav>
+</header>
+<main id="main"></main>
+<footer id="feet"><div id="device"></div><div id="location"></div></footer>
+<div id="shade" hidden><section role="dialog" aria-modal="true" aria-labelledby="dialogtitle" id="popup"></section></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<template id="logo">%%LOGO%%</template>
+<template id="maps"><svg viewBox="0 0 1080 490"><defs><pattern id="waterlines" width="58" height="45" patternUnits="userSpaceOnUse"><path d="M0 0H58V45" stroke="#e0ffff" stroke-width="1.2" fill="none"/></pattern></defs><rect width="1080" height="490" fill="url(#waterlines)"/><path d="M0 210H1080" stroke="#fff" opacity=".85" stroke-dasharray="10 7" stroke-width="3"/>
+<path id="coast" d="%%MAP%%" fill="#39a77e" stroke="#fff8c4" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/><use href="#coast" transform="translate(0 -4)" fill="#aadf61" style="stroke:none"/>
+<path d="%%MAP%%" transform="translate(0 -4)" fill="#a7df6a" stroke="#629f52" stroke-width="1.2"/>
+<g transform="translate(954 78)" font-family="Lilita" text-anchor="middle" font-size="26" fill="#145779">
+<circle r="39" fill="#fff9d8" stroke="#3182a0" stroke-width="4"/><path d="M0-36L11-9 34 0 9 10 0 33 -10 10 -35 0 -10-9Z" fill="#147092"/><path d="M0-36L11-9 0 0 -10-9Z" fill="#ff413e"/><text y="-43">U</text><text y="67">S</text><text x="-54" y="9">B</text><text x="54" y="9">T</text></g></svg></template>
+<script>
+const rawCities=%%CITIES%%,rawNature=%%NATURE%%,rawPhotos=%%STORY%%,photos=%%PHOTOS%%,credits=%%CREDITS%%,licenses=%%LICENSES%%;
+%%BANK%%
+%%GAME%%
+</script></body></html>

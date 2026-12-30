@@ -1,0 +1,37 @@
+# Berkas lokal dan keluaran kompilasi
+__pycache__/
+*.py[cod]
+*.dll
+*.jar
+*.nupkg
+*.class
+*.apk
+*.exe
+*.zip
+*.aab
+*.idsig
+game/test.html
+game/Petualangan*.html
+game/pkg*/
+game/build*/
+game/out/
+dist/
+build/
+music/*.wav
+music/*-raw.mp3
+
+# Data pribadi, penandatanganan dan pengaturan mesin
+.env*
+*.jks
+*.keystore
+*.pem
+*.key
+*.p12
+*.pfx
+local.properties
+.gradle/
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

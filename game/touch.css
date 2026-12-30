@@ -1,0 +1,92 @@
+button{-webkit-tap-highlight-color:transparent}
+#shade{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#popup{min-width:0;max-width:94vw}
+.touch #device{display:none}
+.touch #feet{justify-content:center}
+.touch .home .secondary .ico{display:none}
+.touch .round{min-width:39px;min-height:39px}
+.touch #popup{overscroll-behavior:contain}
+.touch button:hover{transform:none;filter:none}
+.touch .answer:focus:not(:focus-visible),.touch:not(.navMode) .answer:not(:disabled):hover{background:#fff;border-color:#97c4d4;box-shadow:0 .17rem #95bdc9}
+.touch .choices{flex-wrap:wrap;justify-content:flex-end}
+.touch .setting .pill{min-height:36px}
+.touch #popup .text{padding:.42em .6em}
+@media(max-aspect-ratio:4/5){
+ :root{font-size:clamp(11px,min(3.77vw,1.98vh),18px)}
+ #top{left:3.5%;right:3.5%;top:2.4%}
+ #tools{gap:.45rem}
+ .round{width:2.85rem;height:2.85rem;font-size:1.3rem}
+ .grade{padding:.48rem .72rem .56rem;font-size:.89rem}
+ .plane{width:42vw;left:2%;top:9%}
+ .marker{top:76%;right:4%}
+ .home{margin-top:9%;gap:2.45rem}
+ .logo{width:100vw}
+ .home .primary{font-size:1.8rem}
+ #canopy svg{width:35vw}
+ #canopy svg:nth-child(n+3){width:49vw}
+ .home .secondary{font-size:1.25rem}
+ #feet{bottom:3.2%}#feet>*{font-size:.88rem}
+ #popup{padding:1.3rem 1rem 1.6rem}
+ #popup h2{padding:0 2rem;font-size:1.75rem;line-height:1.15}
+ .close{top:.6rem;right:.6rem;font-size:1rem}
+ .setting,.rule{padding:.73rem;gap:.45rem;font-size:.96rem}
+ .setting .pill{padding:.44rem .64rem}
+ .rule>.ico{width:1.5rem;height:1.5rem}
+ .play{width:95%;height:97%;gap:.74rem;grid-template-rows:3.1rem minmax(0,1fr) auto}
+ .quiz{border-radius:1.4rem;padding:.72rem .72rem 1rem;gap:.75rem}
+ .hud{gap:.38rem}
+ .stat,.counter,.tag{font-size:.97rem;gap:.32rem;padding:.54rem .64rem}
+ .bar{min-height:4.3rem;gap:.58rem;padding-bottom:.4rem}
+ .bar .info{font-size:.96rem;padding:.66rem .78rem}
+ .bar .btn{font-size:1.06rem;padding:.78em 1em .85em;min-height:44px}
+ .bar .info .ico{width:1.2rem}
+ .bar.learn{display:grid;grid-template-columns:1fr auto;padding:.78rem .75rem .95rem;gap:.42rem}
+ .learn .info{font-size:.95rem;padding:0;line-height:1.23}
+ .learn .info strong{font-size:1rem;line-height:1.27;margin-bottom:.2rem}
+ .question h1{font-size:1.42rem}
+ .question{gap:.47rem;padding:.05rem .15rem .1rem}
+ .answers{gap:.56rem}
+ .answer{min-height:max(44px,3.35rem);font-size:1.09rem;border-radius:.94rem;padding:.38rem .6rem .45rem .48rem}
+ .answer b{width:2.16rem;height:2.16rem}
+ .caption{bottom:2.3%;font-size:.82rem;padding:.26em .78em}
+ .media .clock{width:min(7rem,15vh);margin:auto}
+ .clocktext{margin-top:.18rem;font-size:.93rem}.clocktext strong{font-size:1.25rem}
+ .scale{font-size:.87rem;padding:.46rem}.scale .blocks{margin:.45rem 0 .25rem}
+ .result{max-width:92%}
+}
+@media(max-aspect-ratio:4/5) and (max-height:700px){
+ :root{font-size:clamp(10.5px,min(3.52vw,1.96vh),13px)}
+ .question h1{font-size:1.38rem}
+ .caption{font-size:.75rem;bottom:0}
+ .bar.learn{padding:.55rem .62rem .74rem}
+ .answer{min-height:40px}
+ .topic{display:none}
+ .play{gap:.56rem}
+ .media .clock{width:12vh}
+}
+@media(orientation:landscape) and (max-height:540px){
+ :root{font-size:clamp(9.5px,2.85vh,15px)}
+ .play{width:min(95vw,74rem);height:96%;gap:.86rem;grid-template-rows:3.3rem minmax(0,1fr) auto}
+ .quiz{padding:.82rem 1rem 1.12rem;grid-template-columns:43% 1fr}
+ .question{gap:.38rem;padding:0 .1rem 0 0}
+ .question h1{font-size:1.54rem}.answer{font-size:1.24rem;min-height:3.36rem}
+ .answers{gap:.53rem}
+ .bar{min-height:4.55rem;padding-bottom:.29rem}
+ .bar .info{font-size:1.1rem}.bar .btn{font-size:1.27rem}
+ .bar.learn{min-height:4.55rem;padding:.52rem .8rem .74rem}
+ .learn .info{font-size:1.02rem}.learn strong{font-size:1.12rem}
+ .topic{font-size:.9rem}.tag,.stat,.counter{font-size:1.29rem}
+ .touch .round{min-width:34px;min-height:34px}.round{font-size:1.51rem}
+ #popup{width:min(90vw,45rem);font-size:1.21rem;max-height:95%;padding:1rem 1.4rem 1.45rem}
+ .setting,.rule{font-size:1.12rem;margin:.4rem 0;padding:.34rem .82rem}
+ .setting .pill{font-size:1.12rem}.touch .setting .pill{min-height:29px}
+ .touch .close{min-height:30px;min-width:30px}
+ .home{gap:1.3rem}.home .primary{font-size:1.73rem}
+}
+@media(orientation:landscape) and (max-height:360px){
+ .topic{display:none}
+ .question h1{font-size:1.44rem}
+ .home{margin-top:0}
+ .quiz{gap:.85rem;padding:.6rem .8rem .93rem}
+}
+

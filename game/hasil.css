@@ -1,0 +1,80 @@
+.bar.response{justify-content:center}
+.response>div{display:flex;align-items:center;gap:.5em;font:400 1.45rem/1.1 Lilita;padding:.5em 1em;border:.13rem solid #fff;border-radius:3rem;box-shadow:0 .22rem #153b56;color:#fff;background:#087541}
+.response.miss>div{background:#ba342d}
+.response .ico,.answer.pulse .ico{stroke-width:3.5}
+.answer.pulse{animation:jawab .53s ease-in-out 1}
+@keyframes jawab{0%{transform:scale(.97)}35%{transform:scale(1.02)}64%{opacity:.62;filter:brightness(1.2)}100%{transform:scale(1);opacity:1}}
+.summary{width:min(55rem,95vw);height:min(35rem,95vh);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:.7rem;padding:1rem 1.35rem 1.35rem;animation:enter .25s}
+.total,.badgeGroup,.review-nav,.review-head,.review-head span,.summary-actions,.why b,.total-score{display:flex;align-items:center;gap:.6rem}
+.total,.review-nav,.review-head{justify-content:space-between}
+.summary .stars{gap:.2rem;margin:.55rem .5rem .1rem 0}
+.summary .stars .ico{width:2.24rem;height:2.24rem}
+.summary .stars .off .ico{color:#a9c6d4;filter:none}
+.summary h1{font-size:1.85rem}
+.subject-label{font-size:.88rem;color:#126d91}
+.total-score{align-items:flex-end;flex-direction:column;gap:0;flex:none;font-size:.92rem}
+.total-score b{font:400 2.05rem/1.1 Lilita;color:#0964a4}
+.review-nav{border-top:.1rem solid #ddd4b1;padding-top:.6rem}
+.review-nav h2{margin:0;font-size:1.38rem}
+.review-nav .pill{font-size:.87rem;color:#005b83;flex:none}
+#reviews{overflow:auto;overscroll-behavior:contain;scrollbar-color:#619bb8 #d2eced;touch-action:pan-y;min-width:0;outline:none;border-radius:1rem}
+.review-card{background:white;border:.1rem solid #aacbd3;border-radius:1rem;padding:.85rem 1rem 1rem;margin-right:.3rem}
+.review-card+.review-card{margin-top:.7rem}
+.review-head{color:#126b8f;font-size:.88rem}
+.review-head span{gap:.3rem}
+.wrong-tag,.correct-tag{border-radius:3rem;padding:.26rem .65rem;flex:none}
+.wrong-tag,.mistake{color:#a62b23;background:#ffe8e1}
+.correct-tag,.truth{color:#075f3f;background:#daf8e3}
+.review-card h3{margin:.45rem 0 .8rem;font-size:1.34rem;line-height:1.18}
+.review-cols{display:grid;grid-template-columns:36% minmax(0,1fr);gap:1rem;align-items:start}
+.mini{height:11rem;border-radius:.77rem;border:.11rem solid #649fb4}
+.mini>svg{height:100%}
+.mini .caption{display:none}
+.mini .clock{width:6.25rem;margin:auto}
+.mini .clocktext{font-size:.88rem;margin-top:.35rem}
+.mini .clocktext strong{font-size:1.12rem}
+.mini .scale{font-size:.86rem;padding:.6rem}
+.mini .blocks{margin:.5rem 0}
+.mini .scale h3{font-size:1.08rem;margin:0}
+.detail{font-size:.96rem;font-weight:750;line-height:1.33}
+.detail strong{font-weight:950;margin-right:.35rem}
+.truth,.mistake{padding:.42rem .8rem;border-radius:.65rem;margin-bottom:.35rem}
+.why{background:#e8f7fc;padding:.68rem .82rem;border-radius:.76rem}
+.why b{gap:.4em;font-weight:950;color:#076688}
+.why p{margin-top:.3em}
+.why summary{color:#065e87;cursor:pointer;padding:.55rem 0 .12rem}
+.summary-actions{justify-content:center;gap:1rem;padding:.2rem 0 .18rem}
+.summary-actions .btn{font-size:1.17rem;min-width:9.3em}
+@media(max-aspect-ratio:6/5){
+ .summary{height:95vh;padding:.8rem .93rem 1.25rem}
+ .summary .stars{display:none}
+ .review-cols{grid-template-columns:40% minmax(0,1fr)}
+}
+@media(max-aspect-ratio:4/5){
+ .summary{gap:.58rem;padding:.85rem .75rem 1.26rem;border-radius:1.42rem}
+ .total{gap:.35rem;padding:0 .18rem}
+ .summary h1{font-size:1.46rem}
+ .subject-label,.total-score{font-size:.83rem}
+ .total-score b{font-size:1.62rem}
+ .review-nav h2{font-size:1.16rem}
+ .review-nav .pill{padding:.55rem .68rem}
+ .review-card{padding:.68rem;margin-right:.1rem}
+ .review-head{font-size:.82rem}
+ .review-card h3{font-size:1.24rem;margin:.47rem 0 .58rem}
+ .review-cols{grid-template-columns:100%;gap:.6rem}
+ .mini{height:min(22vh,11.8rem)}
+ .detail{font-size:1rem}
+ .summary-actions{gap:.84rem}
+ .summary-actions .btn{min-width:0;flex:1;padding:.75em .3em .86em;font-size:1.12rem}
+ .response>div{font-size:1.31rem}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .summary{width:min(96vw,73rem);height:96vh;gap:.45rem;padding:.55rem 1.15rem 1rem}
+ .summary h1{font-size:1.55rem}
+ .total-score b{font-size:1.78rem}
+ .review-nav{padding-top:.32rem}
+ .review-nav .pill,.total-score,.subject-label,.review-head{font-size:1.08rem}
+ .detail{font-size:1.22rem}
+ .review-card h3{font-size:1.48rem}
+ .summary-actions .btn{font-size:1.28rem}
+}

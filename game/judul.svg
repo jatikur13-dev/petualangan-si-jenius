@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 385" role="img" aria-label="Petualangan Si Jenius">
+<defs><linearGradient id="emas" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff27c"/><stop offset=".46" stop-color="#ffdb30"/><stop offset="1" stop-color="#ffab19"/></linearGradient>
+<path id="atas" d="M40 149 Q470 49 900 149"/><path id="bawah" d="M68 284 Q470 214 872 284"/></defs>
+<g font-family="Lilita" stroke-linejoin="round" text-anchor="middle" paint-order="stroke">
+<g font-size="112">
+<text fill="white" stroke="#103756" stroke-width="33" transform="translate(0 11)"><textPath href="#atas" startOffset="50%" textLength="800">PETUALANGAN</textPath></text>
+<text fill="white" stroke="#125585" stroke-width="19"><textPath href="#atas" startOffset="50%" textLength="800">PETUALANGAN</textPath></text>
+</g>
+<g font-size="160" word-spacing="23">
+<text fill="#d46512" stroke="#103756" stroke-width="34" transform="translate(0 13)"><textPath href="#bawah" startOffset="50%" textLength="798">SI JENIUS</textPath></text>
+<text fill="url(#emas)" stroke="#164675" stroke-width="20"><textPath href="#bawah" startOffset="50%" textLength="798">SI JENIUS</textPath></text>
+</g>
+<path d="M129 292l140-9-15 67-128 14 32-42zM811 292l-140-9 15 67 128 14-32-42z" fill="#cc2335" stroke="#133c5e" stroke-width="12"/>
+<path d="M202 281Q470 258 738 281L733 350Q470 328 207 350Z" fill="#ef3d45" stroke="#133c5e" stroke-width="13"/>
+<text x="470" y="320" font-size="40" fill="white" letter-spacing="2">MAIN &amp; BELAJAR</text>
+<g fill="#ffe45b" stroke="#143e68" stroke-width="10"><path d="M52 38L62 66 92 72 67 92 71 122 47 103 18 115 28 86 9 64 39 65Z"/><path d="M893 40L902 65 932 65 912 87 922 115 894 102 870 121 874 92 850 72 882 66Z"/></g></g></svg>

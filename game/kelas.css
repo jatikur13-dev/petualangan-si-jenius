@@ -1,0 +1,44 @@
+.subjects{display:flex;gap:1.22rem;align-items:center;justify-content:center}
+.home .subjects .btn{font-size:1.61rem;min-width:9.9em;padding:.6em .8em .73em}
+.home .subjects .btn .ico{width:1.23em;height:1.23em}
+.home .subjects .math-btn{background:linear-gradient(#adffb6,#5cf2bc 52%,#4ce4b4 53%,#23ceb0);box-shadow:inset 0 .13em #dbffd8,inset 0 -.2em #009a8b,0 .2em #10385c,0 .38em .35em #00364366}
+.home .subjects .math-btn:before{background:#ebfff8}
+.home .subjects .math-btn .ico{transform:rotate(-8deg)}
+.lesson,.timing{display:flex;gap:.44em;align-items:center;justify-content:center;color:#126888}
+.lesson{font-size:1.04rem;margin:.25rem auto .73rem}
+.timing{font-size:.91rem}
+.gradecards{display:grid;gap:.81rem;margin:1.02rem auto 1.32rem;max-width:25rem}
+.gradecard{background:#fff;box-shadow:0 .22rem #143b60;display:grid;grid-template-columns:auto 1fr auto;text-align:left;gap:.89rem;padding:.65rem .91rem .65rem .66rem;border:.14rem solid var(--ink);border-radius:1.18rem}
+.gradecard b{display:grid;place-items:center;width:3.12rem;height:3.12rem;border-radius:.86rem;background:#ffda49;font:400 2.24rem Lilita;box-shadow:inset 0 -.18rem #0002}
+#grade5 b{background:#62ecd4}#grade6 b{background:#d1beff}
+.gradecard strong{display:block;font:400 1.43rem Lilita}
+.gradecard small{display:block;font:800 .89rem/1.28 Nunito;color:#3b6076}
+.gradecard .ico{width:1.35rem;height:1.35rem}
+.gradecard:hover{background:#fff4c7}
+.math-art{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#abdce84a 1px,transparent 1px) 50% 50%/1.28rem 1.28rem,linear-gradient(90deg,#abdce84a 1px,transparent 1px) 50% 50%/1.28rem 1.28rem,linear-gradient(150deg,#f8ffff,#ceeff4)}
+.math-art svg{width:100%;height:100%;position:absolute;inset:0}
+.math-art:before,.math-art:after{content:"";position:absolute;width:.9rem;height:.9rem;clip-path:polygon(36% 0,64% 0,64% 36%,100% 36%,100% 64%,64% 64%,64% 100%,36% 100%,36% 64%,0 64%,0 36%,36% 36%);background:#5ac8cf;opacity:.7;top:.8rem;left:.8rem;rotate:12deg}
+.math-art:after{inset:auto .7rem .7rem auto;background:#f4b23e;rotate:39deg}
+@media(max-aspect-ratio:4/5){
+ .home .subjects{flex-direction:column;gap:1.07rem}
+ .home .subjects .btn{min-width:11.8em;font-size:1.56rem}
+ .home .secondary{font-size:1.06rem;min-width:12em}
+ .home{gap:1.8rem;margin-top:11%}
+ .plane{top:8.5%;width:38vw}
+ .gradecard{gap:.62rem;padding:.63rem .7rem}
+ .gradecard b{width:2.7rem;height:2.84rem}
+ .gradecard small{font-size:.85rem}
+ .gradecards{gap:1rem}
+ .topic{letter-spacing:.03em;font-size:.8rem}
+ .marker{right:1.5%}
+}
+@media(max-aspect-ratio:4/5) and (max-height:700px){
+ .home{margin-top:9%;gap:1.22rem}.home .subjects .btn{font-size:1.42rem}
+ .plane{top:8.9%;width:31vw}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .gradecards{grid-template-columns:repeat(3,1fr);max-width:100%;gap:.86rem}
+ .gradecard{grid-template-columns:1fr;justify-items:center;text-align:center;align-self:stretch;padding:.72rem}
+ .gradecard b{font-size:2.5rem;width:3.8rem;height:3.8rem}
+ .gradecard .ico{display:none}.gradecard small{font-size:1rem}.lesson,.timing{font-size:1.1rem}
+}

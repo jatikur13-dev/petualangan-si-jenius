@@ -1,0 +1,45 @@
+# Sumber dan kredit
+
+## Foto di dalam game
+
+Foto berikut digunakan untuk latar dan soal Geografi. Lihat [Lisensi Unsplash](https://unsplash.com/license).
+
+| Foto | Fotografer dan halaman sumber |
+|---|---|
+| raja.jpg | [Erick Morales Oyola](https://unsplash.com/photos/islands-and-turquoise-waters-create-a-stunning-landscape-odfWue8fwuE) |
+| padar.jpg | [David Köhler](https://unsplash.com/photos/aerial-photography-of-island-during-daytime-jgmkPYqOzN0) |
+| misool.jpg | [Simon Spring](https://unsplash.com/photos/an-aerial-view-of-a-river-surrounded-by-mountains-31g-OHQByK8) |
+| bromo.jpg | [Iswanto Arif](https://unsplash.com/photos/aerial-photo-of-active-volcano-W_9LJeZykAM) |
+| boro.jpg | [Rowan Heuvel](https://unsplash.com/photos/ancient-borobudur-temple-complex-with-numerous-stone-stupas-at-dawn-lKWq6lKSWCs) |
+| monas.jpg | [Affan Fadhlan](https://unsplash.com/photos/a-tall-tower-in-a-city-cevvKp62fAI) |
+| bali.jpg | [Arya Krisdyantara](https://unsplash.com/photos/pura-ulun-danu-bratan-temple-bali-WbDevcvGhMs) |
+| komodo.jpg | [Bob Brewer](https://unsplash.com/photos/a-komodo-dragon-flicks-its-tongue-in-the-open-ff4QkNsZvFc) |
+| toba.jpg | [supardi sinaga](https://unsplash.com/photos/the-sun-shines-through-the-clouds-over-the-mountains-R5SStAMa7AI) |
+| sawah.jpg | [Armand Mckenzie](https://unsplash.com/photos/green-rice-terraces-in-bali-3yMU_IOO2p4) |
+
+## Peta dan materi
+
+Peta memakai geometri Indonesia dari Natural Earth 1:50m. Garis pantai disederhanakan. Pin pada soal menunjukkan perkiraan posisi.
+
+- [Sejarah • Sumpah Pemuda, Kemendikbud](https://emodul.kemdikbud.go.id/C-Sejarah-7/C-Sejarah-7.pdf#page=11)
+- [Sejarah • Proklamasi, Kemendikbud](https://emodul.kemdikbud.go.id/C-SejarahPeminatan-10/C-SejarahPeminatan-10.pdf#page=14)
+- [Peninggalan budaya, Kemendikbud](https://static.buku.kemdikbud.go.id/content/media/pdf/BSIPS10HAL141.pdf)
+- [Matematika SD • Panduan Matematika Kemendikdasmen, Fase B dan C](https://repositori.kemendikdasmen.go.id/33608/1/5.%20Final%20Panduan%20Mata%20Pelajaran%20Matematika_12_09_2025_Revisi%203.pdf)
+- [Panduan IPAS Fase B dan C • Kemendikdasmen](https://kurikulum.kemendikdasmen.go.id/file/panduan/dokumen/7.%20Final%20Panduan%20Mata%20Pelajaran%20IPAS_03_10_2025_Revisi%204.pdf)
+- [Daftar 38 provinsi • Indonesiabaik](https://indonesiabaik.id/infografis/daftar-38-provinsi-di-indonesia)
+- [Tanda Waktu Nasional • BMKG](https://www.bmkg.go.id/tanda-waktu)
+- [Garis pantai • Natural Earth, 1:50m. Peta disederhanakan, pin menunjukkan posisi perkiraan.](https://www.naturalearthdata.com/about/terms-of-use/)
+- [Nama dan letak daerah • GeoNames](https://www.geonames.org/countries/ID/indonesia.html)
+- [Destinasi • Wonderful Indonesia](https://www.indonesia.travel/id/id/travel-ideas/adventure/38-destinations-in-indonesia)
+- [Candi Borobudur • UNESCO](https://whc.unesco.org/en/list/592/)
+- [Taman Nasional Komodo • UNESCO](https://whc.unesco.org/en/list/609/)
+- [Monumen Nasional • Dinas Kebudayaan Jakarta](https://dinaskebudayaan.jakarta.go.id/cagar-budaya/bangunan/monumen-nasional/)
+
+## Musik, huruf, dan pustaka
+
+- Musik *Terbang Pagi* dibuat untuk game ini. [Kode pembuat musik](../music/musik.py) menggunakan NumPy, SciPy, SoundFile, dan FFmpeg.
+- [Lilita One](../game/data/LilitaOne.txt) dan [Nunito](../game/data/Nunito.txt) menggunakan SIL Open Font License 1.1.
+- [Microsoft WebView2](../game/data/LICENSE.txt) digunakan untuk aplikasi Windows.
+- [ZXing Core 3.5.3](https://github.com/zxing/zxing) digunakan untuk membuat dan memindai QR di Android. [Apache License 2.0](../game/data/Apache-2.0.txt).
+
+Kredit dan lisensi komponen pihak ketiga juga tersedia di menu **Cara Main → Sumber & kredit**.

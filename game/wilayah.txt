@@ -1,0 +1,38 @@
+Aceh|Banda Aceh|Sumatra|0|95.32|5.55|Sabang|Masjid Raya Baiturrahman|Kota di ujung utara Sumatra ini dekat dengan Pulau Weh.
+Sumatera Utara|Medan|Sumatra|0|98.67|3.59|Binjai|Danau Toba|Medan berada di bagian timur laut Sumatra, dekat Selat Malaka.
+Sumatera Barat|Padang|Sumatra|0|100.36|-0.95|Bukittinggi|Jam Gadang|Pantai Padang menghadap Samudra Hindia.
+Riau|Pekanbaru|Sumatra|0|101.45|0.51|Dumai|Istana Siak|Sungai Siak mengalir melalui Pekanbaru.
+Kepulauan Riau|Tanjungpinang|Bintan|0|104.45|0.92|Batam|Pulau Penyengat|Dari Tanjungpinang, perahu bisa mengantar kita ke Pulau Penyengat.
+Jambi|Jambi|Sumatra|0|103.61|-1.59|Sungai Penuh|Candi Muaro Jambi|Kota Jambi terletak di tepi Sungai Batanghari.
+Sumatera Selatan|Palembang|Sumatra|0|104.76|-2.99|Lubuklinggau|Jembatan Ampera|Sungai Musi membelah Palembang menjadi kawasan Seberang Ulu dan Seberang Ilir.
+Kepulauan Bangka Belitung|Pangkalpinang|Bangka|0|106.11|-2.13|Tanjung Pandan|Pantai Tanjung Tinggi|Pangkalpinang ada di Bangka, sedangkan Tanjung Pandan ada di Belitung.
+Bengkulu|Bengkulu|Sumatra|0|102.27|-3.8|Curup|Benteng Marlborough|Kota Bengkulu terletak di pesisir barat Sumatra.
+Lampung|Bandar Lampung|Sumatra|0|105.27|-5.43|Metro|Taman Nasional Way Kambas|Bandar Lampung terletak di dekat Teluk Lampung, di selatan Sumatra.
+Banten|Serang|Jawa|0|106.15|-6.12|Cilegon|Taman Nasional Ujung Kulon|Serang ada di bagian barat Pulau Jawa, dekat Selat Sunda.
+Jakarta|Jakarta|Jawa|0|106.83|-6.18|Kepulauan Seribu|Monumen Nasional|Di sebelah utara Jakarta ada Teluk Jakarta dan Laut Jawa.
+Jawa Barat|Bandung|Jawa|0|107.61|-6.92|Bogor|Gedung Sate|Bandung berada di cekungan yang dikelilingi pegunungan.
+Jawa Tengah|Semarang|Jawa|0|110.42|-6.99|Surakarta|Candi Borobudur|Di Semarang, perjalanan dari pesisir ke selatan akan melewati perbukitan.
+DI Yogyakarta|Yogyakarta|Jawa|0|110.37|-7.8|Bantul|Pantai Parangtritis|Gunung Merapi ada di sebelah utara Kota Yogyakarta.
+Jawa Timur|Surabaya|Jawa|0|112.74|-7.26|Malang|Gunung Bromo|Jembatan Suramadu menghubungkan Surabaya dengan Pulau Madura.
+Bali|Denpasar|Bali|1|115.22|-8.65|Singaraja|Pura Ulun Danu Beratan|Denpasar ada di bagian selatan Bali, sedangkan Singaraja di utara.
+Nusa Tenggara Barat|Mataram|Lombok|1|116.11|-8.58|Bima|Gunung Rinjani|Mataram terletak di sisi barat Lombok, di seberang Pulau Bali.
+Nusa Tenggara Timur|Kupang|Timor|1|123.61|-10.17|Labuan Bajo|Pulau Komodo|Kupang terletak di Pulau Timor, sementara Labuan Bajo ada di Flores.
+Kalimantan Barat|Pontianak|Kalimantan|0|109.34|-0.02|Singkawang|Tugu Khatulistiwa|Garis khatulistiwa melintasi wilayah Pontianak.
+Kalimantan Tengah|Palangka Raya|Kalimantan|0|113.92|-2.21|Sampit|Taman Nasional Tanjung Puting|Sungai Kahayan mengalir melalui Palangka Raya.
+Kalimantan Selatan|Banjarbaru|Kalimantan|1|114.83|-3.44|Banjarmasin|Pasar Terapung Lok Baintan|Banjarbaru berada di sebelah tenggara Banjarmasin.
+Kalimantan Timur|Samarinda|Kalimantan|1|117.15|-0.5|Balikpapan|Kepulauan Derawan|Sungai Mahakam mengalir melalui Samarinda menuju Selat Makassar.
+Kalimantan Utara|Tanjung Selor|Kalimantan|1|117.37|2.84|Tarakan|Sungai Kayan|Tanjung Selor berada di Kabupaten Bulungan, di tepi Sungai Kayan.
+Sulawesi Utara|Manado|Sulawesi|1|124.84|1.49|Bitung|Taman Nasional Bunaken|Dari Manado, perahu bisa membawa kita ke Pulau Bunaken.
+Gorontalo|Gorontalo|Sulawesi|1|123.06|0.54|Limboto|Danau Limboto|Kota Gorontalo dekat dengan pantai Teluk Tomini.
+Sulawesi Tengah|Palu|Sulawesi|1|119.87|-0.9|Poso|Danau Poso|Sungai Palu bermuara di Teluk Palu.
+Sulawesi Barat|Mamuju|Sulawesi|1|118.89|-2.68|Majene|Pulau Karampuang|Pesisir Mamuju menghadap Selat Makassar.
+Sulawesi Selatan|Makassar|Sulawesi|1|119.43|-5.15|Parepare|Pantai Losari|Dari Pantai Losari di Makassar kita bisa melihat matahari terbenam di laut.
+Sulawesi Tenggara|Kendari|Sulawesi|1|122.52|-3.99|Baubau|Taman Nasional Wakatobi|Kota Kendari berkembang di sekitar Teluk Kendari.
+Maluku|Ambon|Ambon|2|128.18|-3.69|Tual|Kepulauan Banda|Kota Ambon dan pulau tempatnya berada punya nama yang sama.
+Maluku Utara|Sofifi|Halmahera|2|127.56|0.73|Ternate|Pulau Morotai|Sofifi berada di pesisir barat Halmahera, di seberang Pulau Tidore.
+Papua Barat|Manokwari|Papua|2|134.07|-0.86|Fakfak|Pegunungan Arfak|Manokwari ada di bagian utara wilayah Kepala Burung di Pulau Papua.
+Papua Barat Daya|Sorong|Papua|2|131.27|-0.88|Raja Ampat|Pulau Misool|Sorong merupakan pintu perjalanan laut menuju Raja Ampat.
+Papua|Jayapura|Papua|2|140.72|-2.54|Biak|Danau Sentani|Jayapura berada di pesisir utara Papua, dekat perbatasan Papua Nugini.
+Papua Tengah|Nabire|Papua|2|135.49|-3.37|Timika|Puncak Jaya|Nabire terletak di pesisir Teluk Cenderawasih.
+Papua Pegunungan|Wamena|Papua|2|138.95|-4.1|Oksibil|Lembah Baliem|Wamena berada di dataran tinggi yang dikelilingi pegunungan.
+Papua Selatan|Merauke|Papua|2|140.4|-8.49|Tanah Merah|Taman Nasional Wasur|Merauke berada di pesisir selatan Pulau Papua, dekat Laut Arafura.

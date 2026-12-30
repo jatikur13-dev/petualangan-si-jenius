@@ -1,0 +1,206 @@
+@ipa|Tubuh manusia
+Jantung|Memompa darah ke seluruh tubuh|Denyut yang terasa di dada berasal dari gerak otot jantung.
+Paru-paru|Tempat pertukaran oksigen dan karbon dioksida|Saat kamu menarik napas, udara masuk ke paru-paru.
+Lambung|Mengaduk makanan dengan cairan asam|Setelah ditelan, makanan masuk lewat kerongkongan ke lambung.
+Usus halus|Menyerap sebagian besar sari makanan|Dinding usus halus punya banyak lipatan sehingga dapat menyerap lebih banyak zat gizi.
+Ginjal|Menyaring darah untuk membentuk urine|Zat sisa dan kelebihan air dibuang lewat urine.
+Tulang|Menyusun rangka dan melindungi organ|Tengkorak melindungi otak. Tulang rusuk menjaga jantung dan paru-paru.
+Otak|Mengatur gerakan dan membantu berpikir|Saat kamu mengingat pelajaran, otakmu sedang bekerja.
+Kulit|Indra yang merasakan sentuhan|Kamu bisa membedakan permukaan kasar dan halus dengan meraba.
+@ipa|Tumbuhan
+Akar|Menyerap air dan mineral dari tanah|Bagian ini juga menahan tumbuhan agar tidak gampang roboh.
+Batang|Menopang daun dan mengangkut air dari akar|Bayangkan ada banyak pipa kecil di dalamnya.
+Daun|Tempat utama tumbuhan hijau membuat makanan|Bagian yang lebar ini menangkap cahaya matahari.
+Bunga|Bagian tempat penyerbukan pada pohon mangga|Serbuk sari menempel di kepala putik.
+Buah|Bungkus alami yang melindungi biji mangga|Di dalam daging mangga ada biji yang besar.
+Biji|Bagian kacang hijau yang tumbuh menjadi kecambah|Beri air dan udara yang cukup. Calon akar akan keluar lebih dulu.
+Klorofil|Zat hijau yang membantu menangkap cahaya|Warna hijau pada daun berasal dari zat ini.
+Fotosintesis|Proses membuat makanan dengan bantuan cahaya|Tumbuhan memakai air dan karbon dioksida untuk membuat gula.
+@ipa|Perubahan wujud
+Mencair|Es batu berubah menjadi air|Benda padat menerima panas dan berubah menjadi cair.
+Membeku|Air di cetakan es menjadi padat|Saat panasnya berkurang, air bisa menjadi es.
+Menguap|Air pada baju basah berubah menjadi uap|Air cair berpindah ke udara dalam bentuk gas.
+Mengembun|Muncul titik air di luar gelas dingin|Uap air di udara mendingin lalu menjadi cair.
+Menyublim|Kapur barus mengecil tanpa menjadi cair|Benda padat langsung berubah menjadi gas.
+Mengkristal|Uap air langsung menjadi kristal es|Gas bisa langsung menjadi padat tanpa menjadi cair dulu.
+@ipa|Gaya dan energi
+Gravitasi|Tarikan Bumi pada buah yang jatuh|Tarikan ini membuat benda kembali ke tanah.
+Gaya gesek|Hambatan antara rem dan roda sepeda|Dua permukaan yang saling bergesekan membuat roda melambat.
+Gaya magnet|Tarikan pada klip besi tanpa menyentuhnya|Dekatkan kutub magnet ke klip. Klip akan bergerak mendekat.
+Gaya pegas|Dorongan per yang kembali ke bentuk awal|Per di dalam bolpoin dapat ditekan lalu memanjang lagi.
+Energi bunyi|Energi dari senar bergetar yang didengar telinga|Getaran merambat melalui udara sampai ke telinga.
+Energi cahaya|Energi dari lampu yang membuat tulisan terlihat|Cahaya memantul dari buku lalu masuk ke mata.
+Energi panas|Energi yang berpindah dari air hangat ke sendok|Benda yang lebih hangat memberikan panas ke benda yang lebih dingin.
+Energi gerak|Energi yang dimiliki bola saat menggelinding|Benda yang bergerak mempunyai energi gerak.
+@ipa|Makhluk hidup
+Herbivor|Pemakan tumbuhan seperti sapi|Rumput adalah makanan utama sapi di padang.
+Karnivor|Pemakan daging seperti harimau|Harimau berburu hewan lain untuk dimakan.
+Omnivor|Pemakan tumbuhan dan hewan seperti ayam|Ayam makan biji-bijian dan juga cacing.
+Produsen|Makhluk hidup yang membuat makanan sendiri|Rumput membuat makanan dengan bantuan cahaya.
+Pengurai|Makhluk hidup yang menguraikan daun mati|Jamur dan bakteri membantu mengembalikan zat hara ke tanah.
+Habitat|Tempat hidup alami suatu makhluk hidup|Kolam air tawar adalah contoh tempat hidup ikan lele.
+Metamorfosis|Perubahan bentuk tubuh dari larva hingga dewasa|Ulat berubah menjadi kepompong lalu kupu-kupu.
+Rantai makanan|Urutan makan dan dimakan|Padi dimakan tikus. Tikus dimakan ular.
+@sejarah|Menuju merdeka
+Soekarno|Membacakan teks Proklamasi pada 17 Agustus 1945|Beliau membaca teks itu di Jakarta dengan didampingi Mohammad Hatta.
+Mohammad Hatta|Wakil presiden pertama Indonesia|Bung Hatta ikut menandatangani Proklamasi bersama Bung Karno.
+Fatmawati|Menjahit bendera pusaka Merah Putih|Bendera ini dikibarkan saat Proklamasi Kemerdekaan.
+Sayuti Melik|Mengetik naskah Proklamasi|Rancangan awal ditulis tangan, lalu diketik oleh Sayuti Melik.
+Laksamana Maeda|Menyediakan rumah untuk perumusan Proklamasi|Para tokoh merumuskan naskah di rumah beliau di Jakarta.
+Ahmad Soebardjo|Tokoh perumus yang menjemput Soekarno dan Hatta dari Rengasdengklok|Ia ikut merumuskan naskah bersama Soekarno dan Hatta.
+@sejarah|Hari bersejarah
+17 Agustus 1945|Indonesia memproklamasikan kemerdekaan|Sejak itu tanggal 17 Agustus kita rayakan sebagai hari kemerdekaan.
+28 Oktober 1928|Ikrar Sumpah Pemuda|Para pemuda menegaskan persatuan tanah air, bangsa, dan bahasa.
+10 November 1945|Puncak pertempuran Surabaya yang diperingati sebagai Hari Pahlawan|Rakyat Surabaya berjuang mempertahankan kemerdekaan.
+20 Mei 1908|Berdirinya Budi Utomo|Tanggal berdirinya organisasi ini diperingati sebagai Hari Kebangkitan Nasional.
+1 Juni 1945|Pidato Soekarno yang diperingati sebagai Hari Lahir Pancasila|Pidato itu disampaikan dalam sidang BPUPKI.
+18 Agustus 1945|PPKI mengesahkan UUD 1945|Peristiwa ini terjadi sehari setelah Proklamasi.
+16 Agustus 1945|Peristiwa Rengasdengklok|Sehari sebelum Proklamasi, Soekarno dan Hatta dibawa ke Rengasdengklok.
+@sejarah|Tokoh bangsa
+Ki Hadjar Dewantara|Pendiri Perguruan Taman Siswa|Hari lahirnya, 2 Mei, menjadi Hari Pendidikan Nasional.
+R.A. Kartini|Tokoh dari Jepara yang memperjuangkan pendidikan perempuan|Surat-suratnya dikenal lewat buku Habis Gelap Terbitlah Terang.
+Pattimura|Pahlawan Maluku bernama Thomas Matulessy|Ia memimpin perlawanan di Saparua pada tahun 1817.
+Pangeran Diponegoro|Pemimpin Perang Jawa tahun 1825 sampai 1830|Perang ini juga disebut Perang Diponegoro.
+Cut Nyak Dien|Pejuang perempuan Aceh yang merupakan istri Teuku Umar|Ia tetap berjuang setelah Teuku Umar gugur.
+Bung Tomo|Tokoh yang menyemangati rakyat Surabaya lewat radio|Pidatonya menguatkan semangat para pejuang Surabaya.
+W.R. Supratman|Pencipta lagu Indonesia Raya|Ia memainkan lagu itu dengan biola pada Kongres Pemuda II.
+Jenderal Sudirman|Panglima yang memimpin perang gerilya meski sedang sakit|Ia berpindah dari satu tempat ke tempat lain bersama pasukannya.
+@sejarah|Jejak kerajaan
+Majapahit|Kerajaan tempat Gajah Mada menjadi mahapatih|Pusatnya berada di Jawa Timur. Gajah Mada dikenal dengan Sumpah Palapa.
+Sriwijaya|Kerajaan maritim di Sumatra yang menjadi pusat belajar agama Buddha|Kapal dagang singgah di wilayahnya yang dekat jalur laut penting.
+Kutai Martadipura|Kerajaan di Kalimantan Timur yang meninggalkan prasasti Yupa|Yupa adalah batu bertulis yang menceritakan antara lain Raja Mulawarman.
+Tarumanagara|Kerajaan di Jawa Barat dengan Raja Purnawarman|Jejaknya dapat kita pelajari lewat Prasasti Ciaruteun.
+Samudra Pasai|Kesultanan di Aceh dengan Sultan Malik al-Saleh|Letaknya dekat jalur perdagangan Selat Malaka.
+Gowa|Kerajaan di Sulawesi Selatan yang dipimpin Sultan Hasanuddin|Sultan Hasanuddin mendapat julukan Ayam Jantan dari Timur.
+@sejarah|Bukti sejarah
+Prasasti|Tulisan peninggalan masa lalu pada batu atau logam|Kita bisa belajar tentang raja dan kejadian lama dari tulisan ini.
+Candi|Bangunan suci seperti Borobudur dan Prambanan|Borobudur bercorak Buddha. Prambanan bercorak Hindu.
+Relief|Gambar yang dipahat menonjol pada dinding candi|Pahatan itu bisa menceritakan kehidupan pada zaman dahulu.
+Arca|Patung yang menggambarkan tokoh atau dewa|Berbeda dengan gambar datar, patung dapat diamati dari berbagai sisi.
+Museum|Tempat menyimpan dan memamerkan benda bersejarah|Kita dapat melihat benda asli dan membaca kisahnya di sini.
+Sejarah lisan|Kisah masa lalu yang diperoleh dengan mewawancarai saksi|Kita bisa mendengar pengalaman langsung dari orang yang mengalaminya.
+@umum|Kehidupan sehari-hari
+Kompas|Alat untuk mencari arah mata angin|Ujung jarumnya membantu kita menemukan arah utara.
+Termometer|Alat untuk mengukur suhu|Angka yang terlihat menunjukkan seberapa panas atau dingin benda.
+Timbangan|Alat untuk mengetahui massa buah|Pedagang memakainya sebelum menghitung harga per kilogram.
+Stopwatch|Alat pencatat lama waktu lomba lari|Tekan mulai saat pelari berangkat dan berhenti ketika sampai.
+Mikroskop|Alat untuk melihat benda yang sangat kecil|Lensa memperbesar bayangan benda kecil agar bisa diamati.
+Teleskop|Alat untuk mengamati benda langit yang jauh|Alat ini membantu kita melihat kawah di Bulan.
+Penggaris|Alat untuk mengukur panjang dan membuat garis lurus|Angka pada sisinya biasanya menunjukkan sentimeter.
+@umum|Seni dan musik
+Angklung|Alat musik bambu yang dimainkan dengan digoyang|Tabung bambu bergetar saat digoyang.
+Sasando|Alat musik petik dari Pulau Rote|Bentuk khasnya seperti kipas dari daun lontar.
+Kolintang|Alat musik Minahasa dengan bilah kayu yang dipukul|Panjang bilah kayu yang berbeda membuat nada berbeda.
+Tifa|Alat musik pukul khas Papua dan Maluku yang mirip gendang|Kulit yang direntangkan di ujungnya bergetar saat dipukul.
+Seruling|Alat musik tiup dengan lubang untuk jari|Jari membuka dan menutup lubang untuk mengubah nada.
+Biola|Alat musik berdawai yang biasa digesek di bahu|Gesekan busur menggetarkan senar dan menghasilkan suara.
+@umum|Olahraga
+Sepak bola|Sebelas pemain tiap tim di lapangan dan dua gawang|Pemain berusaha memasukkan bola ke gawang lawan.
+Bola basket|Memasukkan bola ke ring dengan tangan|Pemain memantulkan bola ke lantai sambil bergerak.
+Bulu tangkis|Memukul kok melewati net dengan raket|Kok yang ringan harus jatuh di dalam garis lapangan lawan.
+Tenis meja|Menggunakan bet dan bola kecil di atas meja|Meja dibagi dua oleh sebuah net pendek.
+Renang|Lomba di air dengan gaya bebas atau gaya dada|Perenang memakai gerakan tangan dan kaki untuk melaju.
+Panahan|Mengarahkan anak panah ke papan sasaran|Busur yang ditarik menyimpan energi sebelum anak panah dilepas.
+Bola voli|Dua tim berisi enam pemain memukul bola melewati net|Tim biasanya boleh menyentuh bola paling banyak tiga kali sebelum mengembalikannya.
+@umum|Tata surya
+Merkurius|Planet terdekat dengan Matahari|Lintasannya mengelilingi Matahari paling kecil di antara planet.
+Venus|Planet kedua dari Matahari yang dijuluki Bintang Kejora|Venus tampak terang karena memantulkan cahaya Matahari.
+Bumi|Planet tempat kita tinggal|Di permukaannya ada daratan, lautan, dan udara untuk bernapas.
+Mars|Planet yang dikenal sebagai Planet Merah|Debu yang mengandung besi berkarat memberi warna kemerahan.
+Jupiter|Planet terbesar di tata surya|Ukurannya jauh lebih besar daripada Bumi.
+Saturnus|Planet dengan cincin lebar yang sangat jelas|Cincinnya tersusun dari banyak potongan es dan batu.
+Uranus|Planet ketujuh dari Matahari|Sumbu putarnya sangat miring sehingga seperti menggelinding.
+Neptunus|Planet kedelapan dari Matahari|Letaknya paling jauh dari Matahari di antara delapan planet.
+@umum|Profesi
+Arsitek|Merancang bentuk dan ruang bangunan|Rumah dirancang agar sesuai dengan kebutuhan penghuninya.
+Pustakawan|Mengelola koleksi buku di perpustakaan|Ia mengelompokkan buku supaya mudah ditemukan.
+Kartografer|Membuat peta suatu wilayah|Ia mengolah data tempat menjadi gambar peta yang dapat kita baca.
+Astronom|Meneliti benda langit dan alam semesta|Ia mengamati bintang dan planet dengan bantuan teleskop.
+Arkeolog|Mempelajari kehidupan masa lalu melalui benda peninggalan|Ia dapat mempelajari pecahan tembikar yang ditemukan di tanah.
+Apoteker|Menyiapkan obat dan menjelaskan cara memakainya|Ia bekerja antara lain di apotek.
+@id|Lawan kata
+Tinggi|Rendah|Lemari lebih tinggi daripada bangku yang rendah.
+Lebar|Sempit|Jalan utama lebar, sedangkan gang itu sempit.
+Rajin|Malas|Anak yang rajin berlatih melawan rasa malas.
+Kuat|Lemah|Sesudah beristirahat, badan yang lemah bisa kuat lagi.
+Cepat|Lambat|Kelinci berlari cepat. Kura-kura berjalan lambat.
+Terang|Gelap|Ruang gelap menjadi terang saat lampu dinyalakan.
+Hemat|Boros|Anak hemat memakai uang seperlunya. Anak boros cepat menghabiskannya.
+Jujur|Bohong|Orang jujur berkata sesuai kenyataan dan tidak berbohong.
+Dangkal|Dalam|Air dekat tepi kolam dangkal. Di tengah lebih dalam.
+Panjang|Pendek|Penggaris itu panjang, sedangkan pensil ini pendek.
+@id|Persamaan kata
+Bahagia|Gembira|Aku gembira mendapat hadiah. Aku juga bisa bilang aku bahagia.
+Cerdas|Pandai|Anak yang pandai juga disebut cerdas.
+Indah|Elok|Pemandangan indah bisa disebut pemandangan elok.
+Sukar|Sulit|Soal yang sukar berarti soal itu sulit dikerjakan.
+Giat|Tekun|Ia giat belajar. Ia juga tekun mengerjakan latihan.
+Lekas|Segera|Lekas pulang berarti segera pulang.
+Hadir|Datang|Semua siswa hadir berarti mereka datang ke kelas.
+Hening|Sunyi|Ruang yang hening terasa sunyi karena tidak berisik.
+@id|Jenis kalimat
+Kalimat tanya|Kapan kita berangkat?|Kata kapan meminta jawaban tentang waktu.
+Kalimat perintah|Tutup pintu itu sekarang!|Pembicara meminta seseorang melakukan sesuatu.
+Kalimat ajakan|Ayo, kita bersepeda bersama!|Kata ayo mengajak teman ikut melakukan kegiatan.
+Kalimat larangan|Jangan menginjak rumput!|Kata jangan menandai tindakan yang dilarang.
+Kalimat berita|Rani membaca di taman.|Kalimat ini memberi tahu kita apa yang dilakukan Rani.
+Kalimat seru|Wah, indah sekali pelangi itu!|Kata wah menunjukkan rasa kagum.
+@id|Kata tanya
+Siapa|Menanyakan nama orang|Siapa yang memimpin upacara? Jawabannya nama seseorang.
+Kapan|Menanyakan waktu|Kapan sekolah dimulai? Jawabannya bisa berupa hari atau jam.
+Di mana|Menanyakan tempat|Di mana letak bukumu? Jawabannya bisa di atas meja.
+Mengapa|Menanyakan alasan|Mengapa kamu membawa payung? Jawabannya karena akan hujan.
+Bagaimana|Menanyakan cara|Bagaimana cara membuat layang-layang? Kita bisa menjawab dengan langkah-langkah.
+Berapa|Menanyakan jumlah|Berapa buah mangga yang ada? Jawabannya berupa bilangan.
+@id|Unsur cerita
+Tokoh|Pelaku dalam cerita|Kancil yang berbicara dalam dongeng adalah salah satu pelakunya.
+Latar tempat|Lokasi terjadinya peristiwa|Di hutan dan di rumah menunjukkan lokasi.
+Latar waktu|Kapan peristiwa berlangsung|Pagi hari dan kemarin sore menunjukkan waktu.
+Alur|Urutan kejadian dalam cerita|Ikuti peristiwa dari awal, tengah, hingga akhir.
+Amanat|Pesan yang ingin disampaikan penulis|Misalnya, sebuah cerita mengingatkan kita untuk menepati janji.
+Tema|Gagasan pokok yang mendasari cerita|Contohnya persahabatan atau keberanian.
+@en|Di sekolah
+Book|Buku|I read a book. Aku membaca buku.
+Pencil|Pensil|This pencil is red. Pensil ini merah.
+Eraser|Penghapus|I need an eraser. Aku membutuhkan penghapus.
+Window|Jendela|Open the window. Bukalah jendela.
+Chair|Kursi|Sit on the chair. Duduklah di kursi.
+Teacher|Guru|My teacher is kind. Guruku baik hati.
+Ruler|Penggaris|This ruler is long. Penggaris ini panjang.
+Library|Perpustakaan|We read in the library. Kami membaca di perpustakaan.
+@en|Kegiatan
+Read|Membaca|I read a story. Aku membaca sebuah cerita.
+Write|Menulis|We write letters. Kami menulis surat.
+Run|Berlari|They run in the park. Mereka berlari di taman.
+Swim|Berenang|I swim on Sunday. Aku berenang pada hari Minggu.
+Drink|Minum|I drink water. Aku minum air.
+Eat|Makan|We eat rice. Kami makan nasi.
+Listen|Mendengarkan|Listen to me. Dengarkan aku.
+Draw|Menggambar|I draw a flower. Aku menggambar bunga.
+@en|Hewan
+Rabbit|Kelinci|The rabbit has long ears. Kelinci punya telinga panjang.
+Bird|Burung|The bird can fly. Burung itu bisa terbang.
+Fish|Ikan|A fish lives in water. Ikan hidup di air.
+Elephant|Gajah|An elephant has a trunk. Gajah punya belalai.
+Butterfly|Kupu-kupu|I see a butterfly. Aku melihat seekor kupu-kupu.
+Turtle|Kura-kura|A turtle walks slowly. Kura-kura berjalan pelan.
+Cat|Kucing|My cat likes milk. Kucingku suka susu.
+Monkey|Monyet|A monkey climbs a tree. Seekor monyet memanjat pohon.
+@en|Waktu dan tempat
+Today|Hari ini|Today is Monday. Hari ini hari Senin.
+Tomorrow|Besok|See you tomorrow. Sampai jumpa besok.
+Yesterday|Kemarin|I played yesterday. Aku bermain kemarin.
+Morning|Pagi|Good morning. Selamat pagi.
+Behind|Di belakang|The ball is behind me. Bola ada di belakangku.
+Under|Di bawah|The bag is under the chair. Tas ada di bawah kursi.
+Between|Di antara|I sit between two friends. Aku duduk di antara dua teman.
+Near|Dekat|The park is near my house. Taman itu dekat rumahku.
+@en|Keluarga
+Father|Ayah|My father is tall. Ayahku tinggi.
+Mother|Ibu|My mother is a chef. Ibuku seorang koki.
+Brother|Saudara laki-laki|He is my brother. Dia saudara laki-lakiku.
+Sister|Saudara perempuan|She is my sister. Dia saudara perempuanku.
+Grandmother|Nenek|My grandmother tells stories. Nenekku bercerita.
+Grandfather|Kakek|My grandfather likes tea. Kakekku suka teh.
+Aunt|Bibi|My aunt lives in Bali. Bibiku tinggal di Bali.
+Uncle|Paman|My uncle has a farm. Pamanku punya kebun.

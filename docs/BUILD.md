@@ -1,0 +1,58 @@
+# Membuat game dari kode sumber
+
+Jalankan perintah dari direktori `game`. Gunakan Python 3.10 atau lebih baru. Jalur Windows di bawah memakai PowerShell. Gunakan nama keluaran baru setiap kali membuat paket.
+
+## HTML
+
+```powershell
+cd game
+python -X utf8 build.py Petualangan-Si-Jenius-4.1.html
+```
+
+Buka hasilnya langsung di browser. Tahap ini hanya menggunakan pustaka standar Python dan berkas lokal. `page.html` adalah templat. `build.py` menggabungkan kode, data, tampilan, foto, huruf, peta, dan musik menjadi satu berkas.
+
+## Pengujian
+
+Siapkan Node.js 20 atau lebih baru di PATH. Jalankan dari direktori `game`.
+
+```powershell
+node test-data.cjs
+node cek-bahasan.cjs
+python -X utf8 uji-soal.py
+node acak41.cjs
+node uji-lan-bank.cjs
+```
+
+Pengujian mencakup opsi jawaban, pembahasan, perhitungan 3.000 soal matematika, serta pembagian soal antar pemain. Uji LAN di sini menjalankan dua salinan logika game tanpa membuka koneksi ke HP.
+
+## Windows x64
+
+Gunakan Windows 64-bit dengan kompilator .NET Framework di `C:\Windows\Microsoft.NET\Framework64\v4.0.30319` dan Edge WebView2 Runtime. Buat HTML terlebih dahulu.
+
+```powershell
+python -X utf8 deps.py windows
+.\compile.ps1 -Html .\Petualangan-Si-Jenius-4.1.html -Output .\Petualangan-Si-Jenius-4.1.exe
+```
+
+`deps.py` mengambil Microsoft.Web.WebView2 1.0.4402.50 dari NuGet dan memeriksa SHA-256 sebelum menyiapkan tiga DLL yang dibutuhkan. Jika paket sudah tersedia, gunakan `python deps.py windows --file lokasi-paket.nupkg`.
+
+## Android
+
+Skrip pengemasan ditujukan untuk Windows dengan Android Studio dan Android SDK. Sesuaikan variabel `jdk` dan `sdk` di `android.py` jika lokasi instalasi berbeda. Siapkan Android SDK Platform 35 dan Build Tools 36.0.0. Buat HTML terlebih dahulu.
+
+```powershell
+python -X utf8 deps.py android
+python -X utf8 android.py Petualangan-Si-Jenius-4.1.html pkg41
+```
+
+Dependensi QR memakai ZXing Core 3.5.3 dari Maven Central. Untuk paket lokal gunakan `python deps.py android --file core-3.5.3.jar`. APK hasil kompilasi ada di `pkg41`. Nama folder keluaran harus baru.
+
+`LocalPackage.java` membuat identitas penandatanganan sementara untuk setiap build lokal. APK buatan sendiri memiliki tanda tangan berbeda dari APK rilis. Gunakan emulator atau perangkat uji terpisah jika ingin membandingkan kedua paket. Jangan masukkan materi penandatanganan pribadi ke repositori.
+
+## Struktur proyek
+
+- `game/bank.js`, `game/matematika.js`, `game/materi.js` dan berkas teks memuat data serta aturan penyusunan soal.
+- `game/main.js`, `game/menu.js`, `game/kontrol.js` dan `game/rapor.js` mengatur permainan, masukan, dan hasil.
+- `game/duahp.js`, `game/Lokal.java` dan `game/Pindai.java` mengatur ruang duel lokal dan pemindaian QR.
+- `game/Nusantara.cs` menjalankan tampilan Windows dan membaca stik XInput.
+- `music/musik.py` berisi komposisi musik. MP3 sudah tersedia di direktori game sehingga pembuatan ulang musik bersifat opsional.
