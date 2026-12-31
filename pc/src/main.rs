@@ -226,9 +226,8 @@ async fn run(preview: bool) {
             let events = pads.poll(active);
             g.device_update(pads.devices());
             if active {
-                g.advance(get_frame_time().min(0.25));
-                g.pads(events);
                 keyboard(&mut g);
+                g.step(events, get_frame_time().min(0.25));
             }
             if g.fullscreen {
                 full = !full;

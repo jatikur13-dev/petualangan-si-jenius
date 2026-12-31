@@ -58,6 +58,7 @@ pub fn duel() -> Result<(), String> {
         (43, "Dongle".into()),
         (88, "BT".into()),
     ]);
+    g.advance(1.1);
     g.pads(vec![(88, A)]);
     g.pads(vec![(88, Rt), (43, Start)]);
     assert_eq!(g.page, Page::Play);
@@ -158,4 +159,111 @@ fn waktu() {
     }
     assert_eq!(g.page, Page::Result);
     assert_eq!(g.player[0].mistakes.len(), 3);
+}
+#[cfg(test)]
+fn duel_stik(mode: ModeKind) -> Game {
+    let mut g = Game::new(root());
+    g.duel = true;
+    g.course = 1;
+    g.mode = mode;
+    g.device_update(vec![(1, "P1".into()), (2, "P2".into())]);
+    g.seats = [Some(1), Some(2)];
+    g.start();
+    assert_eq!(g.page, Page::Play);
+    g
+}
+#[test]
+fn hasil_tidak_terhapus_tombol_sisa() {
+    for (alt, key) in [(false, A), (true, B), (false, Start)] {
+        let mut g = duel_stik(ModeKind::Learn);
+        g.alt = [alt; 2];
+        for p in &mut g.player {
+            p.score = 4200;
+            p.time = 0.01
+        }
+        g.step(vec![], 0.016);
+        assert_eq!(g.page, Page::Result);
+        g.step(vec![(2, key)], 0.016);
+        g.key(0, key);
+        assert_eq!(g.page, Page::Result);
+        assert_eq!(g.player[0].score, 4200);
+        g.step(vec![], 1.);
+        g.pads(vec![(2, A)]);
+        assert_eq!(g.page, Page::Play);
+    }
+}
+#[test]
+fn stik_lepas_tidak_membatalkan_duel() {
+    let mut g = duel_stik(ModeKind::Learn);
+    g.alt = [true; 2];
+    g.player[0].score = 4200;
+    g.device_update(vec![(1, "P1".into())]);
+    for _ in 0..3 {
+        g.step(vec![(1, B)], 0.6);
+        assert_eq!(g.page, Page::Lobby);
+        assert!(g.resume);
+    }
+    g.device_update(vec![(1, "P1".into()), (3, "P2".into())]);
+    g.pads(vec![(3, A)]);
+    g.pads(vec![(1, Start)]);
+    assert_eq!(g.page, Page::Play);
+    assert_eq!(g.player[0].score, 4200);
+    // Both seats empty, then a deliberate exit from the keyboard or mouse.
+    g.device_update(vec![]);
+    g.device_update(vec![(4, "P1".into())]);
+    g.step(vec![], 1.1);
+    g.pads(vec![(4, B)]);
+    assert_eq!(g.page, Page::Lobby);
+    g.back();
+    assert_eq!(g.page, Page::Home);
+}
+#[test]
+fn jeda_menahan_tombol_lawan() {
+    let mut g = duel_stik(ModeKind::Learn);
+    g.step(vec![(2, Start)], 0.016);
+    for key in [Down, A, B] {
+        g.step(vec![(1, key)], 0.016)
+    }
+    assert_eq!((g.page, g.sel), (Page::Pause, 0));
+    assert_eq!(g.seats, [Some(1), Some(2)]);
+    // Resuming by mouse must not leave the answer keys dead.
+    g.activate(0);
+    g.pads(vec![(1, A)]);
+    assert_eq!(g.player[0].chosen, Some(0));
+    g.step(vec![(2, Start)], 0.016);
+    g.step(vec![], 1.);
+    g.pads(vec![(2, Start)]);
+    assert_eq!(g.page, Page::Play);
+}
+#[test]
+fn alternate_mengirim_sorotan() {
+    for (keys, answer) in [
+        (vec![A], 0),
+        (vec![Down, Down, A], 2),
+        (vec![Down, Down, Y], 3),
+    ] {
+        let mut g = duel_stik(ModeKind::Learn);
+        g.alt = [true; 2];
+        g.pads(keys.into_iter().map(|k| (1, k)).collect());
+        assert_eq!(g.player[0].chosen, Some(answer));
+        // The next question returns to the direct layout.
+        g.advance(0.7);
+        g.pads(vec![(1, A)]);
+        assert_eq!(g.player[0].chosen, Some(0));
+    }
+}
+#[test]
+fn tombol_mendahului_jam() {
+    let mut g = duel_stik(ModeKind::Survival);
+    g.player[0].time = 0.01;
+    let correct = g.player[0].q.correct;
+    g.player[0].cursor = correct;
+    g.step(vec![(1, A)], 0.016);
+    assert_eq!((g.player[0].hits, g.player[0].lives), (1, 3));
+    // A press while the old result is visible cannot answer the next question.
+    let old = g.player[0].q.id.clone();
+    g.player[0].feedback = 0.01;
+    g.step(vec![(1, A)], 0.016);
+    assert_ne!(g.player[0].q.id, old);
+    assert_eq!((g.player[0].chosen, g.player[0].total), (None, 1));
 }

@@ -117,6 +117,7 @@ pub struct Game {
     pub last: [Option<Key>; 2],
     pub kb: bool,
     pub resume: bool,
+    quiet: f32,
 }
 impl Game {
     pub fn new(root: PathBuf) -> Self {
@@ -148,6 +149,7 @@ impl Game {
             last: [None; 2],
             kb: false,
             resume: false,
+            quiet: 0.,
         }
     }
     pub fn n(&self) -> usize {
@@ -173,7 +175,14 @@ impl Game {
     }
     pub fn goto(&mut self, page: Page) {
         self.page = page;
-        self.sel = 0
+        self.sel = 0;
+        self.quiet = 0.
+    }
+    // The round stopped under the players. Presses meant for a question must
+    // not operate the screen that replaced it.
+    fn interrupt(&mut self, page: Page) {
+        self.goto(page);
+        self.quiet = 1.
     }
     fn fail(&mut self, e: String) {
         self.msg = e;
@@ -270,6 +279,7 @@ impl Game {
                     self.goto(Mode)
                 }
             }
+            Play if self.duel => self.interrupt(Pause),
             Play => self.goto(Pause),
             Pause => self.goto(Play),
             Review => self.goto(Result),
@@ -373,12 +383,20 @@ impl Game {
                 self.last[i] = None;
                 if self.duel && matches!(self.page, Play | Pause) {
                     self.resume = true;
-                    self.goto(Lobby)
+                    self.interrupt(Lobby)
                 }
             }
         }
     }
+    /// Input before clock. A press belongs to the question the player saw.
+    pub fn step(&mut self, events: Vec<(u32, Key)>, dt: f32) {
+        self.pads(events);
+        self.advance(dt)
+    }
     pub fn pads(&mut self, events: Vec<(u32, Key)>) {
+        if self.quiet > 0. {
+            return;
+        }
         let initial = self.page;
         let mut joined = false;
         for (id, key) in events {
@@ -395,7 +413,8 @@ impl Game {
                         Key::Rt => self.alt[i] = !self.alt[i],
                         Key::Start if !joined => self.start(),
                         Key::View => self.seats[i] = None,
-                        Key::B => self.back(),
+                        // B is an answer key. It must not discard a paused duel.
+                        Key::B if !self.resume => self.back(),
                         _ => (),
                     }
                 } else if !joined && key == Key::A {
@@ -405,7 +424,7 @@ impl Game {
                         joined = true;
                         self.sfx.push("ok")
                     }
-                } else if self.seats == [None; 2] && key == Key::B {
+                } else if self.seats == [None; 2] && key == Key::B && !self.resume {
                     self.back()
                 }
                 continue;
@@ -423,6 +442,9 @@ impl Game {
     }
     pub fn key(&mut self, i: usize, key: Key) {
         use Key::*;
+        if self.quiet > 0. {
+            return;
+        }
         if self.page == Play {
             if matches!(key, Start | View) {
                 self.back();
@@ -443,7 +465,8 @@ impl Game {
                     }
                     self.sfx.push("tick")
                 }
-                A | B | X | Y if self.alt[i] => self.answer(
+                // After steering, A confirms the highlighted choice.
+                A | B | X | Y if self.alt[i] && !(key == A && self.player[i].moved) => self.answer(
                     i,
                     Some(match key {
                         A => 0,
@@ -589,10 +612,11 @@ impl Game {
     pub fn finish(&mut self) {
         self.hush = true;
         self.speaking = None;
-        self.goto(Result);
+        self.interrupt(Result);
         self.sfx.push("end")
     }
     pub fn advance(&mut self, dt: f32) {
+        self.quiet = (self.quiet - dt).max(0.);
         if self.page != Play {
             return;
         }

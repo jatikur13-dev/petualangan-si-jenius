@@ -19,10 +19,13 @@ NORMAL       Naik atau kiri untuk pilihan sebelumnya, turun atau kanan untuk pil
 ALTERNATE    Jawaban     A         B          C         D
              Xbox        A         B          X         Y
              PS          silang    lingkaran   kotak     segitiga
+             Jika pilihan digeser dulu, A atau silang mengirim pilihan yang disorot.
 BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 detik
              sekali per pemain di luar Survival. START atau Esc untuk jeda.
 
 Jika stik terputus, waktu berhenti. Masukkan stik pengganti lalu tekan START.
+Untuk mengakhiri duel yang terputus, tekan Esc atau klik Kembali.
+Saat duel dijeda, terputus atau selesai, stik, panah dan Enter diabaikan satu detik.
 Salah memilih stik? Buka Jeda > Ganti stik. Masuk lagi tanpa mengulang nilai.
 Jika satu stik hilang, cek nama dan pembaca di lobi. Gunakan SDL3 untuk stik campuran.
 Ganti pembaca mengosongkan kursi. XInput hanya melihat perangkat yang mendukungnya.

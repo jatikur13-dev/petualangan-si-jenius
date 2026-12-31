@@ -300,8 +300,15 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
             !answer.chars().any(|c| c >= '\u{a980}'),
         );
         if g.alt[i] {
+            let steered = p.moved && !fb;
             a.label(
-                ["A / silang", "B / bulat", "X / kotak", "Y / segitiga"][k],
+                if steered && k == p.cursor {
+                    "A / silang"
+                } else if steered && k == 0 {
+                    ""
+                } else {
+                    ["A / silang", "B / bulat", "X / kotak", "Y / segitiga"][k]
+                },
                 b.x + aw - 54.,
                 y,
                 101.,
