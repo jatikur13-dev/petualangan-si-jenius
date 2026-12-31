@@ -3,6 +3,8 @@ use crate::{
     bank::*,
     pads::{Key::*, Pads},
 };
+/// Cukup lama untuk pindah ke soal berikutnya, juga sesudah peragaan 3D.
+const LANJUT: f32 = crate::peraga::SHOW + 0.1;
 #[test]
 fn foto_geografi() {
     let folder = root().join("assets/foto");
@@ -46,13 +48,13 @@ pub fn duel() -> Result<(), String> {
         }
         g.pads(vec![(43, A), (65, A)]);
         assert_eq!(g.player[0].hits, g.player[1].hits);
-        g.advance(0.4);
+        g.advance(LANJUT);
     }
     assert_eq!(g.player[1].hits, 100);
     g.pads(vec![(43, A)]);
     g.pads(vec![(65, Down), (65, A)]);
     assert_eq!(g.player[1].chosen, Some(1));
-    g.advance(0.7);
+    g.advance(LANJUT);
     g.device_update(vec![(1, "Ally".into()), (43, "Dongle".into())]);
     assert_eq!(g.page, Page::Lobby);
     assert!(g.resume);
@@ -70,10 +72,10 @@ pub fn duel() -> Result<(), String> {
     assert_eq!(g.player[1].chosen, Some(3));
     let total = g.player[0].total;
     g.advance(20.);
-    g.advance(0.1);
+    g.advance(LANJUT);
     assert_eq!(g.player[0].total, total + 1);
     assert_eq!(g.player[0].time, 20.);
-    assert_eq!(g.player[1].time, 19.9);
+    assert_eq!(g.player[1].time, 20. - LANJUT);
     Ok(())
 }
 pub fn run(validate: bool) -> Result<String, String> {
@@ -120,7 +122,7 @@ fn listening_duel() {
             answers[i].insert(g.player[i].q.id.clone());
             g.answer(i, Some(0))
         }
-        g.advance(0.8);
+        g.advance(LANJUT);
     }
     assert!(answers[0].is_disjoint(&answers[1]));
 }
@@ -135,7 +137,7 @@ fn shuffle_restart() {
         for _ in 0..50 {
             assert!(seen.insert(g.player[0].q.id.clone()));
             g.answer(0, Some(0));
-            g.advance(0.8);
+            g.advance(LANJUT);
         }
     }
 }
@@ -148,7 +150,7 @@ fn waktu() {
     g.advance(5.);
     for _ in 0..15 {
         g.answer(0, Some(g.player[0].q.correct));
-        g.advance(0.4)
+        g.advance(LANJUT)
     }
     assert_eq!(g.player[0].time, 195.);
     g.advance(10.);
@@ -163,7 +165,7 @@ fn waktu() {
         assert_eq!(g.player[0].lives, l + 1);
         g.advance(0.2);
         assert_eq!(g.player[0].lives, l);
-        g.advance(0.1)
+        g.advance(LANJUT)
     }
     assert_eq!(g.page, Page::Result);
     assert_eq!(g.player[0].mistakes.len(), 3);
@@ -180,6 +182,17 @@ fn duel_stik(mode: ModeKind) -> Game {
     assert_eq!(g.page, Page::Play);
     g.advance(5.);
     g
+}
+/// START and the end of its three seconds, without the wait.
+#[cfg(test)]
+fn jeda(g: &mut Game, id: u32) {
+    g.calm = 0.;
+    g.pads(vec![(id, Start)]);
+    let who = g.halt.expect("START meminta jeda").0;
+    assert_eq!((g.page, g.halt), (Page::Play, Some((who, HALT))));
+    g.halt = Some((who, 0.));
+    g.advance(0.);
+    assert_eq!((g.page, g.halt), (Page::Pause, None))
 }
 #[test]
 fn hasil_tidak_terhapus_tombol_sisa() {
@@ -231,7 +244,7 @@ fn stik_lepas_tidak_membatalkan_duel() {
 #[test]
 fn jeda_menahan_tombol_lawan() {
     let mut g = duel_stik(ModeKind::Learn);
-    g.step(vec![(2, Start)], 0.016);
+    jeda(&mut g, 2);
     for key in [Down, A, B] {
         g.step(vec![(1, key)], 0.016)
     }
@@ -242,7 +255,7 @@ fn jeda_menahan_tombol_lawan() {
     g.advance(3.);
     g.pads(vec![(1, A)]);
     assert_eq!(g.player[0].chosen, Some(0));
-    g.step(vec![(2, Start)], 0.016);
+    jeda(&mut g, 2);
     g.step(vec![], 1.);
     g.pads(vec![(2, Start)]);
     assert_eq!(g.page, Page::Play);
@@ -259,7 +272,7 @@ fn alternate_mengirim_sorotan() {
         g.pads(keys.into_iter().map(|k| (1, k)).collect());
         assert_eq!(g.player[0].chosen, Some(answer));
         // The next question returns to the direct layout.
-        g.advance(0.7);
+        g.advance(LANJUT);
         g.pads(vec![(1, A)]);
         assert_eq!(g.player[0].chosen, Some(0));
     }
@@ -286,7 +299,7 @@ fn boss_dan_combo() {
         let p = &g.player[0];
         let k = (p.q.correct + usize::from(!benar)) % 4;
         g.answer(0, Some(k));
-        g.advance(1.);
+        g.advance(LANJUT);
         g.advance(0.);
     };
     for n in 1..=10 {
@@ -319,10 +332,10 @@ fn semua_layar_dengan_stik() {
         for (page, buttons) in [
             (Page::Home, (0..7).collect::<Vec<_>>()),
             (Page::Grade, (0..3).collect()),
-            (Page::Course, (0..12).collect()),
+            (Page::Course, (0..COURSES.len()).collect()),
             (Page::Chapter, (0..7).collect()),
             (Page::Book, (0..9).collect()),
-            (Page::Mode, (0..3).collect()),
+            (Page::Mode, (0..if duel { 5 } else { 3 }).collect()),
             (Page::Level, (0..3).collect()),
             (Page::Pause, (0..6).filter(|&k| duel || k != 3).collect()),
             (Page::Result, (0..4).filter(|&k| duel || k != 2).collect()),
@@ -381,12 +394,12 @@ fn semua_layar_dengan_stik() {
         assert_eq!([g.player[0].chosen, g.player[1].chosen], [Some(1), Some(3)]);
         g.back();
         g.advance(1.1);
-        for key in [Right, Right, Right, Right, A] {
+        for key in [Right, Down, A] {
             press(&mut g, one, key)
         }
         assert_eq!(g.page, Page::Result);
         g.advance(1.1);
-        for key in [Up, A] {
+        for key in [Right, A] {
             press(&mut g, two, key)
         }
         assert_eq!(g.page, Page::Home);
@@ -403,8 +416,8 @@ fn semua_layar_dengan_stik() {
     g.duel = true;
     g.kb = true;
     g.start();
-    g.pads(vec![(1, Start)]);
-    assert_eq!(g.page, Page::Pause);
+    g.advance(5.);
+    jeda(&mut g, 1)
 }
 /// Any two of the connected sticks may play. The others cannot take part.
 #[test]
@@ -465,7 +478,7 @@ fn hanya_stik_terkunci_yang_bermain() {
         g.device_update(list.iter().filter(|d| left(&d.0)).cloned().collect());
         assert_eq!(g.page, Page::Play);
         g.device_update(list.clone());
-        g.pads(vec![(one, Start)]);
+        jeda(&mut g, one);
         g.advance(1.1);
         g.pads(all(&[Start, B, Down, A]));
         g.keyboard(A);
@@ -516,7 +529,10 @@ fn main_sendiri_hanya_stik_pemulai() {
         assert_eq!((g.page, p.cursor, p.total), (Page::Play, 0, 0));
         g.back();
         press(&mut g, other, A);
+        // A button still held from the round may not close the break at once.
+        press(&mut g, own, A);
         assert_eq!(g.page, Page::Pause);
+        g.advance(1.1);
         press(&mut g, own, A);
         g.advance(3.);
         press(&mut g, own, A);
@@ -527,9 +543,23 @@ fn main_sendiri_hanya_stik_pemulai() {
         press(&mut g, other, A);
         assert_eq!((g.page, g.seats[0]), (Page::Play, Some(other)));
     }
-    // Losing the owner frees the round instead of stranding it.
+    // The round was started on the keyboard and then the child takes a stick.
+    let mut g = solo(KEYBOARD);
+    jeda(&mut g, 7);
+    g.advance(1.1);
+    g.pads(vec![(7, A)]);
+    assert_eq!(g.page, Page::Pause);
+    g.pads(vec![(7, Start)]);
+    g.advance(3.);
+    g.pads(vec![(7, A)]);
+    assert_eq!((g.seats[0], g.player[0].total), (Some(7), 1));
+    // Losing the owner stops the clock, and any stick may go on with the round.
     let mut g = solo(8);
     g.device_update(vec![(7, "Rumah".into())]);
+    assert_eq!(g.page, Page::Pause);
+    g.advance(1.1);
+    g.pads(vec![(7, A)]);
+    g.advance(3.);
     g.pads(vec![(7, A)]);
     assert_eq!((g.seats[0], g.player[0].total), (Some(7), 1));
 }
@@ -596,16 +626,41 @@ fn semua_huruf_bank_punya_bentuk() {
     }
 }
 #[test]
-fn listening_tanpa_musik() {
+fn musik_tiap_pelajaran() {
     let mut g = solo(1);
-    g.course = LISTEN;
     g.goto(Page::Home);
     assert_eq!(g.song(), Some(0));
-    g.start();
-    assert_eq!((g.page, g.song()), (Page::Play, None));
+    // The map invites with any subject but the last one.
+    g.course = 3;
+    let mut invited = std::collections::HashSet::new();
+    for _ in 0..400 {
+        g.goto(Page::Course);
+        g.advance(2.);
+        invited.insert(g.song().unwrap());
+    }
+    assert!(invited.len() == COURSES.len() - 1 && !invited.contains(&4) && !invited.contains(&0));
+    // The song follows the cursor once it rests on an island.
+    let first = g.song();
+    g.sel = 1;
+    g.advance(0.3);
+    g.sel = 7;
+    g.advance(0.3);
+    assert_eq!(g.song(), first, "still travelling");
+    g.advance(0.3);
+    assert_eq!(g.song(), Some(8));
+    // The same song goes on inside the subject.
+    g.activate(7);
+    assert_eq!((g.page, g.song()), (Page::Chapter, Some(8)));
     g.course = 1;
-    assert_eq!(g.song(), Some(1));
-    g.duel = true;
+    g.start();
+    assert_eq!((g.page, g.song()), (Page::Play, Some(2)));
+    // Words must be heard, so Listening has a song on the map only.
+    g.course = LISTEN;
+    assert_eq!(g.song(), None);
+    g.mode = ModeKind::Fight;
+    g.course = 1;
+    assert_eq!(g.song(), Some(crate::suara::FIGHT));
+    g.goto(Page::Mode);
     assert_eq!(g.song(), Some(2))
 }
 #[test]
@@ -642,7 +697,7 @@ fn bantuan_sekali_tiap_permainan() {
     let ids = g.seats.map(Option::unwrap);
     let next = |g: &mut Game| {
         g.answer(0, Some(g.player[0].q.correct));
-        g.advance(0.8);
+        g.advance(LANJUT);
         assert!(g.player[0].ready())
     };
     g.pads(vec![(ids[0], Lb)]);
@@ -722,9 +777,11 @@ fn hitungan_mundur_menahan_tombol() {
         g.alt = [true, false];
         g.start();
         let mash = |g: &mut Game| {
-            for key in [A, B, X, Y, Down, Lb, Rb, Lt] {
+            for key in [A, B, X, Y, Down, Lb, Rb, Lt, Start] {
                 g.pads(vec![(1, key), (2, key)])
             }
+            g.stop(2);
+            assert_eq!((g.page, g.halt), (Page::Play, None));
             g.answer(0, Some(0));
             (0..3).for_each(|k| g.help(0, k));
             assert!(g.cue().is_none());
@@ -742,15 +799,12 @@ fn hitungan_mundur_menahan_tombol() {
         seen.dedup();
         assert_eq!(seen, [5, 4, 3, 2, 1]);
         assert_eq!(g.sfx, ["count", "count", "count", "count", "go"]);
-        // Going on after a pause counts from three, and START still pauses.
-        g.pads(vec![(1, Start)]);
+        // Going on after a pause counts from three, and that cannot be stopped either.
+        jeda(&mut g, 1);
         g.advance(1.1);
         g.pads(vec![(1, A)]);
         assert_eq!((g.page, g.count), (Page::Play, 3.));
         mash(&mut g);
-        g.pads(vec![(1, Start)]);
-        assert_eq!(g.page, Page::Pause);
-        g.back();
         g.advance(3.);
         g.pads(vec![(1, A)]);
         assert_eq!(g.player[0].chosen, Some(0));
@@ -803,4 +857,1236 @@ fn pilih_sisi() {
     g.reset_seats();
     g.pads(vec![(1, Up), (1, A)]);
     assert!(g.switch);
+}
+/// B is an answer and BACK sits beside START, so neither may stop a round.
+#[test]
+fn jeda_hanya_start() {
+    for alt in [false, true] {
+        let mut g = duel_stik(ModeKind::Learn);
+        g.alt = [alt; 2];
+        g.pads(vec![(1, B), (1, View), (2, View)]);
+        assert_eq!(g.page, Page::Play);
+        assert_eq!(g.player[0].chosen, alt.then_some(1));
+        jeda(&mut g, 1)
+    }
+    // Esc is how B arrives from a ROG Ally in Desktop Mode.
+    let mut g = solo(KEYBOARD);
+    g.keyboard(B);
+    assert_eq!((g.page, g.player[0].total), (Page::Play, 0));
+}
+/// Nobody pauses by accident: not in the first ten seconds, and never at once.
+#[test]
+fn jeda_menunggu_tiga_detik() {
+    for mode in [ModeKind::Learn, ModeKind::Fight] {
+        let mut g = duel_stik(mode);
+        for _ in 0..99 {
+            g.step(vec![(1, Start)], 0.1);
+            g.stop(2);
+            assert_eq!((g.page, g.halt), (Page::Play, None))
+        }
+        g.step(vec![], 0.2);
+        // P2 cannot touch what P1 asked for, P1 can take it back.
+        g.pads(vec![(1, Start), (2, Start)]);
+        assert_eq!(g.halt, Some((0, HALT)));
+        g.pads(vec![(1, Start)]);
+        assert_eq!(g.halt, None);
+        g.pads(vec![(2, Start)]);
+        for _ in 0..29 {
+            g.step(vec![], 0.1)
+        }
+        assert_eq!((g.page, g.halt.unwrap().0), (Page::Play, 1));
+        g.step(vec![], 0.2);
+        assert_eq!((g.page, g.halt), (Page::Pause, None));
+        // Three seconds back in, and the ten seconds do not start again.
+        g.back();
+        assert_eq!((g.page, g.count), (Page::Play, 3.));
+        g.advance(3.);
+        g.stop(2);
+        assert_eq!(g.halt, Some((2, HALT)));
+        // Another window in front stops the game at once.
+        g.back();
+        assert_eq!((g.page, g.halt), (Page::Pause, None));
+        g.finish();
+        g.activate(0);
+        assert!(g.page == Page::Hero || g.calm == 10.)
+    }
+}
+#[test]
+fn gambar_tombol_ikut_stik() {
+    let mut g = Game::new(root());
+    let ps = [
+        "PS4 Controller",
+        "DualSense Wireless Controller",
+        "Wireless Controller",
+    ];
+    let xbox = [
+        "Xbox Wireless Controller",
+        "Xbox / XInput 1",
+        "ROG Ally",
+        "Rexus Gladius",
+    ];
+    let list = ps.iter().chain(&xbox).enumerate();
+    g.device_update(list.map(|(k, s)| (k as u32 + 1, s.to_string())).collect());
+    for id in 1..=7 {
+        let want = if id < 4 { Look::Ps } else { Look::Xbox };
+        assert_eq!(g.look(id), want, "{}", g.devices[id as usize - 1].1)
+    }
+    assert_eq!(g.look(KEYBOARD), Look::Keys);
+    // A clone that lies about itself is corrected with X, until its owner is ready.
+    (g.duel, g.course) = (true, 1);
+    g.goto(Page::Lobby);
+    g.pads(vec![(7, Left), (7, X)]);
+    assert_eq!((g.look(7), g.aid_keys(0)[0]), (Look::Ps, "L1"));
+    g.pads(vec![(7, A), (7, X)]);
+    assert_eq!(g.look(7), Look::Ps);
+}
+#[cfg(test)]
+use crate::tarung::{Act, Bout, Phase, Side, LIMIT, READ};
+/// Two sticks at the first question of a Tarung duel.
+#[cfg(test)]
+fn laga() -> Game {
+    let mut g = duel_stik(ModeKind::Fight);
+    menuju(&mut g, Phase::Ask);
+    g
+}
+#[cfg(test)]
+fn bout(g: &mut Game) -> &mut Bout {
+    g.bout.as_mut().unwrap()
+}
+#[cfg(test)]
+fn nyawa(g: &Game) -> [i32; 2] {
+    g.bout.as_ref().unwrap().side.map(|s| s.hp)
+}
+/// Lets the fight run until a phase begins.
+#[cfg(test)]
+fn menuju(g: &mut Game, phase: Phase) {
+    for _ in 0..1000 {
+        g.step(vec![], 0.05);
+        if bout(g).phase == phase {
+            return;
+        }
+    }
+    panic!("{phase:?} tidak datang")
+}
+/// Takes whatever is under the cursors, up to the countdown.
+#[cfg(test)]
+fn pilih(g: &mut Game, id: [u32; 2]) {
+    g.pads(vec![(id[0], A), (id[1], A)]);
+    g.advance(1.);
+    assert_eq!(g.page, Page::Arena);
+    g.pads(vec![(id[1], A)]);
+    g.advance(2.)
+}
+/// Seconds before each player answers and whether it is right.
+#[cfg(test)]
+fn jawab(g: &mut Game, plan: [(f32, bool); 2]) -> Vec<Act> {
+    assert_eq!(bout(g).phase, Phase::Ask);
+    let first = usize::from(plan[1].0 < plan[0].0);
+    let mut now = 0.;
+    for i in [first, 1 - first] {
+        g.advance(plan[i].0 - now);
+        now = plan[i].0;
+        let k = g.player[i].q.correct + usize::from(!plan[i].1);
+        g.answer(i, Some(k % 4))
+    }
+    assert_eq!(bout(g).phase, Phase::Reveal);
+    bout(g).acts.clone()
+}
+/// Who strikes, with how much, as an ultimate, dodged, and the knockout.
+#[cfg(test)]
+fn pukul(acts: &[Act]) -> Vec<(usize, i32, bool, bool, bool)> {
+    acts.iter()
+        .map(|a| match *a {
+            Act::Hit {
+                who,
+                dmg,
+                ult,
+                dodged,
+                ko,
+                ..
+            } => (who, dmg, ult, dodged, ko),
+            _ => panic!("{a:?}"),
+        })
+        .collect()
+}
+#[test]
+fn tarung_kursor_kosong() {
+    for (key, first) in [(Right, 0), (Down, 0), (Left, 3), (Up, 3)] {
+        let mut g = laga();
+        assert_eq!([g.player[0].cursor, g.player[1].cursor], [EMPTY; 2]);
+        g.pads(vec![(1, A), (2, A)]);
+        assert_eq!([g.player[0].total, g.player[1].total], [0; 2]);
+        g.pads(vec![(1, key), (1, A)]);
+        assert_eq!(g.player[0].chosen, Some(first));
+        assert_eq!(g.player[1].cursor, EMPTY)
+    }
+    // Long answers stand two by two. Steering skips what 50:50 hides, up to the help.
+    let mut g = laga();
+    let long = "Jawaban ini sengaja dibuat panjang supaya tidak muat dalam satu baris";
+    g.player[0].q.options = vec![long.into(); 4];
+    let press = |g: &mut Game, hidden: &[usize], keys: &[crate::pads::Key]| {
+        g.player[0].hidden = hidden.to_vec();
+        g.pads(keys.iter().map(|&k| (1, k)).collect());
+        (g.player[0].cursor, g.player[0].aim)
+    };
+    for (key, k) in [(Right, 0), (Right, 1), (Down, 3), (Left, 2), (Up, 0)] {
+        assert_eq!(press(&mut g, &[], &[key]), (k, None))
+    }
+    for (key, k) in [(Right, 3), (Up, 0), (Down, 3)] {
+        assert_eq!(press(&mut g, &[1, 2], &[key]), (k, None))
+    }
+    assert_eq!(press(&mut g, &[], &[Up, Up, Right]), (1, Some(1)));
+    assert_eq!(press(&mut g, &[], &[Down]), (1, None));
+    // Only the lower row is left, so the help comes right above it.
+    assert_eq!(press(&mut g, &[0, 1], &[Down, Up]), (3, Some(0)));
+    assert_eq!(press(&mut g, &[], &[Right, A]).1, None);
+    let p = &g.player[0];
+    assert_eq!((p.hidden.len(), p.aid), (2, [true, false, true]));
+    assert!(!p.hidden.contains(&p.cursor));
+    // Short answers stand in one row. Down has nowhere to go.
+    g.player[0].q.options = ["12", "15", "9", "30"].map(String::from).to_vec();
+    g.player[0].cursor = EMPTY;
+    for (key, k) in [(Right, 0), (Down, 0), (Left, 3), (Left, 2)] {
+        assert_eq!(press(&mut g, &[], &[key]), (k, None))
+    }
+    assert_eq!(press(&mut g, &[0, 1], &[Up]), (2, Some(0)));
+    assert_eq!(press(&mut g, &[0, 1], &[Up, Right]), (3, None));
+    for (key, hidden) in [(Right, [0, 1]), (Up, [0, 3])] {
+        g.player[0].cursor = EMPTY;
+        g.player[0].hidden = hidden.to_vec();
+        g.pads(vec![(1, key)]);
+        assert_eq!(g.player[0].cursor, 2)
+    }
+}
+#[test]
+fn tarung_benar_salah_dan_waktu_habis() {
+    let mut g = laga();
+    let acts = jawab(&mut g, [(2., true), (3., false)]);
+    assert_eq!(pukul(&acts), [(0, 12, false, false, false)]);
+    // The bar only drops when the blow is shown, after three seconds of reading.
+    assert_eq!(nyawa(&g), [100, 100]);
+    g.advance(2.9);
+    assert_eq!(bout(&mut g).phase, Phase::Reveal);
+    g.advance(0.2);
+    assert_eq!((bout(&mut g).phase, nyawa(&g)), (Phase::Act(0), [100, 88]));
+    let p = &g.player;
+    assert_eq!([p[0].mistakes.len(), p[1].mistakes.len()], [0, 1]);
+    assert_eq!([p[0].streak, p[1].streak], [1, 0]);
+    menuju(&mut g, Phase::Ask);
+    let slip = |g: &mut Game, sulk| match bout(g).acts[..] {
+        [Act::Slip { mute, .. }] => assert_eq!(mute, sulk),
+        _ => panic!("{:?}", bout(g).acts),
+    };
+    jawab(&mut g, [(1., false), (2., false)]);
+    slip(&mut g, [false; 2]);
+    menuju(&mut g, Phase::Ask);
+    assert_eq!(nyawa(&g), [100, 88]);
+    // One clock for both. When it ends, the silent ones are locked without an answer.
+    g.advance(LIMIT - 0.1);
+    assert_eq!(bout(&mut g).phase, Phase::Ask);
+    g.advance(0.2);
+    slip(&mut g, [true; 2]);
+    for p in &g.player {
+        assert_eq!((p.total, p.chosen), (3, None));
+        assert_eq!(p.mistakes.last().unwrap().1, None)
+    }
+    menuju(&mut g, Phase::Ask);
+    let k = g.player[0].q.correct + 1;
+    g.answer(0, Some(k % 4));
+    g.advance(READ + 0.1);
+    slip(&mut g, [false, true])
+}
+/// The other one keeps the rest of the first twelve seconds, or five more.
+#[test]
+fn tarung_satu_jawaban_memotong_jam_bersama() {
+    for right in [true, false] {
+        for (late, left) in [(0., 12.), (4., 8.), (9., 5.), (19., 5.), (22., 3.)] {
+            let mut g = laga();
+            g.advance(late);
+            assert_eq!(bout(&mut g).left, 25. - late);
+            let k = g.player[1].q.correct + usize::from(!right);
+            g.answer(1, Some(k % 4));
+            assert_eq!(bout(&mut g).left, left);
+            g.advance(left - 0.1);
+            assert!(g.open(0) && !g.open(1));
+            g.advance(0.2);
+            let b = bout(&mut g);
+            assert_eq!(
+                (b.phase, b.side.map(|s| s.mute)),
+                (Phase::Reveal, [true, false])
+            );
+            assert_eq!(b.side.map(|s| s.right), [Some(false), Some(right)]);
+            assert_eq!((g.player[0].total, g.player[0].chosen), (1, None));
+            // The next question has the whole clock again.
+            menuju(&mut g, Phase::Ask);
+            assert_eq!(bout(&mut g).left, LIMIT)
+        }
+    }
+}
+/// The last five seconds tick once each, however the clock got there.
+#[test]
+fn tarung_lima_detik_terakhir_berbunyi() {
+    for early in [false, true] {
+        let mut g = laga();
+        let mut heard = vec![];
+        for n in 0..600 {
+            if early && n == 40 {
+                g.answer(0, Some(0))
+            }
+            g.sfx.clear();
+            g.step(vec![], 0.05);
+            if g.sfx.contains(&"detik") {
+                heard.push(bout(&mut g).left.ceil())
+            }
+        }
+        assert_eq!(heard, [5., 4., 3., 2., 1.], "{early}")
+    }
+}
+#[test]
+fn tarung_balasan_dan_bentrok() {
+    let mut g = laga();
+    let acts = jawab(&mut g, [(4., true), (2., true)]);
+    let [first, second] = [(1, 12, false, false, false), (0, 9, false, false, false)];
+    assert_eq!(pukul(&acts), [first, second]);
+    // Nobody has to read a correction, so the fight starts after a second.
+    g.advance(1.);
+    assert_eq!((bout(&mut g).phase, nyawa(&g)), (Phase::Act(0), [88, 100]));
+    menuju(&mut g, Phase::Act(1));
+    assert_eq!(nyawa(&g), [88, 91]);
+    menuju(&mut g, Phase::Ask);
+    let acts = jawab(&mut g, [(2., true), (2.5, true)]);
+    assert!(matches!(acts[..], [Act::Clash { .. }]));
+    menuju(&mut g, Phase::Ask);
+    // Power grows in a clash, but only a real blow spends it.
+    assert_eq!((nyawa(&g), bout(&mut g).side[0].power), ([88, 91], 2));
+    let acts = jawab(&mut g, [(2., true), (2.6, true)]);
+    let [first, second] = [(0, 32, true, false, false), (1, 24, true, false, false)];
+    assert_eq!(pukul(&acts), [first, second]);
+}
+#[test]
+fn tarung_combo_tenaga_dan_pamungkas() {
+    let mut g = laga();
+    let mut hp = 100;
+    for (dmg, ult, power) in [
+        (12, false, 1),
+        (16, false, 2),
+        (32, true, 0),
+        (24, false, 1),
+    ] {
+        let acts = jawab(&mut g, [(2., true), (3., false)]);
+        assert_eq!(pukul(&acts), [(0, dmg, ult, false, false)]);
+        assert_eq!(acts[0].len(), if ult { 5.4 } else { 3.4 });
+        assert_eq!(bout(&mut g).side[0].power, if ult { 3 } else { power });
+        menuju(&mut g, Phase::Act(0));
+        hp -= dmg;
+        assert_eq!((nyawa(&g)[1], bout(&mut g).side[0].power), (hp, power));
+        menuju(&mut g, Phase::Ask)
+    }
+    // A mistake starts the combo again and keeps the power.
+    jawab(&mut g, [(2., false), (3., false)]);
+    menuju(&mut g, Phase::Ask);
+    let side = bout(&mut g).side[0];
+    assert_eq!((side.combo, side.power), (0, 1));
+    let acts = jawab(&mut g, [(2., true), (3., false)]);
+    assert_eq!(pukul(&acts), [(0, 12, false, false, false)])
+}
+#[test]
+fn tarung_lima_benar_dapat_hindaran() {
+    let mut g = laga();
+    let b = bout(&mut g);
+    (b.side[1].combo, b.side[1].hp, b.side[0].power) = (4, 10, 2);
+    // Earned with the fifth answer, it already saves its owner from this blow.
+    let acts = jawab(&mut g, [(2., true), (3., true)]);
+    let [first, second] = [(0, 0, true, true, false), (1, 18, false, false, false)];
+    assert_eq!(pukul(&acts), [first, second]);
+    assert!(bout(&mut g).side[1].dodge);
+    menuju(&mut g, Phase::Act(0));
+    let side = bout(&mut g).side;
+    assert!(!side[1].dodge && side[1].hp == 10 && side[0].power == 0);
+    menuju(&mut g, Phase::Ask);
+    let acts = jawab(&mut g, [(2., true), (3., true)]);
+    assert_eq!(pukul(&acts), [(0, 16, false, false, true)])
+}
+#[test]
+fn tarung_ronde_dan_juara() {
+    let mut g = laga();
+    bout(&mut g).side[1].hp = 12;
+    // The knockout leaves no blow for the slower one.
+    let acts = jawab(&mut g, [(2., true), (3., true)]);
+    assert_eq!(pukul(&acts), [(0, 12, false, false, true)]);
+    assert_eq!(acts[0].len(), 5.);
+    menuju(&mut g, Phase::Round);
+    assert_eq!((nyawa(&g), bout(&mut g).champ), ([100, 0], Some(0)));
+    menuju(&mut g, Phase::Intro);
+    let b = bout(&mut g);
+    assert_eq!((b.round, b.champ, b.side[0].stars), (2, None, 1));
+    // Health comes back. Combo and power stay.
+    assert_eq!(
+        (b.side[1].hp, b.side[1].combo, b.side[1].power),
+        (100, 1, 1)
+    );
+    menuju(&mut g, Phase::Ask);
+    bout(&mut g).side[0].hp = 9;
+    jawab(&mut g, [(2., false), (3., true)]);
+    menuju(&mut g, Phase::Round);
+    menuju(&mut g, Phase::Ask);
+    bout(&mut g).side[1].hp = 5;
+    jawab(&mut g, [(2., true), (3., false)]);
+    menuju(&mut g, Phase::Over);
+    assert_eq!(bout(&mut g).champ, Some(0));
+    // Stars decide the duel, never the points.
+    g.player[1].score = 9000;
+    g.advance(7.9);
+    assert_eq!(g.page, Page::Play);
+    g.advance(0.2);
+    g.step(vec![(1, A)], 0.05);
+    assert_eq!((g.page, g.winner()), (Page::Result, Some(0)));
+    assert!(g.party > 0.);
+    g.advance(1.1);
+    g.pads(vec![(1, A)]);
+    assert_eq!((g.page, g.lock), (Page::Hero, [false; 2]));
+    pilih(&mut g, [1, 2]);
+    let b = bout(&mut g);
+    assert_eq!((b.round, b.side.map(|s| s.stars)), (1, [0, 0]));
+    assert_eq!((g.page, g.count, nyawa(&g)), (Page::Play, 5., [100, 100]));
+    // Ending early from the pause page can be a draw.
+    g.finish();
+    assert_eq!(g.winner(), None)
+}
+#[test]
+fn tarung_seri_setelah_lima_belas_soal() {
+    for tie in [true, false] {
+        let mut g = laga();
+        for n in 1..=15 {
+            assert_eq!(bout(&mut g).asked, n);
+            jawab(&mut g, [(1., n == 15 && !tie), (2., false)]);
+            if n < 15 {
+                menuju(&mut g, Phase::Ask)
+            }
+        }
+        if tie {
+            menuju(&mut g, Phase::Ask);
+            assert_eq!((bout(&mut g).round, bout(&mut g).asked), (1, 16));
+            jawab(&mut g, [(1., true), (2., false)]);
+        }
+        menuju(&mut g, Phase::Round);
+        assert_eq!((nyawa(&g), bout(&mut g).champ), ([100, 88], Some(0)))
+    }
+}
+#[test]
+fn tarung_jeda_dan_stik_lepas() {
+    // Once in the middle of a question, once in the middle of a blow.
+    for phase in [Phase::Ask, Phase::Act(0)] {
+        let mut g = laga();
+        if phase != Phase::Ask {
+            jawab(&mut g, [(2., true), (3., false)]);
+            menuju(&mut g, phase)
+        }
+        g.advance(1.);
+        let see = |g: &mut Game| {
+            let ids = [0, 1].map(|i| g.player[i].q.id.clone());
+            let b = bout(g);
+            (b.phase, b.t, b.left, b.side.map(|s| (s.hp, s.combo)), ids)
+        };
+        let old = see(&mut g);
+        jeda(&mut g, 2);
+        for _ in 0..50 {
+            g.step(vec![], 0.2)
+        }
+        assert_eq!((g.page, see(&mut g) == old), (Page::Pause, true));
+        g.pads(vec![(1, A)]);
+        assert_eq!((g.page, g.count), (Page::Play, 3.));
+        g.advance(3.);
+        g.device_update(vec![(1, "P1".into())]);
+        g.step(vec![(1, A)], 2.);
+        assert_eq!((g.page, g.resume), (Page::Lobby, true));
+        g.device_update(vec![(1, "P1".into()), (9, "P2".into())]);
+        g.pads(vec![(9, Right)]);
+        g.pads(vec![(9, A), (1, A)]);
+        assert_eq!(g.page, Page::Play);
+        g.advance(3.);
+        assert!(see(&mut g) == old);
+        // Then it goes on where it stopped.
+        g.advance(0.5);
+        assert_eq!(bout(&mut g).t, old.1 + 0.5);
+        menuju(&mut g, Phase::Reveal);
+        assert_eq!(g.player[0].total, 1 + usize::from(phase != Phase::Ask))
+    }
+}
+#[test]
+fn tarung_tombol_sisa_tidak_menjawab() {
+    for alt in [false, true] {
+        let mut g = laga();
+        g.alt = [alt; 2];
+        for n in 1..=8 {
+            let old = [0, 1].map(|i| g.player[i].q.id.clone());
+            jawab(&mut g, [(1., n % 2 == 0), (3., n % 3 == 0)]);
+            let mash = [Right, A, B, X, Y, Lb, Rb, Lt, A];
+            while bout(&mut g).phase != Phase::Ask {
+                let keys = mash.iter().flat_map(|&k| [(1, k), (2, k)]);
+                g.step(keys.collect(), 0.05)
+            }
+            // Both questions change at once, unanswered and with nothing marked.
+            for (i, p) in g.player.iter().enumerate() {
+                assert_ne!(p.q.id, old[i]);
+                assert_eq!((p.cursor, p.chosen, p.total), (EMPTY, None, n));
+                assert_eq!((p.aid, p.boss), ([true; 3], false))
+            }
+        }
+    }
+}
+#[test]
+fn tarung_beku_menahan_jam_bersama() {
+    let mut g = laga();
+    let pass = |g: &mut Game, steps| {
+        for _ in 0..steps {
+            g.advance(0.05)
+        }
+        bout(g).left.round()
+    };
+    g.pads(vec![(1, Lt)]);
+    assert_eq!(pass(&mut g, 100), 25.);
+    assert_eq!(pass(&mut g, 40), 23.);
+    assert_eq!(g.player[0].aid, [true, true, false]);
+    // Frozen seconds do not count towards the twelve that everybody gets.
+    let mut early = laga();
+    early.pads(vec![(1, Lt)]);
+    pass(&mut early, 140);
+    early.answer(0, Some(0));
+    assert_eq!(bout(&mut early).left.round(), READ - 2.);
+    // It also stretches the last five seconds.
+    pass(&mut g, 160);
+    g.answer(0, Some(0));
+    g.pads(vec![(2, Lt)]);
+    assert_eq!(pass(&mut g, 100), 5.);
+    assert_eq!(pass(&mut g, 40), 3.);
+    // Whoever is locked holds the clock no longer.
+    let mut g = laga();
+    g.pads(vec![(1, Lt)]);
+    g.answer(0, Some(0));
+    assert_eq!(pass(&mut g, 40), READ - 2.)
+}
+#[test]
+fn tarung_listening_satu_kata_untuk_berdua() {
+    let mut g = duel_stik(ModeKind::Fight);
+    g.course = LISTEN;
+    g.start();
+    g.advance(5.);
+    menuju(&mut g, Phase::Ask);
+    for _ in 0..5 {
+        let [a, b] = [0, 1].map(|i| g.player[i].q.clone());
+        assert_eq!((&a.id, a.audio()), (&b.id, b.audio()));
+        assert_eq!(a.options[a.correct], b.options[b.correct]);
+        assert_ne!(a.correct, b.correct);
+        assert!(g.cue().is_none());
+        g.advance(0.6);
+        assert_eq!(g.cue().unwrap().0, 2);
+        g.remaining = 1.;
+        g.advance(0.9);
+        // The clock starts when the word is over.
+        assert_eq!(bout(&mut g).left, LIMIT);
+        g.advance(0.2);
+        g.advance(1.);
+        assert_eq!(bout(&mut g).left.round(), 24.);
+        assert!(g.cue().is_none());
+        g.answer(0, Some(a.correct));
+        g.advance(2.);
+        assert_eq!(g.cue().unwrap().0, 2);
+        g.remaining = 1.;
+        g.hush = false;
+        g.answer(1, Some((b.correct + 1) % 4));
+        assert!(g.hush && g.speaking.is_none() && g.cue().is_none());
+        bout(&mut g).side[1].hp = 100;
+        menuju(&mut g, Phase::Ask);
+        assert_ne!(g.player[0].q.id, a.id)
+    }
+}
+/// From the first menu to the winner with nothing but two sticks.
+#[test]
+fn tarung_satu_laga_penuh_dengan_dua_stik() {
+    let mut g = Game::new(root());
+    g.device_update(vec![(7, "Xbox".into()), (8, "PS".into())]);
+    // Duel, mathematics, the fourth mode. There is no speed to choose.
+    for key in [Down, A, Right, A, Left, Left, A] {
+        g.pads(vec![(7, key)])
+    }
+    assert_eq!((g.page, g.mode), (Page::Lobby, ModeKind::Fight));
+    g.back();
+    assert_eq!(g.page, Page::Mode);
+    g.pads(vec![(7, Left), (7, Left), (7, A)]);
+    g.pads(vec![(7, Left), (8, Right), (7, A), (8, A)]);
+    pilih(&mut g, [7, 8]);
+    assert_eq!((g.page, g.seconds()), (Page::Play, LIMIT));
+    let mut asked = 0;
+    for _ in 0..20000 {
+        g.step(vec![], 0.05);
+        if g.page != Page::Play {
+            break;
+        }
+        if g.count > 0. || bout(&mut g).phase != Phase::Ask || bout(&mut g).t > 0. {
+            continue;
+        }
+        asked += 1;
+        // P2 is always right and a second slower, P1 misses every other question.
+        for i in 0..2 {
+            g.advance(1.);
+            let right = i == 1 || asked % 2 == 0;
+            let k = (g.player[i].q.correct + usize::from(!right)) % 4;
+            let id = [7, 8][i];
+            // One push into the corner, or along the row.
+            let steer = if g.wide(i) == 2 {
+                vec![(id, [UpLeft, UpRight, DownLeft, DownRight][k])]
+            } else {
+                vec![(id, Right); k + 1]
+            };
+            g.pads([steer, vec![(id, A)]].concat());
+            assert_eq!(g.player[i].chosen, Some(k));
+            assert!(!g.player[i].boss)
+        }
+    }
+    assert!(g.player[1].hits > 10);
+    assert_eq!((g.page, g.winner()), (Page::Result, Some(1)));
+    assert_eq!(bout(&mut g).side.map(|s| s.stars), [0, 2]);
+    assert_eq!([g.player[0].total, g.player[1].hits], [asked; 2]);
+    g.advance(1.1);
+    g.pads(vec![(8, Up), (8, A)]);
+    assert_eq!((g.page, g.review), (Page::Review, 0))
+}
+/// Two sticks after the lobby, and a third one that has no side.
+#[cfg(test)]
+fn halaman_hewan() -> Game {
+    let mut g = Game::new(root());
+    (g.duel, g.course, g.mode) = (true, 1, ModeKind::Fight);
+    g.device_update(vec![
+        (7, "Xbox".into()),
+        (8, "PS".into()),
+        (9, "Ally".into()),
+    ]);
+    g.goto(Page::Lobby);
+    g.pads(vec![(7, Left), (8, Right), (7, A), (8, A)]);
+    assert_eq!((g.page, g.pick), (Page::Hero, [0, 1]));
+    g
+}
+#[test]
+fn tarung_pilih_hewan_dan_arena() {
+    let mut g = halaman_hewan();
+    // Everyone steers an own cursor. The third stick and the loose keyboard do nothing.
+    g.pads(vec![(9, Down), (7, Down), (9, A), (8, Lb), (8, Lb), (9, B)]);
+    assert!(g.outsider(KEYBOARD));
+    assert_eq!((g.page, g.pick, g.lock), (Page::Hero, [5, 9], [false; 2]));
+    // "Acak" stays a secret until it is locked.
+    assert_eq!([g.seen(0), g.seen(1)], [Some(5), None]);
+    g.pads(vec![(8, A), (8, Right), (8, Up)]);
+    assert_eq!((g.pick, g.lock), ([5, 9], [false, true]));
+    assert!(g.seen(1).is_some_and(|k| k < 9));
+    // B opens the lock again, even in the moment before the next page.
+    g.pads(vec![(8, B), (8, Up), (8, Lb), (8, A), (7, A)]);
+    assert_eq!((g.hero, g.lock), ([5, 3], [true; 2]));
+    g.pads(vec![(7, B)]);
+    g.advance(2.);
+    assert_eq!((g.page, g.lock), (Page::Hero, [false, true]));
+    // Both may take the same animal.
+    g.pads(vec![(7, Lb), (7, Lb), (7, Start)]);
+    g.advance(1.);
+    assert_eq!((g.page, g.hero, g.map), (Page::Arena, [3, 3], 0));
+    // One cursor for both, and B leads back with the animals still marked.
+    g.pads(vec![(9, Right), (7, Right), (8, Down), (8, Rb), (9, A)]);
+    assert_eq!((g.map, g.wait), (10, 0.));
+    g.pads(vec![(8, B)]);
+    assert_eq!((g.page, g.pick, g.lock), (Page::Hero, [3, 3], [false; 2]));
+    g.pads(vec![(8, A), (7, A)]);
+    g.advance(1.);
+    g.pads(vec![(7, A), (8, Right), (8, B)]);
+    assert_eq!((g.page, g.map), (Page::Arena, 10));
+    g.advance(0.5);
+    assert_eq!((g.page, g.count), (Page::Play, 5.));
+    assert_eq!((g.hero, g.arena), ([3, 3], 9));
+    // Playing again starts from the last picks.
+    g.finish();
+    g.advance(1.1);
+    g.pads(vec![(8, A)]);
+    assert_eq!((g.page, g.pick, g.map), (Page::Hero, [3, 3], 10));
+    // Back to the sides. Nobody has to take a seat again.
+    g.pads(vec![(7, B)]);
+    assert_eq!((g.page, g.seats), (Page::Lobby, [Some(7), Some(8)]));
+    g.pads(vec![(7, A), (8, A)]);
+    assert_eq!(g.page, Page::Hero);
+    // A stick that vanishes stops the picking, not a running duel.
+    g.device_update(vec![(7, "Xbox".into())]);
+    assert_eq!((g.page, g.resume, g.seats[1]), (Page::Lobby, false, None))
+}
+#[test]
+fn tarung_acak_berputar_lalu_berhenti() {
+    let (mut heroes, mut places) = (vec![], vec![]);
+    for _ in 0..300 {
+        let mut g = halaman_hewan();
+        g.pick = [CAST - 1; 2];
+        g.pads(vec![(7, A), (8, A)]);
+        g.advance(1.);
+        g.pads(vec![(8, A)]);
+        let mut seen = vec![g.glow()];
+        while g.page == Page::Arena {
+            g.advance(0.02);
+            seen.push(g.glow())
+        }
+        // It hops over many boxes, never over "Acak", and rests where the fight will be.
+        seen.pop();
+        assert!(seen.iter().all(|k| (1..PLACES).contains(k)));
+        assert!(seen[seen.len() - 25..].iter().all(|&k| k == g.arena + 1));
+        seen.dedup();
+        assert_eq!((seen.len(), g.map, g.page), (13, 0, Page::Play));
+        heroes.extend(g.hero);
+        places.push(g.arena)
+    }
+    for (all, n) in [(&mut heroes, CAST - 1), (&mut places, PLACES - 1)] {
+        all.sort();
+        all.dedup();
+        assert_eq!(*all, (0..n).collect::<Vec<_>>())
+    }
+}
+/// One keyboard for two, a stick that types keys, and the mouse.
+#[test]
+fn tarung_pilih_dengan_keyboard_dan_tetikus() {
+    let mut g = halaman_hewan();
+    g.reset_seats();
+    g.goto(Page::Lobby);
+    g.activate(3);
+    assert_eq!((g.page, g.kb), (Page::Hero, true));
+    // P1 picks first, then P2. Going back undoes one pick at a time.
+    let mut press = |key| {
+        g.keyboard(key);
+        (g.page, g.pick, g.lock)
+    };
+    press(Right);
+    assert_eq!(press(A), (Page::Hero, [1, 1], [true, false]));
+    press(Right);
+    assert_eq!(press(B), (Page::Hero, [1, 2], [false; 2]));
+    press(A);
+    assert_eq!(press(A).2, [true; 2]);
+    assert_eq!(press(B).2, [true, false]);
+    press(A);
+    g.advance(1.);
+    g.keyboard(Down);
+    g.keyboard(A);
+    g.advance(1.);
+    assert_eq!((g.page, g.hero, g.arena), (Page::Play, [1, 2], 7));
+    let mut g = halaman_hewan();
+    g.device_update(vec![(7, "Xbox".into())]);
+    g.advance(1.1);
+    g.keyboard(Right);
+    g.keyboard(A);
+    assert_eq!((g.page, g.seats), (Page::Hero, [Some(7), Some(KEYBOARD)]));
+    g.keyboard(Down);
+    assert_eq!(g.pick, [0, 6]);
+    // Clicks: P1's button, a box for P2, then a place.
+    g.activate(CAST);
+    g.activate(4);
+    assert_eq!((g.pick, g.lock), ([0, 4], [true; 2]));
+    g.activate(CAST + 1);
+    g.activate(8);
+    g.activate(2);
+    assert_eq!(g.hero, [0, 8]);
+    g.advance(1.);
+    g.activate(15);
+    g.activate(3);
+    g.advance(1.);
+    assert_eq!((g.page, g.arena), (Page::Play, 14))
+}
+/// Chance of a right answer, the usual seconds it takes and how much that varies.
+#[cfg(test)]
+type Anak = (f32, f32, f32);
+#[cfg(test)]
+fn banyak_laga(kids: [Anak; 2]) -> (f32, f32) {
+    let dice = macroquad::rand::RandGenerator::new();
+    dice.srand(2026);
+    let roll = || dice.gen_range(0.0001f32, 1.);
+    let (mut wins, mut steps) = (0, 0);
+    for _ in 0..1000 {
+        let mut b = Bout::new();
+        let mut plan = [(0., false); 2];
+        while !b.done() {
+            if b.advance(0.05, false) {
+                plan = kids.map(|(skill, usual, spread)| {
+                    let bell = (-2. * roll().ln()).sqrt() * (6.2832 * roll()).cos();
+                    (usual * (bell * spread).exp(), roll() < skill)
+                })
+            }
+            for (i, &(at, right)) in plan.iter().enumerate() {
+                if b.phase == Phase::Ask && b.t >= at {
+                    b.lock(i, right)
+                } else if b.late(i) {
+                    b.lock(i, false)
+                }
+            }
+            let sane = |s: &Side| (0..=100).contains(&s.hp) && s.power < 4 && s.stars < 3;
+            assert!(b.side.iter().all(sane) && b.acts.len() < 3);
+            assert!(b.round < 4 && b.asked < 90, "laga tidak selesai");
+            steps += 1
+        }
+        wins += usize::from(b.champ == Some(0));
+        assert_eq!(b.side[b.champ.unwrap()].stars, 2)
+    }
+    (wins as f32 / 10., steps as f32 * 0.05 / 60. / 1000.)
+}
+#[test]
+fn tarung_adil_dalam_seribu_laga() {
+    for skill in [0.55, 0.75, 0.92] {
+        let (win, minutes) = banyak_laga([(skill, 8., 0.45); 2]);
+        println!("setara {skill}: P1 menang {win:.1}%, {minutes:.1} menit");
+        assert!((42. ..=58.).contains(&win), "{win}")
+    }
+    // The other one can always read for twelve seconds, so a wild guess must not pay.
+    let (tebak, lambat) = ((0.25, 1., 0.01), (0.95, 11., 0.35));
+    for (name, kids) in [
+        (
+            "asal tebak detik ke-1, lawan 70% 6 detik",
+            [tebak, (0.7, 6., 0.45)],
+        ),
+        (
+            "asal tebak detik ke-1, lawan 70% 9 detik",
+            [tebak, (0.7, 9., 0.45)],
+        ),
+        (
+            "teliti 95% 11 detik, lawan 75% 6 detik",
+            [lambat, (0.75, 6., 0.4)],
+        ),
+        (
+            "teliti 90% 8 detik, lawan 75% 6 detik",
+            [(0.9, 8., 0.35), (0.75, 6., 0.4)],
+        ),
+    ] {
+        let (win, minutes) = banyak_laga(kids);
+        println!("{name}: menang {win:.1}%, {minutes:.1} menit");
+        assert!(kids[0].0 > 0.25 || win < 10., "{win}")
+    }
+}
+/// A duel is a race. Its questions are read in one glance, from every subject.
+#[test]
+fn soal_tarung_singkat() {
+    let mut lib = Library::new(root());
+    for c in (0..COURSES.len()).filter(|&c| c != LISTEN) {
+        for seat in [1, 2] {
+            let read: Vec<usize> = (0..40)
+                .map(|_| {
+                    let q = lib.next(c, 5, 0, seat, true).unwrap();
+                    let more = q.visual["prompt"].as_str().unwrap_or("");
+                    q.text.chars().count() + more.chars().count()
+                })
+                .collect();
+            let few = matches!(c, 8 | 9 | 11..);
+            println!("{c} {:?}", read.iter().max());
+            assert!(few || read.iter().all(|&n| n <= 60), "{c}: {read:?}")
+        }
+    }
+}
+/// One question for both. The first right answer takes 250, a wrong one costs 100.
+#[test]
+fn cerdas_cermat() {
+    let start = || {
+        let mut g = duel_stik(ModeKind::Buzz);
+        g.grade = [6, 4];
+        g.start();
+        g.advance(5.);
+        assert_eq!(g.player[0].q.id, g.player[1].q.id);
+        assert_eq!([g.player[0].cursor, g.player[1].cursor], [EMPTY; 2]);
+        g
+    };
+    let points = |g: &Game| [g.player[0].score, g.player[1].score];
+    let next = |g: &mut Game| {
+        let old = g.player[0].q.id.clone();
+        g.advance(crate::cermat::SHOW);
+        assert!(g.open(0) && g.open(1) && g.player[0].q.id != old);
+        assert_eq!(g.player[0].q.id, g.player[1].q.id)
+    };
+    let mut g = start();
+    // The slower one gets nothing, even with the right answer.
+    let right = g.player[0].q.correct;
+    g.answer(1, Some(right));
+    g.answer(0, Some(right));
+    assert_eq!((points(&g), g.player[0].total), ([0, 250], 0));
+    next(&mut g);
+    // Wrong: below zero, no answer shown, and ten seconds for the other one.
+    let right = g.player[0].q.correct;
+    let wrong = (right + 1) % 4;
+    g.answer(0, Some(wrong));
+    assert_eq!(points(&g), [-100, 250]);
+    assert!(g.player[0].feedback <= 0. && !g.open(0) && g.open(1));
+    assert_eq!(g.quiz.as_ref().unwrap().left, 10.);
+    // The first one is out, and nobody can repeat the wrong answer.
+    g.answer(0, Some(right));
+    g.answer(1, Some(wrong));
+    assert_eq!((points(&g), g.player[1].total), ([-100, 250], 1));
+    g.pads(vec![(2, Right), (2, A)]);
+    assert!(g.player[1].chosen.is_some_and(|k| k != wrong) && g.player[0].feedback > 0.);
+    next(&mut g);
+    // Both wrong, then both silent.
+    let before = points(&g);
+    let right = g.player[0].q.correct;
+    g.answer(1, Some((right + 1) % 4));
+    g.answer(0, Some((right + 2) % 4));
+    assert_eq!(points(&g), before.map(|n| n - 100));
+    next(&mut g);
+    let before = points(&g);
+    g.advance(LIMIT);
+    assert_eq!((points(&g), g.player[0].chosen), (before, None));
+    // No help in a race.
+    next(&mut g);
+    for key in [Lb, Rb, Lt] {
+        g.pads(vec![(1, key)])
+    }
+    assert!(g.player[0].hidden.is_empty() && g.player[0].hint == 0 && g.offers(0).is_empty());
+    // Fifteen questions, then the higher score wins, also below zero.
+    let mut g = start();
+    for n in 1..=crate::cermat::ASKS {
+        assert_eq!((g.page, g.quiz.as_ref().unwrap().asked), (Page::Play, n));
+        let right = g.player[0].q.correct;
+        g.answer(0, Some((right + 1) % 4));
+        g.advance(10.);
+        g.advance(crate::cermat::SHOW)
+    }
+    assert_eq!(
+        (g.page, points(&g), g.winner()),
+        (Page::Result, [-1500, 0], Some(1))
+    );
+}
+/// Children press anything, in any order. The rules hold, and home is always in reach.
+#[test]
+fn bocah_asal_pencet() {
+    let mut been = std::collections::HashMap::new();
+    let mut g = Game::new(root());
+    for seed in 0..300 {
+        let mut kid = crate::bocah::Bocah::new(seed);
+        kid.keen = seed % 3 == 0;
+        for _ in 0..if kid.keen { 20_000 } else { 4_000 } {
+            let dt = [0.016, 0.05, 0.05, 0.25][kid.n(4)];
+            if let Err(e) = kid.frame(&mut g, dt) {
+                panic!("benih {seed}: {e}")
+            }
+        }
+        if let Err(e) = kid.home(&mut g) {
+            panic!("benih {seed}: {e}")
+        }
+        for (page, n) in kid.been {
+            *been.entry(page).or_insert(0) += n
+        }
+    }
+    println!("{been:#?}");
+    assert!(been.contains_key("Juara Tarung") && been.len() > 20)
+}
+#[test]
+fn soal_tidak_berulang() {
+    let path = std::env::temp_dir().join(format!("riwayat-{}.txt", std::process::id()));
+    for c in [2, 3, 8, MIX] {
+        let _ = std::fs::remove_file(&path);
+        let mut ids = std::collections::HashSet::new();
+        let mut facts = std::collections::HashSet::new();
+        // Three launches of the game, forty questions each.
+        for launch in 0..3 {
+            let mut lib = Library::new(root());
+            lib.remember(&path);
+            let mut now = vec![];
+            for _ in 0..40 {
+                let q = lib.next(c, 5, 0, 0, false).unwrap();
+                assert!(ids.insert(q.id.clone()), "{} keluar dua kali", q.id);
+                if std::env::var_os("LIHAT").is_some() && launch == 0 {
+                    println!("{} | {} | {}", q.id, q.topic, q.text);
+                }
+                if q.visual["peraga"].is_object() {
+                    // Another model with other numbers is a new puzzle.
+                    continue;
+                }
+                let old = q.facts.iter().find(|f| facts.contains(*f));
+                assert!(old.is_none(), "{} mengulang {old:?}", q.id);
+                now.extend(q.facts)
+            }
+            facts.extend(now)
+        }
+    }
+    let _ = std::fs::remove_file(&path);
+}
+#[test]
+fn contoh_peraga_lengkap() {
+    for s in crate::peraga::SAMPLES {
+        crate::peraga::check(&serde_json::from_str(s).unwrap()).expect(s)
+    }
+    for s in [
+        "{}",
+        r#"{"model":"planet","sorot":8}"#,
+        r#"{"model":"robot","petak":[3,3],"awal":[3,0,"kanan"],"titik":{},"program":"M"}"#,
+    ] {
+        assert!(
+            crate::peraga::check(&serde_json::from_str(s).unwrap()).is_err(),
+            "{s}"
+        )
+    }
+}
+/// In Cerdas Cermat P1 of grade 6 got the diagram of another question.
+#[test]
+fn gambar_soal_dari_kelas_soalnya() {
+    for (mode, grade, want) in [
+        (ModeKind::Buzz, [6, 4], [4, 4]),
+        (ModeKind::Buzz, [4, 6], [4, 4]),
+        (ModeKind::Learn, [6, 4], [6, 4]),
+    ] {
+        let mut g = Game::new(root());
+        (g.duel, g.course, g.mode, g.grade) = (true, 1, mode, grade);
+        g.seats = [Some(1), Some(2)];
+        g.start();
+        assert_eq!([0, 1].map(|i| g.player[i].q.grade), want)
+    }
+}
+/// Right, Down, A picks a side and a grade in the lobby. After a stick was lost it ended the duel.
+#[test]
+fn stik_pengganti_tidak_mengakhiri_duel() {
+    let pad = |id: u32| (id, "Xbox".to_string());
+    for key in [Up, Down] {
+        let mut g = Game::new(root());
+        (g.duel, g.course) = (true, 1);
+        g.device_update(vec![pad(1), pad(2)]);
+        g.seats = [Some(1), Some(2)];
+        g.start();
+        g.advance(5.);
+        g.player[0].score = 4200;
+        g.device_update(vec![pad(1)]);
+        g.device_update(vec![pad(1), pad(3)]);
+        g.advance(1.1);
+        for k in [Right, key, A] {
+            g.pads(vec![(3, k)])
+        }
+        assert_eq!(
+            (g.page, g.player[0].score, g.switch),
+            (Page::Play, 4200, false)
+        );
+        assert_eq!((g.seats, g.grade), ([Some(1), Some(3)], [4, 4]))
+    }
+}
+/// Without any stick "Ganti stik" led a keyboard duel into a lobby with one row and no way back.
+#[test]
+fn duel_keyboard_tidak_buntu() {
+    let mut g = Game::new(root());
+    (g.duel, g.course) = (true, 1);
+    g.goto(Page::Lobby);
+    g.activate(3);
+    g.advance(5.);
+    g.back();
+    g.advance(1.1);
+    assert_eq!((g.page, g.kb, g.swaps()), (Page::Pause, true, false));
+    g.activate(3);
+    assert_eq!(g.page, Page::Pause);
+    for _ in 0..12 {
+        g.keyboard(Right);
+        assert_ne!(g.sel, 3)
+    }
+    g.device_update(vec![(1, "Xbox".into())]);
+    assert!(g.swaps())
+}
+/// "Jawab langsung dengan A B X Y" is for sticks. Esc of a keyboard arrives as B.
+#[test]
+fn alternate_hanya_untuk_stik() {
+    let mut g = Game::new(root());
+    for key in [Rt, A, A, A, A] {
+        g.keyboard(key)
+    }
+    assert_eq!((g.page, g.alt[0]), (Page::Play, false));
+    let mut g = Game::new(root());
+    g.device_update(vec![(7, "Xbox".into())]);
+    for key in [Rt, A, A, A, A] {
+        g.pads(vec![(7, key)])
+    }
+    assert_eq!((g.page, g.alt[0]), (Page::Play, true))
+}
+/// Every pin on the map can be reached with the stick, and no arrow throws the owl far off.
+#[test]
+fn peta_pelajaran_terjangkau_stik() {
+    let go = |from: usize, key| {
+        let mut g = Game::new(root());
+        g.goto(Page::Course);
+        g.sel = from;
+        g.keyboard(key);
+        g.sel
+    };
+    for from in 0..COURSES.len() {
+        let mut seen = vec![from];
+        let mut n = 0;
+        while n < seen.len() {
+            for key in [Up, Down, Left, Right] {
+                let k = go(seen[n], key);
+                if !seen.contains(&k) {
+                    seen.push(k)
+                }
+            }
+            n += 1
+        }
+        assert_eq!(seen.len(), COURSES.len(), "dari {}", COURSES[from].1);
+        let (a, b) = (go(from, Right), go(from, Left));
+        assert!(SPOTS[a].0 >= SPOTS[from].0 && SPOTS[b].0 <= SPOTS[from].0)
+    }
+}
+/// No planets in Matematika: a model belongs to the subjects that teach it.
+#[test]
+fn peraga_cocok_dengan_pelajaran() {
+    let all: Vec<usize> = (0..COURSES.len()).filter(|&c| c != MIX).collect();
+    for c in all {
+        for g in if c == LISTEN { 4..=4 } else { 4..=6 } {
+            let mut lib = Library::new(root());
+            for (id, model) in lib.models(c, g).unwrap() {
+                let home: &[&str] = match model.as_str() {
+                    "planet" => &["ipa", "ipas", "umum", "en"],
+                    "bulan" | "zat" | "apung" | "rangkaian" => &["ipa", "ipas", "umum"],
+                    "pulau" => &["geo", "map", "ipas", "umum"],
+                    // Clocks, cards, scales and the like carry sums in any subject.
+                    _ => continue,
+                };
+                assert!(home.contains(&COURSES[c].0), "{id} memakai {model}")
+            }
+        }
+    }
+}
+/// A long evening with one subject keeps bringing new facts.
+#[test]
+fn soal_panjang_tetap_baru() {
+    for c in [0, 5, 7] {
+        let mut lib = Library::new(root());
+        let mut facts = std::collections::HashSet::new();
+        let mut again = 0;
+        for _ in 0..600 {
+            let q = lib.next(c, 5, 0, 0, false).unwrap();
+            // The fact of a moving model is only its kind, each question has other numbers.
+            let model = q.visual["peraga"].is_object();
+            again += usize::from(!model && q.facts.iter().any(|f| facts.contains(f)));
+            assert!(facts.insert(q.id.clone()), "{} dua kali", q.id);
+            facts.extend(q.facts)
+        }
+        println!("{}: {again} dari 600 mengulang fakta", COURSES[c].1);
+        assert!(again < 100, "{}: {again}", COURSES[c].1)
+    }
+}
+#[test]
+#[ignore]
+fn soal_cepat() {
+    for (c, name) in [
+        (1, "math"),
+        (MIX, "campuran"),
+        (6, "listening"),
+        (3, "peta"),
+    ] {
+        let mut lib = Library::new(root());
+        let t = std::time::Instant::now();
+        lib.next(c, 5, 0, 0, false).unwrap();
+        let first = t.elapsed();
+        let mut worst = std::time::Duration::ZERO;
+        for _ in 0..60 {
+            let t = std::time::Instant::now();
+            lib.next(c, 5, 0, 0, false).unwrap();
+            worst = worst.max(t.elapsed())
+        }
+        println!("{name}: pertama {first:?}, sesudahnya paling lama {worst:?}")
+    }
+}
+/// The cursor goes where the stick points, on every page, and nothing is out of reach.
+#[test]
+fn arah_menyerong_dan_semua_tombol_terjangkau() {
+    let ways = [Up, Down, Left, Right, UpLeft, UpRight, DownLeft, DownRight];
+    for duel in [false, true] {
+        for page in [
+            Page::Home,
+            Page::Course,
+            Page::Mode,
+            Page::Grade,
+            Page::Level,
+            Page::Chapter,
+            Page::Book,
+            Page::Pause,
+            Page::Result,
+        ] {
+            let mut g = Game::new(root());
+            let count = match page {
+                Page::Home | Page::Chapter => 7,
+                Page::Course => COURSES.len(),
+                Page::Book => 9,
+                Page::Pause => 6,
+                Page::Result => 4,
+                _ => 3,
+            };
+            (g.duel, g.kb) = (duel, true);
+            let count = if page == Page::Mode { g.modes() } else { count };
+            let hole = match page {
+                Page::Pause => Some(3),
+                Page::Result if !duel => Some(2),
+                _ => None,
+            };
+            let mut seen = vec![0];
+            for at in 0.. {
+                let Some(&from) = seen.get(at) else { break };
+                for key in ways {
+                    (g.page, g.sel) = (page, from);
+                    g.key(0, key);
+                    assert!(
+                        g.sel < count && Some(g.sel) != hole,
+                        "{page:?} {from} {key:?}"
+                    );
+                    if !seen.contains(&g.sel) {
+                        seen.push(g.sel)
+                    }
+                }
+            }
+            let all = count - usize::from(hole.is_some());
+            assert_eq!(seen.len(), all, "{page:?} {seen:?}")
+        }
+    }
+    let mut g = Game::new(root());
+    let mut press = |page, sel, key| {
+        (g.page, g.sel) = (page, sel);
+        g.key(0, key);
+        g.sel
+    };
+    assert_eq!(press(Page::Pause, 0, DownRight), 4);
+    assert_eq!(press(Page::Pause, 5, UpLeft), 1);
+    assert_eq!(press(Page::Pause, 2, Right), 2);
+    assert_eq!(press(Page::Chapter, 3, DownRight), 6);
+    assert_eq!(press(Page::Home, 2, DownLeft), 3);
+    // "Keluar" may not be one sloppy push away from the first button.
+    for key in ways {
+        assert_ne!(press(Page::Home, 0, key), 6, "{key:?}")
+    }
+    // The animals and the places stop at the edge instead of starting over.
+    let mut g = halaman_hewan();
+    g.pick = [0, 4];
+    g.pads(vec![(7, DownRight), (8, RightDown), (8, Right)]);
+    assert_eq!(g.pick, [6, 9]);
+}
+#[test]
+fn tarung_menyerong() {
+    let mut g = laga();
+    let long = "Jawaban ini sengaja dibuat panjang supaya tidak muat dalam satu baris";
+    g.player[0].q.options = vec![long.into(); 4];
+    // From nothing straight into the corner, then across.
+    for (key, k, back) in [
+        (UpLeft, 0, 3),
+        (RightUp, 1, 2),
+        (DownLeft, 2, 1),
+        (DownRight, 3, 0),
+    ] {
+        g.player[0].cursor = EMPTY;
+        g.pads(vec![(1, key)]);
+        assert_eq!(g.player[0].cursor, k);
+        g.pads(vec![(1, key)]);
+        assert_eq!((g.player[0].cursor, g.player[0].aim), (k, None));
+        let (x, y) = key.way().unwrap();
+        let other = [UpLeft, UpRight, DownLeft, DownRight].into_iter();
+        let other = other.filter(|o| o.way() == Some((-x, -y))).last().unwrap();
+        g.pads(vec![(1, other)]);
+        assert_eq!(g.player[0].cursor, back)
+    }
+    // To the right of B there is nothing. It used to fall back to C.
+    g.player[0].cursor = 1;
+    g.pads(vec![(1, Right)]);
+    assert_eq!(g.player[0].cursor, 1);
+    // In one row or one column the stronger axis counts, as before.
+    g.player[0].q.options = ["12", "15", "9", "30"].map(String::from).to_vec();
+    g.pads(vec![(1, RightDown)]);
+    assert_eq!(g.player[0].cursor, 2);
+    let mut g = duel_stik(ModeKind::Learn);
+    g.pads(vec![(1, DownLeft), (1, DownRight), (1, UpRight)]);
+    assert_eq!(g.player[0].cursor, 1)
 }

@@ -38,3 +38,15 @@ Gambar kecil untuk kartu mode, kartu kecepatan, dan lobi. Kanvas 120 x 104, urut
 <g id="ketik">
 <rect x="2" y="24" width="116" height="62" rx="13" fill="#3d4f7c"/><g fill="#fff"><rect x="13" y="34" width="14" height="12" rx="3"/><rect x="33" y="34" width="14" height="12" rx="3"/><rect x="53" y="34" width="14" height="12" rx="3"/><rect x="73" y="34" width="14" height="12" rx="3"/><rect x="93" y="34" width="14" height="12" rx="3"/><rect x="13" y="52" width="14" height="12" rx="3"/><rect x="93" y="52" width="14" height="12" rx="3"/><rect x="33" y="52" width="54" height="12" rx="3"/></g><rect x="33" y="70" width="54" height="8" rx="3" fill="#a6efd3"/>
 </g>
+
+<g id="tarung">
+<path fill="#ffa566" d="M60-4L71 13 90 3 91 24 113 26 102 45 120 58 100 67 105 88 84 86 76 106 60 92 44 106 36 86 15 88 20 67 0 58 18 45 7 26 29 24 30 3 49 13Z"/><path fill="#ffe08a" d="M60 8L69 22 84 14 85 31 103 33 94 47 108 57 92 65 96 80 79 79 73 95 60 84 47 95 41 79 24 80 28 65 12 57 26 47 17 33 35 31 36 14 51 22Z"/>
+<path fill="#ee7f93" d="M46 72Q32 62 34 44Q36 24 58 24H68Q88 24 88 46Q88 62 78 72Z"/><path fill="#ff97a8" d="M48 68Q38 60 40 44Q42 29 58 29H67Q83 29 83 46Q83 60 75 68Z"/><path fill="#ee7f93" d="M34 42Q22 42 24 54Q26 66 42 66H52Q62 66 62 56Q62 48 54 48H44Z"/><path fill="#ffb9c4" d="M34 47Q28 48 29 54Q31 61 42 61H52Q57 61 57 56Q57 52 53 52H42Z"/>
+<rect x="43" y="70" width="38" height="17" rx="6" fill="#5a80c2"/><rect x="48" y="75" width="28" height="7" rx="3" fill="#fff"/>
+</g>
+
+<g id="bel">
+<path fill="none" stroke="#ffa566" stroke-width="7" stroke-linecap="round" d="M14 34L2 26M22 14L14 2M106 34L118 26M98 14L106 2"/>
+<path fill="#ee7f93" d="M22 72Q22 24 60 24T98 72Z"/><path fill="#ff97a8" d="M30 68Q30 31 60 31T90 68Z"/><path fill="#fff" d="M39 58Q39 41 53 38Q59 38 57 43Q47 46 46 58Q42 63 39 58Z"/>
+<circle cx="60" cy="18" r="9" fill="#5a80c2"/><rect x="8" y="70" width="104" height="30" rx="13" fill="#5a80c2"/><rect x="18" y="78" width="84" height="9" rx="4.5" fill="#a9c4f0"/>
+</g>

@@ -1,5 +1,6 @@
 //! Native stereo mixer, single Windows output and sample clock. No system
 //! volume changes. The game only posts commands, never waits on playback.
+use crate::bank::{shuffle, COURSES};
 use std::{
     collections::{HashMap, VecDeque},
     f32::consts::TAU,
@@ -10,7 +11,7 @@ use std::{
         Arc,
     },
     thread::{self, JoinHandle},
-    time::Duration,
+    time::{Duration, Instant},
 };
 const RATE: u32 = 44100;
 const VOICE: u32 = RATE / 2; // Listening clips
@@ -21,23 +22,149 @@ const BPM: [f64; 3] = [82., 84., 92.];
 const MUSIC: f32 = 0.14;
 /// Spoken words, on the speaker's own side and on the other one.
 const WORD: [f32; 2] = [0.95, 0.78];
+/// Fight effects at full level, about as loud as the answer chimes.
+const HIT: f32 = 0.42;
+/// Loudest sum of all fight effects. Leaves room for music and chimes.
+const HITS_MAX: f32 = 0.6;
 type Clip = Arc<[i16]>;
-/// Menu, solo and duel. The release packages carry the
-/// files. A build without them plays the synthesized tunes below.
-const SONGS: [&str; 3] = ["menu", "jelajah", "kejar"];
+/// Every song file runs at 92 beats a minute, starts on a beat and lasts whole bars, so
+/// two of them always meet in step. The release packages carry the files. A build
+/// without them plays the synthesized tunes below.
+const BEAT: usize = RATE as usize * 60 / 92;
+/// Frames from one song into the next: one bar.
+const FADE: usize = 4 * BEAT;
+/// Themes: 0 is the menu, then the subjects in order, then the fight.
+pub const FIGHT: usize = COURSES.len() + 1;
+fn folder(theme: usize) -> &'static str {
+    match theme {
+        0 => "menu",
+        FIGHT => "tarung",
+        _ => COURSES[theme - 1].0,
+    }
+}
+/// The files of one theme in random order. A song returns only after all the others.
+#[derive(Clone, Default)]
+struct Bag {
+    left: Vec<PathBuf>,
+    last: PathBuf,
+}
+impl Bag {
+    fn draw(&mut self, music: &Path, theme: usize) -> Option<PathBuf> {
+        if self.left.is_empty() {
+            let list = |name: &str| -> Vec<PathBuf> {
+                let files = std::fs::read_dir(music.join(name)).into_iter().flatten();
+                let files = files.flatten().map(|f| f.path());
+                files
+                    .filter(|f| f.extension().is_some_and(|e| e == "ogg"))
+                    .collect()
+            };
+            self.left = list(folder(theme));
+            if self.left.is_empty() {
+                self.left = list("menu")
+            }
+            shuffle(&mut self.left);
+            if self.left.last() == Some(&self.last) {
+                self.left.rotate_right(1)
+            }
+        }
+        self.last = self.left.pop()?;
+        Some(self.last.clone())
+    }
+}
+/// One song, decoded packet by packet while it plays.
+struct Track {
+    theme: usize,
+    packets: Box<dyn Iterator<Item = Vec<i16>> + Send>,
+    part: Vec<i16>,
+    at: usize,
+    frame: usize,
+    end: usize,
+}
+impl Track {
+    fn open(theme: usize, path: &Path) -> Option<Self> {
+        let bytes = std::fs::read(path).ok()?;
+        // The last page of the file knows the length.
+        let page = bytes.windows(4).rposition(|w| w == b"OggS")?;
+        let end = u64::from_le_bytes(bytes.get(page + 6..page + 14)?.try_into().ok()?);
+        let packets = Box::new(packets(std::io::Cursor::new(bytes))?);
+        Some(Self::new(theme, packets, end as usize))
+    }
+    fn new(theme: usize, packets: Box<dyn Iterator<Item = Vec<i16>> + Send>, end: usize) -> Self {
+        Self {
+            theme,
+            packets,
+            part: vec![],
+            at: 0,
+            frame: 0,
+            end,
+        }
+    }
+    fn next(&mut self) -> Option<[f32; 2]> {
+        while self.at + 1 >= self.part.len() {
+            (self.part, self.at) = (self.packets.next()?, 0)
+        }
+        let out = [self.part[self.at], self.part[self.at + 1]];
+        self.at += 2;
+        self.frame += 1;
+        Some(out.map(|s| s as f32 / 32768.))
+    }
+}
+/// Fight effects and their level. musik/laga/<name>.ogg replaces the drawn sound.
+const HITS: [(&str, f32); 29] = [
+    ("pukul1", 0.85),
+    ("pukul2", 0.85),
+    ("pukul3", 0.8),
+    ("ayun", 0.4),
+    ("ekor", 0.8),
+    ("lompat", 0.5),
+    ("hentak", 0.95),
+    ("seruduk", 0.9),
+    ("lidah", 0.55),
+    ("hindar", 0.5),
+    ("bentrok", 0.7),
+    ("jatuh", 0.8),
+    ("pusing", 0.4),
+    ("peluit", 0.45),
+    ("tenaga", 0.5),
+    ("pamungkas", 1.),
+    ("gong", 0.75),
+    ("sorak", 0.6),
+    ("ko", 1.),
+    ("detik", 0.45),
+    ("kesal", 0.6),
+    ("menang", 0.8),
+    ("telur", 0.7),
+    ("durian", 0.9),
+    ("pasir", 0.5),
+    ("auman", 0.65),
+    ("trompet", 0.5),
+    ("air", 0.5),
+    ("angin", 0.5),
+];
 
 #[derive(Clone, Copy, PartialEq)]
 struct Settings {
-    level: usize,
+    song: usize,
     music: bool,
     effects: bool,
     paused: bool,
+}
+impl Settings {
+    /// Synthesized tune: menu, subject or fight.
+    fn mood(&self) -> usize {
+        match self.song {
+            0 => 0,
+            FIGHT => 2,
+            _ => 1,
+        }
+    }
 }
 enum Message {
     Set(Settings),
     Effect(Effect),
     Word(Clip, usize),
-    Song(usize, Clip),
+    Song(Track),
+    Hit(usize, Clip),
     Hush,
     Stop,
 }
@@ -51,6 +178,7 @@ enum Effect {
     Tick,
     Count,
     Clap,
+    Hit(usize),
 }
 
 pub struct Audio {
@@ -62,28 +190,37 @@ pub struct Audio {
 impl Audio {
     pub fn new(root: &Path) -> Self {
         let (tx, rx) = mpsc::channel();
-        let files = SONGS.map(|s| root.join(format!("musik/{s}.ogg")));
-        let synth = !files.iter().all(|f| f.exists());
+        let music = root.join("musik");
+        let hits = music.join("laga");
+        let (ask, asked) = mpsc::channel();
+        let ask = Bag::default().draw(&music, 0).map(|_| ask);
         let settings = Settings {
-            level: 0,
+            song: 0,
             music: false,
             effects: false,
             paused: true,
         };
         let worker = thread::Builder::new()
             .name("Suara".into())
-            .spawn(move || run(rx, settings, synth))
+            .spawn(move || run(rx, settings, ask))
             .ok();
-        if !synth {
-            let tx = tx.clone();
-            thread::spawn(move || {
-                for (k, file) in files.iter().enumerate() {
-                    if let Some(clip) = song(file) {
-                        let _ = tx.send(Message::Song(k, clip));
-                    }
+        let load = tx.clone();
+        thread::spawn(move || {
+            for k in 0..HITS.len() {
+                let _ = load.send(Message::Hit(k, hit(&hits, k)));
+            }
+        });
+        let load = tx.clone();
+        thread::spawn(move || {
+            let mut bags = vec![Bag::default(); FIGHT + 1];
+            for theme in asked {
+                let files = std::iter::from_fn(|| bags[theme].draw(&music, theme));
+                // Skips a broken file, gives up when nothing opens.
+                if let Some(t) = files.take(9).find_map(|f| Track::open(theme, &f)) {
+                    let _ = load.send(Message::Song(t));
                 }
-            });
-        }
+            }
+        });
         Self {
             tx,
             worker,
@@ -91,9 +228,9 @@ impl Audio {
             clips: HashMap::new(),
         }
     }
-    pub fn set(&mut self, level: usize, musik: bool, efek: bool, jeda: bool) {
+    pub fn set(&mut self, song: usize, musik: bool, efek: bool, jeda: bool) {
         let next = Settings {
-            level: level.min(2),
+            song,
             music: musik,
             effects: efek,
             paused: jeda,
@@ -116,7 +253,10 @@ impl Audio {
             "tick" => Effect::Tick,
             "count" => Effect::Count,
             "clap" => Effect::Clap,
-            _ => return,
+            _ => match HITS.iter().position(|h| h.0 == name) {
+                Some(k) => Effect::Hit(k),
+                None => return,
+            },
         };
         let _ = self.tx.send(Message::Effect(effect));
     }
@@ -161,18 +301,407 @@ impl Drop for Audio {
     }
 }
 /// Interleaved stereo at RATE. Anything else would play at the wrong speed.
-fn song(path: &Path) -> Option<Clip> {
-    let file = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+fn packets<R>(file: R) -> Option<impl Iterator<Item = Vec<i16>>>
+where
+    R: std::io::Read + std::io::Seek,
+{
     let mut ogg = lewton::inside_ogg::OggStreamReader::new(file).ok()?;
     let head = &ogg.ident_hdr;
-    if (head.audio_sample_rate, head.audio_channels) != (RATE, 2) {
-        return None;
-    }
-    let mut all = vec![];
-    while let Some(packet) = ogg.read_dec_packet_itl().ok()? {
-        all.extend(packet)
-    }
+    let fits = (head.audio_sample_rate, head.audio_channels) == (RATE, 2);
+    fits.then(|| std::iter::from_fn(move || ogg.read_dec_packet_itl().ok()?))
+}
+fn song(path: &Path) -> Option<Clip> {
+    let file = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+    let all: Vec<_> = packets(file)?.flatten().collect();
     (!all.is_empty()).then(|| all.into())
+}
+fn hit(dir: &Path, k: usize) -> Clip {
+    song(&dir.join(format!("{}.ogg", HITS[k].0))).unwrap_or_else(|| draw(&strokes(HITS[k].0)))
+}
+#[derive(Clone, Copy, PartialEq)]
+enum Tone {
+    Thud,
+    Snap,
+    Air,
+    Ding,
+    Glide,
+    Boing,
+    Horn,
+    Mutter,
+}
+/// Tone, start and length in seconds, first and last Hz, gain.
+type Stroke = (Tone, f32, f32, f32, f32, f32);
+/// Cartoon sounds, padded on purpose. Nothing here may sound like pain.
+fn strokes(name: &str) -> Vec<Stroke> {
+    use Tone::*;
+    let bump = |at: f32, g: f32| {
+        [
+            (Thud, at, 0.34, 230., 76., g),
+            (Snap, at, 0.09, 620., 260., 0.4 * g),
+        ]
+    };
+    let bells = |at: f32, gap: f32, len: f32, g: f32, notes: &'static [f32]| {
+        (0..notes.len()).map(move |i| (Ding, at + i as f32 * gap, len, notes[i], notes[i], g))
+    };
+    let boom = [
+        (Thud, 0., 0.75, 260., 62., 1.2),
+        (Snap, 0., 0.22, 700., 220., 0.5),
+    ];
+    match name {
+        "pukul1" => vec![
+            (Thud, 0., 0.24, 290., 88., 1.),
+            (Snap, 0., 0.06, 900., 420., 0.5),
+            (Boing, 0.04, 0.2, 250., 180., 0.25),
+        ],
+        "pukul2" => vec![
+            (Thud, 0., 0.28, 230., 78., 1.),
+            (Snap, 0., 0.08, 520., 260., 0.5),
+            (Glide, 0.05, 0.08, 330., 880., 0.3),
+        ],
+        "pukul3" => vec![
+            (Thud, 0., 0.2, 330., 110., 0.9),
+            (Glide, 0., 0.13, 460., 330., 0.5),
+            (Glide, 0.09, 0.11, 880., 1320., 0.16),
+        ],
+        "ayun" => vec![(Air, 0., 0.3, 450., 1700., 1.)],
+        "ekor" => {
+            let mut v = vec![
+                (Air, 0., 0.5, 240., 1000., 0.9),
+                (Air, 0.14, 0.42, 900., 300., 0.6),
+            ];
+            v.extend(bump(0.42, 0.7));
+            v
+        }
+        "lompat" => vec![(Boing, 0., 0.42, 210., 640., 1.)],
+        "hentak" => {
+            let mut v = vec![
+                (Thud, 0., 0.5, 220., 62., 1.),
+                (Snap, 0., 0.16, 420., 180., 0.5),
+            ];
+            // Pebbles settle, each one later and quieter.
+            v.extend((0..8).map(|i| {
+                let i = i as f32;
+                let hz = 1900. + i * 617. % 1300.;
+                (
+                    Snap,
+                    0.15 + i * (0.045 + i * 0.006),
+                    0.035,
+                    hz,
+                    hz,
+                    0.4 / (1. + i * 0.35),
+                )
+            }));
+            v
+        }
+        "seruduk" => {
+            // Hooves speed up toward the bump.
+            let mut v: Vec<Stroke> = (0..9)
+                .flat_map(|i| {
+                    let i = i as f32;
+                    let at = i * (0.165 - i * 0.0075);
+                    let g = 0.28 + i * 0.03;
+                    [
+                        (Thud, at, 0.09, 230., 110., g),
+                        (Snap, at, 0.03, 800., 500., 0.6 * g),
+                    ]
+                })
+                .collect();
+            v.extend(bump(1., 1.));
+            v.push((Boing, 1.06, 0.26, 190., 130., 0.25));
+            v
+        }
+        "lidah" => vec![
+            (Glide, 0., 0.16, 280., 1250., 0.7),
+            (Glide, 0.17, 0.09, 1300., 480., 0.6),
+            (Snap, 0.25, 0.05, 1500., 800., 0.6),
+            (Thud, 0.25, 0.09, 420., 210., 0.5),
+        ],
+        "hindar" => {
+            let mut v = vec![(Air, 0., 0.28, 700., 3000., 0.7)];
+            v.extend(bells(0.2, 0.07, 0.4, 0.3, &[1568., 2093.]));
+            v
+        }
+        "bentrok" => {
+            let mut v = vec![
+                (Thud, 0., 0.14, 330., 130., 0.7),
+                (Glide, 0., 0.05, 760., 620., 0.6),
+                (Snap, 0., 0.05, 1700., 1000., 0.4),
+            ];
+            v.extend(bells(0.01, 0.05, 0.8, 0.3, &[1047., 1319., 1568.]));
+            v
+        }
+        "jatuh" => {
+            let mut v = vec![(Boing, 0.05, 0.28, 170., 120., 0.25)];
+            v.extend(bump(0., 1.));
+            v.extend(bump(0.38, 0.45));
+            v.extend(bump(0.63, 0.2));
+            v
+        }
+        "pusing" => {
+            let mut v: Vec<Stroke> = [0., 0.11, 0.62, 0.73, 1.24, 1.35]
+                .map(|at| (Glide, at, 0.07, 1900., 2600., 0.3))
+                .into();
+            v.extend(bells(0., 0.21, 0.5, 0.35, &PUSING));
+            v
+        }
+        "peluit" => vec![(Glide, 0., 0.95, 1450., 380., 1.)],
+        "tenaga" => {
+            let mut v = vec![
+                (Air, 0., 1.1, 400., 2600., 0.18),
+                (Glide, 0., 0.95, 262., 523., 0.25),
+            ];
+            v.extend(bells(0., 0.13, 0.6, 0.5, &NAIK));
+            v
+        }
+        "pamungkas" => {
+            let mut v = vec![
+                (Air, 0., 0.95, 300., 3000., 0.35),
+                (Glide, 0., 0.9, 196., 784., 0.35),
+                (Thud, 0.95, 0.7, 250., 60., 1.3),
+                (Snap, 0.95, 0.25, 700., 220., 0.6),
+            ];
+            v.extend(bells(0., 0.13, 0.4, 0.3, &NAIK));
+            v.extend(bells(1.02, 0.11, 0.8, 0.34, &PUSING));
+            v
+        }
+        // Bronze partials are uneven, two close ones beat slowly.
+        "gong" => vec![
+            (Thud, 0., 0.12, 260., 160., 0.5),
+            (Ding, 0., 2.4, 147., 146., 1.),
+            (Ding, 0., 2.4, 149., 148., 0.6),
+            (Ding, 0., 1.8, 294., 293., 0.5),
+            (Ding, 0., 1.2, 402., 401., 0.3),
+        ],
+        "sorak" => {
+            // Uneven claps and three party whistles, no voices.
+            let mut v: Vec<Stroke> = (0..64)
+                .map(|i| {
+                    let hz = 900. + (i * 389 % 900) as f32;
+                    let at = i as f32 * 0.034 + (i * i * 13 % 37) as f32 * 0.001;
+                    (Snap, at, 0.05, hz, 0.7 * hz, 0.6 - i as f32 * 0.008)
+                })
+                .collect();
+            v.extend(
+                [(0.1, 523.), (0.5, 659.), (0.9, 784.)]
+                    .map(|(at, hz)| (Glide, at, 0.4, hz, 1.5 * hz, 0.22)),
+            );
+            v.extend(bells(1.35, 0.1, 0.8, 0.4, &[1047., 1319., 1568.]));
+            v
+        }
+        "detik" => vec![
+            (Ding, 0., 0.15, 880., 880., 0.7),
+            (Thud, 0., 0.13, 230., 130., 0.7),
+        ],
+        // Two grumbles, a long one and a huff through the nose.
+        "kesal" => vec![
+            (Mutter, 0., 0.18, 195., 155., 0.7),
+            (Mutter, 0.2, 0.18, 215., 165., 0.8),
+            (Mutter, 0.41, 0.36, 290., 140., 1.),
+            (Air, 0.7, 0.2, 1100., 600., 0.45),
+        ],
+        "menang" => {
+            // 120 beats a minute, three bars, last chord at 6 seconds.
+            let mut v: Vec<Stroke> = boom.into();
+            let mut at = 0.;
+            for (hz, len) in MENANG {
+                v.push((Horn, at, len * 0.94, hz, hz, 0.42));
+                at += len
+            }
+            for i in 0..24 {
+                let at = i as f32 * 0.25;
+                let hz = PUSING[i % 8];
+                v.push((Ding, at, 0.4, hz, hz, 0.16));
+                // Kendang: 1 is the deep side, 2 the bright side.
+                match [1, 0, 2, 2, 1, 2, 0, 2][i % 8] {
+                    1 => v.push((Thud, at, 0.2, 200., 120., 0.4)),
+                    2 => v.push((Thud, at, 0.09, 430., 300., 0.22)),
+                    _ => {}
+                }
+            }
+            for at in [0., 2., 4., 6.] {
+                v.push((Ding, at, 1.2, 131., 131., 0.4))
+            }
+            v.extend(bump(6., 0.8));
+            v.extend([523., 659., 784., 1047.].map(|hz| (Horn, 6., 1.2, hz, hz, 0.22)));
+            v.extend(bells(6., 0.07, 1., 0.2, &[1047., 1319., 1568., 2093.]));
+            v
+        }
+        // The shell cracks, then the yolk lands and wobbles.
+        "telur" => vec![
+            (Thud, 0., 0.1, 380., 200., 0.5),
+            (Snap, 0., 0.05, 2200., 1300., 0.6),
+            (Snap, 0.06, 0.04, 2600., 1500., 0.45),
+            (Snap, 0.1, 0.04, 1900., 1200., 0.35),
+            (Snap, 0.17, 0.13, 700., 280., 0.8),
+            (Boing, 0.18, 0.26, 330., 170., 0.5),
+            (Glide, 0.36, 0.06, 300., 540., 0.3),
+            (Glide, 0.45, 0.06, 260., 470., 0.22),
+        ],
+        "durian" => {
+            // Each bounce is a padded thump with a woody knock on top.
+            let mut v = vec![];
+            for (at, g) in [(0., 1.), (0.33, 0.45), (0.55, 0.2)] {
+                v.push((Thud, at, 0.28, 250., 82., g));
+                v.push((Ding, at, 0.13, 340., 340., 0.6 * g));
+                v.push((Snap, at, 0.06, 1100., 500., 0.45 * g))
+            }
+            v
+        }
+        "pasir" => {
+            let mut v = vec![
+                (Air, 0., 0.2, 700., 1700., 0.8),
+                (Air, 0.15, 0.24, 1600., 700., 0.8),
+            ];
+            v.extend((0..14).map(|i| {
+                let i = i as f32;
+                let hz = 1200. + i * 617. % 1000.;
+                (Snap, 0.2 + i * 0.027, 0.04, hz, hz, 0.6 - i * 0.034)
+            }));
+            v
+        }
+        // A low start swells into two throats a fourth apart. Proud, not angry.
+        "auman" => vec![
+            (Mutter, 0., 0.34, 130., 230., 0.5),
+            (Mutter, 0.16, 0.74, 250., 170., 1.),
+            (Mutter, 0.18, 0.7, 187., 127., 0.8),
+            (Air, 0.12, 0.74, 700., 420., 0.5),
+        ],
+        "trompet" => {
+            let mut v = vec![];
+            for (at, len, from, to, g) in [
+                (0., 0.18, 330., 600., 0.8),
+                (0.15, 0.42, 620., 720., 1.),
+                (0.54, 0.26, 700., 400., 0.8),
+            ] {
+                v.push((Horn, at, len, from, to, 0.5 * g));
+                v.push((Mutter, at, len, from, to, 0.6 * g))
+            }
+            v
+        }
+        "air" => vec![
+            (Snap, 0., 0.25, 900., 700., 0.6),
+            (Air, 0., 0.45, 650., 1100., 0.9),
+            (Air, 0.08, 0.4, 450., 800., 0.6),
+            (Snap, 0.36, 0.32, 1100., 420., 0.9),
+            (Glide, 0.46, 0.05, 600., 1050., 0.25),
+            (Glide, 0.55, 0.05, 520., 940., 0.2),
+            (Glide, 0.64, 0.05, 680., 1150., 0.15),
+        ],
+        "angin" => vec![
+            (Air, 0., 0.24, 240., 620., 1.),
+            (Thud, 0.09, 0.12, 180., 110., 0.3),
+            (Air, 0.2, 0.24, 240., 680., 1.),
+            (Thud, 0.29, 0.12, 180., 110., 0.3),
+            (Air, 0.28, 0.42, 480., 1200., 0.8),
+        ],
+        // "ko": the bump comes back twice as an echo.
+        _ => {
+            let mut v: Vec<Stroke> = boom.into();
+            v.extend(bump(0.3, 0.4));
+            v.extend(bump(0.6, 0.18));
+            v.extend(bells(0.08, 0.09, 1.2, 0.26, &[784., 1047., 1319., 1568.]));
+            v
+        }
+    }
+}
+const NAIK: [f32; 7] = [523., 587., 659., 784., 880., 1047., 1319.];
+const PUSING: [f32; 8] = [1319., 1568., 1760., 1568., 1319., 1175., 1319., 1568.];
+/// Victory tune, Hz and seconds. Five tones, close to a slendro scale.
+const MENANG: [(f32, f32); 15] = [
+    (523., 0.5),
+    (523., 0.25),
+    (587., 0.25),
+    (659., 0.5),
+    (784., 0.5),
+    (880., 0.5),
+    (784., 0.25),
+    (659., 0.25),
+    (784., 1.),
+    (659., 0.25),
+    (784., 0.25),
+    (880., 0.25),
+    (1047., 0.5),
+    (880., 0.25),
+    (1175., 0.5),
+];
+fn draw(strokes: &[Stroke]) -> Clip {
+    let rate = RATE as f32;
+    let end = strokes.iter().map(|s| s.1 + s.2).fold(0., f32::max);
+    let mut mono = vec![0f32; (end * rate) as usize + 1];
+    let mut seed = 0x2545_f491u32;
+    for &(tone, at, len, from, to, gain) in strokes {
+        let n = len * rate;
+        // A thud falls to its last pitch in the first quarter.
+        let fall = if tone == Tone::Thud { n / 4. } else { n };
+        let bend = (to / from).powf(1. / fall);
+        let (mut hz, mut x, mut low, mut band) = (from, 0f32, 0f32, 0f32);
+        for (i, out) in mono[(at * rate) as usize..]
+            .iter_mut()
+            .take(n as usize)
+            .enumerate()
+        {
+            let i = i as f32;
+            let rest = 1. - i / n;
+            if i < fall {
+                hz *= bend
+            }
+            let sway = match tone {
+                Tone::Boing => 1. + 0.16 * rest * (TAU * 17. * i / rate).sin(),
+                Tone::Glide | Tone::Horn => 1. + 0.012 * (TAU * 6. * i / rate).sin(),
+                _ => 1.,
+            };
+            x += TAU * hz * sway / rate;
+            let reed = |n| {
+                (1..=n)
+                    .map(|k| (k as f32 * x).sin() / k as f32)
+                    .sum::<f32>()
+            };
+            let mut pass = |input: f32, hz: f32| {
+                let f = 2. * (0.5 * TAU * hz / rate).sin();
+                low += f * band;
+                band += f * (input - low - 0.7 * band);
+                band / f.sqrt()
+            };
+            let wave = match tone {
+                // Overtones carry the thud on small speakers.
+                Tone::Thud => x.sin() + 0.6 * (2. * x).sin() + 0.35 * (3. * x).sin(),
+                Tone::Boing => x.sin() + 0.3 * (2. * x).sin() + 0.12 * (3. * x).sin(),
+                Tone::Glide => x.sin() + 0.14 * (2. * x).sin(),
+                Tone::Ding => {
+                    x.sin() + rest * (0.3 * (2.76 * x).sin() + 0.12 * rest * (5.4 * x).sin())
+                }
+                Tone::Air | Tone::Snap => {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 17;
+                    seed ^= seed << 5;
+                    pass(seed as f32 / u32::MAX as f32 * 2. - 1., hz)
+                }
+                Tone::Horn => reed(5),
+                // The mouth opens and closes over a purring throat.
+                Tone::Mutter => {
+                    let purr = 0.75 + 0.25 * (TAU * 24. * i / rate).sin();
+                    pass(reed(8) * purr, 420. + 700. * (0.5 * TAU * rest).sin())
+                }
+            };
+            let shape = match tone {
+                Tone::Air => (0.5 * TAU * rest).sin().powi(2),
+                Tone::Glide => (rest * 6.).min(1.),
+                Tone::Horn | Tone::Mutter => (rest * 3.).min(1.),
+                Tone::Ding => (4. * (rest - 1.)).exp() * rest,
+                _ => rest * rest,
+            };
+            *out += wave * shape * gain * (i / 130.).min(1.)
+        }
+    }
+    // Same loudness for every sound, measured on its loudest 50 ms.
+    let peak = mono.iter().fold(0f32, |a, x| a.max(x.abs()));
+    let loud = mono
+        .chunks(RATE as usize / 20)
+        .map(|c| c.iter().map(|x| x * x).sum::<f32>() / (RATE / 20) as f32)
+        .fold(0f32, f32::max)
+        .sqrt();
+    let gain = (0.9 / peak).min(0.25 / loud) * 32767.;
+    mono.iter().flat_map(|x| [(x * gain) as i16; 2]).collect()
 }
 fn wav(bytes: &[u8]) -> Option<Clip> {
     fn u32le(b: &[u8]) -> u32 {
@@ -314,54 +843,76 @@ struct Mixer {
     sfx: Vec<Note>,
     words: VecDeque<Speech>,
     gap: usize,
-    synth: bool,
-    songs: [Option<Clip>; 3],
-    song: usize,
-    at: usize,
-    fade: f32,
+    /// Asks the loader for a song of this theme. Without files the synthesizer plays.
+    ask: Option<Sender<usize>>,
+    asked: Option<usize>,
+    old: Option<Track>,
+    now: Option<Track>,
+    next: Option<Track>,
+    fade: usize,
+    volume: f32,
+    hits: [Option<Clip>; HITS.len()],
+    live: Vec<(usize, Clip, usize)>,
+    crest: f32,
+    dip: f32,
 }
 impl Mixer {
-    fn new(cfg: Settings, synth: bool) -> Self {
+    fn new(cfg: Settings, ask: Option<Sender<usize>>) -> Self {
         Self {
             cfg,
             step: 0,
             beat: 1.,
-            bpm: BPM[cfg.level],
+            bpm: BPM[cfg.mood()],
             duck: 1.,
             band: vec![],
             sfx: vec![],
             words: VecDeque::new(),
             gap: 0,
-            synth,
-            songs: [const { None }; 3],
-            song: cfg.level,
-            at: 0,
-            fade: 1.,
+            ask,
+            asked: None,
+            old: None,
+            now: None,
+            next: None,
+            fade: 0,
+            volume: 0.,
+            hits: [const { None }; HITS.len()],
+            live: vec![],
+            crest: 0.,
+            dip: 1.,
         }
     }
-    /// The next stereo sample of the current song. A new song waits for a short fade.
+    /// The next stereo sample. A new song comes in on a beat of the old one, near its end
+    /// or when the theme changed, and never in the middle of another change.
     fn play(&mut self) -> [f32; 2] {
-        if self.song != self.cfg.level {
-            self.fade -= 1. / (0.35 * RATE as f32);
-            if self.fade <= 0. {
-                (self.song, self.at, self.fade) = (self.cfg.level, 0, 1.)
-            }
-        } else {
-            self.fade = (self.fade + 1. / (0.35 * RATE as f32)).min(1.)
+        let turn = self.now.as_ref().is_none_or(|t| {
+            let over = t.frame + FADE + BEAT > t.end;
+            t.frame % BEAT == 0 && self.old.is_none() && (over || t.theme != self.cfg.song)
+        });
+        if turn && self.next.is_some() {
+            self.old = std::mem::replace(&mut self.now, self.next.take());
+            self.fade = 0
         }
-        let Some(clip) = &self.songs[self.song] else {
-            return [0.; 2];
-        };
-        let gain = MUSIC * self.fade / 32768.;
-        let out = [clip[self.at], clip[self.at + 1]].map(|s| s as f32 * gain);
-        self.at = (self.at + 2) % clip.len();
+        // Equal power, so the middle of the change is as loud as its ends.
+        self.fade = (self.fade + 1).min(FADE);
+        let (up, down) = (0.25 * TAU * self.fade as f32 / FADE as f32).sin_cos();
+        if self.fade == FADE {
+            self.old = None
+        }
+        let mut out = [0.; 2];
+        for (track, gain) in [(&mut self.now, up), (&mut self.old, down)] {
+            match track.as_mut().map(Track::next) {
+                Some(Some(s)) => out = [0, 1].map(|i| out[i] + s[i] * gain * MUSIC),
+                _ => *track = None,
+            }
+        }
         out
     }
     fn apply(&mut self, msg: Message) {
         match msg {
             Message::Set(s) => {
                 if !s.effects {
-                    self.sfx.clear()
+                    self.sfx.clear();
+                    self.live.clear()
                 }
                 if !s.music {
                     self.band.clear()
@@ -373,7 +924,19 @@ impl Mixer {
                 self.gap = 0
             }
             Message::Word(clip, seat) => self.words.push_back(Speech { clip, seat, i: 0 }),
-            Message::Song(k, clip) => self.songs[k] = Some(clip),
+            Message::Song(track) => {
+                self.asked = None;
+                self.next = Some(track)
+            }
+            Message::Hit(k, clip) => self.hits[k] = Some(clip),
+            Message::Effect(Effect::Hit(k)) if self.cfg.effects && !self.cfg.paused => {
+                // Drawn here when the loader has not reached it yet.
+                let clip = self.hits[k].get_or_insert_with(|| draw(&strokes(HITS[k].0)));
+                if self.live.len() == 8 {
+                    self.live.remove(0);
+                }
+                self.live.push((k, clip.clone(), 0))
+            }
             Message::Effect(Effect::Clap) if self.cfg.effects && !self.cfg.paused => {
                 // Forty uneven claps over 1.3 seconds.
                 self.sfx.extend((0..40).map(|i| {
@@ -389,7 +952,7 @@ impl Mixer {
                     Effect::End => (Bell, &[67, 64, 72, 76, 79, 84], 430, 111, 0.106),
                     Effect::Tick => (Wood, &[79], 74, 0, 0.062),
                     Effect::Count => (Pluck, &[67, 79], 260, 0, 0.11),
-                    Effect::Clap => return,
+                    Effect::Clap | Effect::Hit(_) => return,
                 };
                 if self.sfx.len() > 24 {
                     self.sfx.drain(..6);
@@ -402,8 +965,22 @@ impl Mixer {
             _ => {}
         }
     }
+    /// All fight effects as one stereo sample. The limiter turns the sum down
+    /// at once and lets go slowly, so many hits together never crackle.
+    fn fight(&mut self) -> [f32; 2] {
+        let mut sum = [0.; 2];
+        self.live.retain_mut(|(k, clip, at)| {
+            let gain = HIT * HITS[*k].1 / 32768.;
+            sum[0] += clip[*at] as f32 * gain;
+            sum[1] += clip[*at + 1] as f32 * gain;
+            *at += 2;
+            *at + 1 < clip.len()
+        });
+        self.crest = (self.crest * 0.9998).max(sum[0].abs()).max(sum[1].abs());
+        sum.map(|s| s * HITS_MAX / self.crest.max(HITS_MAX))
+    }
     fn score(&mut self) {
-        let level = self.cfg.level;
+        let level = self.cfg.mood();
         let step = self.step % 64;
         let sub = step % 8;
         let bar = step / 8;
@@ -442,12 +1019,26 @@ impl Mixer {
             dst.fill(0);
             return;
         }
+        let theme = self.cfg.song;
+        if self.next.as_ref().is_some_and(|t| t.theme != theme) {
+            self.next = None
+        }
+        if self.next.is_none() && self.asked != Some(theme) {
+            if let Some(ask) = &self.ask {
+                self.asked = ask.send(theme).ok().map(|_| theme)
+            }
+        }
         for pair in dst.chunks_exact_mut(2) {
-            let target = BPM[self.cfg.level];
+            let target = BPM[self.cfg.mood()];
             self.bpm += (target - self.bpm).clamp(-20. / RATE as f64, 20. / RATE as f64);
             let mut tune = [0.; 2];
-            if self.cfg.music && !self.synth {
-                tune = self.play()
+            // Switched off, for a listening question too, the song fades out in half a second.
+            let on = f32::from(u8::from(self.cfg.music));
+            self.volume += (on - self.volume).clamp(-2. / RATE as f32, 2. / RATE as f32);
+            if self.ask.is_some() {
+                if self.volume > 0. {
+                    tune = self.play().map(|s| s * self.volume)
+                }
             } else if self.cfg.music {
                 if self.beat >= 1. {
                     self.beat -= 1.;
@@ -457,18 +1048,28 @@ impl Mixer {
             }
             let duck = if self.words.is_empty() { 1.0 } else { 0.20 };
             self.duck += (duck - self.duck) * if duck < self.duck { 0.004 } else { 0.00016 };
-            let common = mix_notes(&mut self.band) * self.duck
-                + mix_notes(&mut self.sfx) * (0.4 + 0.6 * self.duck);
-            let mut lr = tune.map(|s| s * self.duck + common);
+            // Music steps back for the biggest moments.
+            let big =
+                |h: &(usize, Clip, usize)| matches!(HITS[h.0].0, "pamungkas" | "ko" | "menang");
+            let dip = if self.live.iter().any(big) { 0.45 } else { 1. };
+            self.dip += (dip - self.dip) * if dip < self.dip { 0.001 } else { 0.00006 };
+            let music = self.duck * self.dip;
+            let front = 0.4 + 0.6 * self.duck;
+            let band = mix_notes(&mut self.band) * music;
+            let chime = mix_notes(&mut self.sfx) * front;
+            let hits = self.fight();
+            let mut lr = [0, 1].map(|i| tune[i] * music + band + chime + hits[i] * front);
             if self.gap > 0 {
                 self.gap -= 1
             } else if let Some(word) = self.words.front_mut() {
                 // Two output frames for each recorded sample.
                 let next = word.clip[(word.i + 1).div_ceil(2).min(word.clip.len() - 1)];
                 let sample = (word.clip[word.i / 2] as f32 + next as f32) / 65536.;
-                let side = word.seat.min(1);
-                lr[side] += sample * WORD[0];
-                lr[1 - side] += sample * WORD[1];
+                for (i, out) in lr.iter_mut().enumerate() {
+                    // Seat 2 is a word for both players, equally loud on both sides.
+                    let near = word.seat == i || word.seat == 2;
+                    *out += sample * WORD[usize::from(!near)]
+                }
                 word.i += 1;
                 if word.i == word.clip.len() * 2 {
                     self.words.pop_front();
@@ -636,27 +1237,40 @@ impl Drop for Output {
         }
     }
 }
-fn run(rx: Receiver<Message>, cfg: Settings, synth: bool) {
-    let Some(mut device) = Output::open() else {
-        return;
-    };
-    let mut mixer = Mixer::new(cfg, synth);
+fn run(rx: Receiver<Message>, cfg: Settings, ask: Option<Sender<usize>>) {
+    let mut device = Output::open();
+    let mut tried = Instant::now();
+    let mut mixer = Mixer::new(cfg, ask);
     loop {
         let timeout = Duration::from_millis(if mixer.cfg.paused { 150 } else { 4 });
         match rx.recv_timeout(timeout) {
             Ok(Message::Stop) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(msg) => {
-                match &msg {
-                    Message::Set(s) if mixer.cfg.paused != s.paused => device.set_pause(s.paused),
-                    Message::Hush => device.cancel_word(mixer.cfg.paused),
+                match (&msg, &mut device) {
+                    (Message::Set(s), Some(d)) if mixer.cfg.paused != s.paused => {
+                        d.set_pause(s.paused)
+                    }
+                    (Message::Hush, Some(d)) => d.cancel_word(mixer.cfg.paused),
                     _ => {}
                 }
                 mixer.apply(msg);
             }
             Err(RecvTimeoutError::Timeout) => {}
         }
-        if !mixer.cfg.paused && device.pump(&mut mixer).is_err() {
-            break;
+        if mixer.cfg.paused {
+            continue;
+        }
+        if device.as_mut().is_some_and(|d| d.pump(&mut mixer).is_err()) {
+            device = None
+        }
+        // A headset came off or was not there yet. Look again every second.
+        if device.is_none() {
+            // Words nobody could hear are not played later.
+            mixer.words.clear();
+            if tried.elapsed() > Duration::from_secs(1) {
+                tried = Instant::now();
+                device = Output::open()
+            }
         }
     }
 }
@@ -665,7 +1279,7 @@ mod tests {
     use super::*;
     fn cfg() -> Settings {
         Settings {
-            level: 0,
+            song: 0,
             music: true,
             effects: true,
             paused: false,
@@ -673,19 +1287,19 @@ mod tests {
     }
     #[test]
     fn score_changes_without_clipping() {
-        let mut m = Mixer::new(cfg(), true);
+        let mut m = Mixer::new(cfg(), None);
         let mut buf = vec![0; RATE as usize * 4];
-        for i in 0..3 {
-            m.apply(Message::Set(Settings { level: i, ..cfg() }));
+        for (song, bpm) in [0, 1, FIGHT].into_iter().zip(BPM) {
+            m.apply(Message::Set(Settings { song, ..cfg() }));
             m.mix(&mut buf);
-            assert_eq!(m.bpm, BPM[i]);
+            assert_eq!(m.bpm, bpm);
             assert!(buf.iter().any(|x| x.unsigned_abs() > 900));
             assert!(buf.iter().all(|x| x.unsigned_abs() < 20000))
         }
     }
     #[test]
     fn speech_mixing_and_pause() {
-        let mut m = Mixer::new(cfg(), true);
+        let mut m = Mixer::new(cfg(), None);
         let mut samples = [0; 1024];
         let clip: Clip = vec![12000; 2048].into();
         m.apply(Message::Word(clip.clone(), 0));
@@ -712,6 +1326,11 @@ mod tests {
         m.mix(&mut samples);
         assert!(samples[1] > samples[0] && samples[0] > 0);
         m.apply(Message::Hush);
+        m.gap = 0;
+        m.apply(Message::Word(vec![12000; 2048].into(), 2));
+        m.mix(&mut samples);
+        assert!(samples[0] == samples[1] && samples[0] > 0);
+        m.apply(Message::Hush);
         m.mix(&mut samples);
         assert!(samples.iter().all(|x| *x == 0));
     }
@@ -733,7 +1352,7 @@ mod tests {
                     music: false,
                     ..cfg()
                 },
-                true,
+                None,
             );
             let mut samples = vec![0; RATE as usize * 2];
             m.apply(Message::Effect(effect));
@@ -743,47 +1362,209 @@ mod tests {
             signatures.push(samples);
         }
     }
+    fn track(theme: usize, sample: i16, beats: usize) -> Track {
+        let all = vec![sample; beats * BEAT * 2];
+        Track::new(theme, Box::new(std::iter::once(all)), beats * BEAT)
+    }
     #[test]
-    fn songs_loop_and_change() {
-        let mut m = Mixer::new(cfg(), false);
-        let mut buf = vec![0; 2000];
-        m.mix(&mut buf);
-        assert!(buf.iter().all(|x| *x == 0), "silent until a song is ready");
-        for k in 0..2 {
-            m.apply(Message::Song(k, vec![9000 + 9000 * k as i16; 600].into()))
+    fn songs_change_on_the_beat() {
+        let (tx, asked) = mpsc::channel();
+        let mut m = Mixer::new(cfg(), Some(tx));
+        let mut beat = vec![0; BEAT * 2];
+        m.mix(&mut beat);
+        assert!(beat.iter().all(|x| *x == 0), "silent until a song is ready");
+        m.apply(Message::Song(track(0, 9000, 16)));
+        for _ in 0..5 {
+            m.mix(&mut beat)
         }
-        m.mix(&mut buf);
-        assert!(
-            buf.iter().all(|x| (1250..1270).contains(x)),
-            "no gap in the loop"
-        );
+        let full = beat[9];
+        assert!((1250..1270).contains(&full), "{full}");
+        assert_eq!(asked.try_iter().collect::<Vec<_>>(), [0, 0]);
+        // A late answer for the old subject is thrown away and the new one asked for again.
+        let set = |song| Message::Set(Settings { song, ..cfg() });
+        m.apply(set(2));
+        m.mix(&mut beat[..BEAT]);
+        m.apply(Message::Song(track(0, 1, 16)));
+        m.mix(&mut beat[..100]);
+        assert_eq!(asked.try_iter().collect::<Vec<_>>(), [2, 2]);
+        m.apply(Message::Song(track(2, 9000, 16)));
+        m.mix(&mut beat[..100]);
+        assert!(m.now.as_ref().unwrap().theme == 0, "waits for the beat");
+        m.mix(&mut beat);
+        assert!(m.now.as_ref().unwrap().theme == 2 && m.old.is_some());
+        // Moving on at once waits for the end of this change. No jump anywhere.
+        m.apply(set(3));
+        m.apply(Message::Song(track(3, 9000, 16)));
+        let mut last = beat[2 * BEAT - 1];
+        for _ in 0..12 {
+            m.mix(&mut beat);
+            for x in &beat {
+                assert!(
+                    (x - last).abs() < 9 && (1200..1800).contains(x),
+                    "{last} {x}"
+                );
+                last = *x
+            }
+        }
+        assert!(m.now.as_ref().unwrap().theme == 3 && m.old.is_none());
+        // Near its end the next song of the same theme takes over without a gap.
+        m.apply(Message::Song(track(3, 9000, 16)));
+        for _ in 0..9 {
+            m.mix(&mut beat);
+            assert!(beat.iter().all(|x| (1200..1800).contains(x)))
+        }
+        assert!(m.now.as_ref().unwrap().frame < 9 * BEAT);
         m.apply(Message::Word(vec![0; 90000].into(), 0));
-        m.mix(&mut buf);
-        assert!(buf[1999] < 400, "speech stays in front");
+        m.mix(&mut beat);
+        assert!(beat[2 * BEAT - 1] < 400, "speech stays in front");
         m.apply(Message::Hush);
-        m.apply(Message::Set(Settings { level: 1, ..cfg() }));
-        m.mix(&mut vec![0; RATE as usize * 2]);
-        m.mix(&mut buf);
-        assert_eq!(m.song, 1);
-        assert!(buf.iter().all(|x| (2510..2530).contains(x)));
+        // A listening question has no music. It fades away instead of stopping.
+        m.apply(Message::Set(Settings {
+            music: false,
+            ..cfg()
+        }));
+        m.mix(&mut beat[..2000]);
+        assert!(beat[1999] > 0);
+        m.mix(&mut vec![0; RATE as usize]);
+        m.mix(&mut beat);
+        assert!(beat.iter().all(|x| *x == 0))
+    }
+    #[test]
+    fn songs_in_random_order() {
+        let dir = std::env::temp_dir().join(format!("musik-{}", std::process::id()));
+        for (d, n) in [("menu", 1), ("math", 5)] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+            for i in 0..n {
+                std::fs::write(dir.join(format!("{d}/{i}.ogg")), "").unwrap()
+            }
+        }
+        std::fs::write(dir.join("math/catatan.txt"), "").unwrap();
+        let mut bag = Bag::default();
+        let got: Vec<_> = (0..200).map(|_| bag.draw(&dir, 2).unwrap()).collect();
+        assert!(got.windows(2).all(|w| w[0] != w[1]), "never twice in a row");
+        for round in got.chunks(5) {
+            let mut round = round.to_vec();
+            round.sort();
+            round.dedup();
+            assert_eq!(round.len(), 5, "every song once a round")
+        }
+        // A subject without songs borrows those of the menu.
+        let menu = Bag::default().draw(&dir, 1).unwrap();
+        assert!(menu.starts_with(dir.join("menu")));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(Bag::default().draw(&dir, 1).is_none())
     }
     #[test]
     fn song_files() {
-        let power = |c: &Clip| {
+        let power = |c: &[i16]| {
             let sum: f64 = c.iter().map(|x| (*x as f64).powi(2)).sum();
             (sum / c.len() as f64).sqrt() as f32
         };
         let word = std::fs::read(crate::bank::root().join("audio/angry.wav")).unwrap();
         let word = power(&wav(&word).unwrap()) * WORD[0];
         // The songs ship in the release packages, not in the repository.
-        for name in SONGS {
-            let file = crate::bank::root().join(format!("musik/{name}.ogg"));
-            if file.exists() {
-                let clip = song(&file).unwrap();
-                assert!(clip.len() as u32 > RATE * 2 * 15, "{name}");
-                assert!(power(&clip) * MUSIC * 3. < word, "{name} is too loud");
-                assert!(clip[clip.len() - 2000..].iter().any(|x| *x != 0));
+        let music = crate::bank::root().join("musik");
+        if !music.exists() {
+            return;
+        }
+        for theme in 0..=FIGHT {
+            let name = folder(theme);
+            let mut bag = Bag::default();
+            let file = bag.draw(&music, theme).unwrap();
+            assert!(file.starts_with(music.join(name)), "{name} has no song");
+            for file in bag.left.into_iter().chain([file]) {
+                let t = Track::open(theme, &file).expect(name);
+                let bars = t.end as f32 / BEAT as f32 / 4.;
+                assert!(
+                    bars > 15.9 && (bars - bars.round()).abs() < 0.01,
+                    "{file:?}"
+                );
+                // About twenty seconds from the first beat on.
+                let part: Vec<_> = t.packets.take(900).flatten().collect();
+                assert!(power(&part) * MUSIC * 3. < word, "{file:?} is too loud");
+                assert!(power(&part) > 300., "{file:?} is silent")
             }
+        }
+    }
+    #[test]
+    fn fight_sounds_without_files() {
+        let mut seen: Vec<Clip> = vec![];
+        for k in 0..HITS.len() {
+            let name = HITS[k].0;
+            let clip = hit(Path::new("tidak-ada"), k);
+            let seconds = clip.len() as f32 / RATE as f32 / 2.;
+            let longest = if name == "menang" { 7.6 } else { 2.6 };
+            assert!((0.12..longest).contains(&seconds), "{name} {seconds}");
+            assert!(clip.iter().all(|x| x.unsigned_abs() < 29800), "{name}");
+            assert!(
+                clip[clip.len() - 40..].iter().all(|x| x.abs() < 400),
+                "{name} ends in a click"
+            );
+            assert!(!seen.contains(&clip), "{name}");
+            seen.push(clip);
+            let mut m = Mixer::new(
+                Settings {
+                    music: false,
+                    ..cfg()
+                },
+                None,
+            );
+            let mut buf = vec![0; RATE as usize / 2];
+            m.apply(Message::Effect(Effect::Hit(k)));
+            m.mix(&mut buf);
+            assert!(buf.iter().any(|x| x.unsigned_abs() > 1000), "{name}");
+        }
+    }
+    #[test]
+    fn six_hits_over_music() {
+        let (tx, _asked) = mpsc::channel();
+        let mut m = Mixer::new(cfg(), Some(tx));
+        m.apply(Message::Song(track(0, i16::MAX, 64)));
+        m.mix(&mut vec![0; FADE * 2]);
+        let mut buf = vec![0; 9000];
+        m.mix(&mut buf);
+        let calm = buf[8999];
+        for _ in 0..6 {
+            m.apply(Message::Hit(18, vec![i16::MAX; RATE as usize].into()));
+            m.apply(Message::Effect(Effect::Hit(18)))
+        }
+        m.mix(&mut buf);
+        let top = buf.iter().max().unwrap();
+        assert!((20000..25000).contains(top), "limited, not clipped: {top}");
+        assert!(m.dip < 0.5, "music steps back");
+        m.mix(&mut vec![0; RATE as usize * 4]);
+        m.mix(&mut buf);
+        assert!((buf[8999] - calm).abs() < 60, "and returns");
+        m.apply(Message::Effect(Effect::Hit(0)));
+        m.apply(Message::Set(Settings {
+            effects: false,
+            ..cfg()
+        }));
+        m.apply(Message::Effect(Effect::Hit(0)));
+        assert!(m.live.is_empty());
+    }
+    #[test]
+    fn victory_fanfare() {
+        let k = HITS.iter().position(|h| h.0 == "menang").unwrap();
+        // The recorded one ships in the release packages only.
+        for dir in ["tidak-ada".into(), crate::bank::root().join("musik/laga")] {
+            let clip = hit(&dir, k);
+            let loud = |from: f32| -> f64 {
+                let i = (from * RATE as f32) as usize * 2;
+                let part = &clip[i..i + RATE as usize / 5];
+                part.iter().map(|x| (*x as f64).powi(2)).sum::<f64>()
+            };
+            let seconds = clip.len() as f32 / RATE as f32 / 2.;
+            assert!((6.8..7.6).contains(&seconds), "{seconds}");
+            assert!(loud(0.) > 1.5 * loud(1.8), "opens with a big hit");
+            assert!(loud(6.) > 1.5 * loud(5.88), "last chord at 6 seconds");
+            let mut m = Mixer::new(cfg(), None);
+            m.apply(Message::Hit(k, clip));
+            m.apply(Message::Effect(Effect::Hit(k)));
+            m.mix(&mut vec![0; RATE as usize * 10]);
+            assert!(m.dip < 0.5, "music stays back");
+            m.mix(&mut vec![0; RATE as usize * 12]);
+            assert!(m.live.is_empty() && m.dip > 0.95);
         }
     }
     #[test]
@@ -810,7 +1591,7 @@ mod tests {
                 effects: false,
                 ..cfg()
             },
-            true,
+            None,
         );
         let mut count = 0;
         for j in 0..35 {

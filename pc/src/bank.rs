@@ -3,10 +3,11 @@ use std::{
     collections::{HashMap, HashSet},
     fs,
     hash::{Hash, Hasher},
+    io::Write,
     path::{Path, PathBuf},
 };
 
-pub const COURSES: [(&str, &str); 12] = [
+pub const COURSES: [(&str, &str); 18] = [
     ("geo", "Geografi"),
     ("math", "Matematika"),
     ("ipa", "IPA"),
@@ -19,10 +20,25 @@ pub const COURSES: [(&str, &str); 12] = [
     ("umum", "Pengetahuan Umum"),
     ("daily", "Sehari-hari"),
     ("mix", "Campuran"),
+    ("pancasila", "Pancasila"),
+    ("ipas", "IPAS"),
+    ("koding", "Koding"),
+    ("pjok", "PJOK"),
+    ("musik", "Seni Musik"),
+    ("religiusitas", "Religiusitas"),
 ];
 pub const MIX: usize = 11;
 pub const LISTEN: usize = 6;
 pub const JAWA: usize = 7;
+/// Schools teach it from the fifth class on, so the fourth starts with those questions.
+const KODING: usize = 14;
+/// Most letters of a Tarung question, and how many questions one chapter needs at least.
+const BRIEF: usize = 60;
+const ENOUGH: usize = 60;
+/// Questions weighed against each other for every pick. More would cost a frame.
+const SAMPLE: usize = 500;
+/// Added to the age of a question that was already asked, so every other one goes first.
+const AGAIN: u32 = 1 << 30;
 #[derive(Clone, Debug, Default)]
 pub struct Question {
     pub id: String,
@@ -35,6 +51,12 @@ pub struct Question {
     pub visual: Value,
     pub chapter: u8,
     pub course: usize,
+    /// Whose file it came from. Its diagram has the same key in every grade.
+    pub grade: u8,
+    /// What the question teaches. Two questions that share one of these feel the same.
+    pub facts: Vec<String>,
+    /// Kind of question, or the first three words. Same kind sounds alike.
+    kind: String,
     split: u64,
 }
 impl Question {
@@ -44,7 +66,15 @@ impl Question {
     pub fn pins(&self) -> bool {
         self.visual["trio"].is_array()
     }
-    fn from_line(line: &str, course: usize) -> Result<Self, String> {
+    /// Letters to read before the answers. Long answers, several lines and models count as too much.
+    fn size(&self) -> usize {
+        let more = self.visual["prompt"].as_str().unwrap_or("");
+        let heavy = more.contains('\n')
+            || self.visual["peraga"].is_object()
+            || self.options.iter().any(|s| s.chars().count() > 15);
+        self.text.chars().count() + more.chars().count() + if heavy { BRIEF } else { 0 }
+    }
+    fn from_line(line: &str, course: usize, grade: u8) -> Result<Self, String> {
         let v: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
         let s = |key: &str| {
             v[key]
@@ -86,6 +116,9 @@ impl Question {
         if course == LISTEN && !visual["audio"].as_str().is_some_and(valid_name) {
             return Err("Nama audio tidak valid".into());
         }
+        if !visual["peraga"].is_null() {
+            crate::peraga::check(&visual["peraga"])?
+        }
         let chapter = v["bab"].as_u64().unwrap_or_default();
         if course == JAWA && !(1..=5).contains(&chapter) {
             return Err("Bab Jawa 1 sampai 5".into());
@@ -101,9 +134,17 @@ impl Question {
         } else {
             visual.hash(&mut h)
         }
+        let (id, topic) = (s("id")?, s("topik")?);
         Ok(Self {
-            id: s("id")?,
-            topic: s("topik")?,
+            facts: facts(&v, &id, &topic, &text, &ans),
+            kind: v["jenis"].as_str().map(String::from).unwrap_or_else(|| {
+                text.split_whitespace()
+                    .take(3)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            }),
+            id,
+            topic,
             text,
             options,
             correct,
@@ -112,8 +153,49 @@ impl Question {
             visual,
             chapter: chapter as u8,
             course,
+            grade,
             split: h.finish(),
         })
+    }
+}
+/// Lower case words joined by dashes, without the remark in brackets.
+fn slug(s: &str) -> String {
+    s.split('(')
+        .next()
+        .unwrap_or(s)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+        .to_lowercase()
+}
+/// Newer rows name their fact. In older ones each numbered line of the prompt is a fact,
+/// and sums or stories that only swap numbers or names count as one.
+fn facts(v: &Value, id: &str, topic: &str, text: &str, answer: &str) -> Vec<String> {
+    let mut part = id.splitn(3, '/');
+    let course = part.next().unwrap_or("");
+    let (set, rest) = (part.next().unwrap_or(""), part.next().unwrap_or(""));
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let visual = &v["visual"];
+    let prompt = visual["prompt"].as_str().unwrap_or("");
+    let lines: Vec<_> = prompt
+        .lines()
+        .filter_map(|l| l.split_once(". ").filter(|(n, _)| digits(n)))
+        .map(|(_, s)| format!("{course}/{}", slug(s)))
+        .collect();
+    if let Some(f) = v["fakta"].as_str() {
+        vec![format!("{course}/{f}")]
+    } else if visual["trio"].is_array() || visual["pin"].is_object() {
+        vec![format!("{topic}={answer}")]
+    } else if !lines.is_empty() {
+        lines
+    } else if digits(set) && !prompt.is_empty() {
+        vec![format!("{course}/{}", slug(prompt))]
+    } else if digits(rest) {
+        let extra = ["photo", "audio"].map(|k| visual[k].as_str().unwrap_or(""));
+        vec![format!("{course}/{}{}", slug(text), extra.concat())]
+    } else {
+        vec![id.into()]
     }
 }
 pub fn valid_name(name: &str) -> bool {
@@ -131,13 +213,11 @@ pub fn root() -> PathBuf {
     if app.join("bank").is_dir() {
         return app;
     }
-    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    if cfg!(test) || source.join("Cargo.toml").exists() && app.join("../.rustc_info.json").exists()
-    {
-        source
-    } else {
-        app
+    if cfg!(test) {
+        return PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     }
+    // Set by `cargo run`. Read at run time so the released exe holds no build path.
+    std::env::var_os("CARGO_MANIFEST_DIR").map_or(app, PathBuf::from)
 }
 pub fn audio_path(root: &Path, word: &str) -> PathBuf {
     root.join("audio").join(format!("{word}.wav"))
@@ -146,17 +226,41 @@ pub fn audio_path(root: &Path, word: &str) -> PathBuf {
 pub struct Library {
     pub root: PathBuf,
     books: HashMap<(usize, u8), Vec<Question>>,
-    bags: HashMap<(usize, u8, u8, u8), Vec<(usize, usize)>>,
+    bags: HashMap<(usize, u8, u8, u8, bool), Vec<(usize, usize)>>,
     parity: u64,
-    recent: std::collections::VecDeque<(String, String)>,
+    /// Course, topic and kind of the last forty questions.
+    recent: std::collections::VecDeque<(usize, String, String)>,
+    /// When each question and each fact was last asked.
+    seen: HashMap<String, u32>,
+    turn: u32,
+    /// Questions since the last moving 3D model.
+    flat: u32,
+    log: Option<fs::File>,
 }
-fn shuffle<T>(items: &mut [T]) {
+pub fn shuffle<T>(items: &mut [T]) {
     for i in (1..items.len()).rev() {
         let j = macroquad::rand::gen_range(0, i + 1);
         items.swap(i, j)
     }
 }
 impl Library {
+    /// Keep the list of asked questions in a file, so the next launch goes on from here.
+    /// shortcut: one list per computer, split it when players get their own profiles.
+    pub fn remember(&mut self, path: &Path) {
+        for line in fs::read_to_string(path).unwrap_or_default().lines() {
+            self.turn += 1;
+            let turn = self.turn;
+            self.seen.extend(line.split('\t').map(|k| (k.into(), turn)));
+        }
+        if let Some(dir) = path.parent() {
+            let _ = fs::create_dir_all(dir);
+        }
+        self.log = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .ok();
+    }
     pub fn new(root: PathBuf) -> Self {
         Self {
             root,
@@ -165,13 +269,33 @@ impl Library {
         }
     }
     pub fn load(&mut self, c: usize, g: u8) -> Result<(), String> {
-        if self.books.contains_key(&(c, g)) {
-            return Ok(());
+        self.load_all(&[c], g)
+    }
+    /// All at once, since the mix would freeze the screen while it opens every subject.
+    fn load_all(&mut self, list: &[usize], g: u8) -> Result<(), String> {
+        let new = |c: &&usize| !self.books.contains_key(&(**c, g));
+        let list: Vec<usize> = list.iter().filter(new).copied().collect();
+        let this = &*self;
+        let read: Vec<_> = std::thread::scope(|s| {
+            let jobs: Vec<_> = list
+                .iter()
+                .map(|&c| s.spawn(move || this.read(c, g)))
+                .collect();
+            jobs.into_iter().map(|j| j.join().unwrap()).collect()
+        });
+        for (c, rows) in list.into_iter().zip(read) {
+            self.books.insert((c, g), rows?);
+        }
+        Ok(())
+    }
+    fn read(&self, c: usize, g: u8) -> Result<Vec<Question>, String> {
+        if !self.root.join("bank").is_dir() {
+            return Err("Berkas game belum lengkap. Kalau game dibuka dari dalam ZIP, ekstrak dulu semuanya, lalu buka lagi dari folder hasilnya.".into());
         }
         let file = if c == LISTEN {
             "kata.jsonl".to_string()
         } else {
-            format!("kelas-{g}.jsonl")
+            format!("kelas-{}.jsonl", if c == KODING { g.max(5) } else { g })
         };
         let rel = format!("bank/{}/{file}", COURSES[c].0);
         let raw = fs::read_to_string(self.root.join(&rel)).map_err(|e| format!("{rel} • {e}"))?;
@@ -182,7 +306,7 @@ impl Library {
                 continue;
             }
             let label = |e: String| format!("{rel} baris {} • {e}", i + 1);
-            let q = Question::from_line(line, c).map_err(label)?;
+            let q = Question::from_line(line, c, g).map_err(label)?;
             if !ids.insert(q.id.clone()) {
                 return Err(label(format!("ID ganda {}", q.id)));
             }
@@ -203,13 +327,34 @@ impl Library {
         if rows.is_empty() {
             return Err(format!("Bank {rel} kosong"));
         }
-        self.books.insert((c, g), rows);
-        Ok(())
+        Ok(rows)
+    }
+    #[cfg(test)]
+    pub fn models(&mut self, c: usize, g: u8) -> Result<Vec<(String, String)>, String> {
+        self.load(c, g)?;
+        let name = |q: &Question| q.visual["peraga"]["model"].as_str().map(String::from);
+        let rows = self.books[&(c, g)].iter();
+        Ok(rows
+            .filter_map(|q| Some((q.id.clone(), name(q)?)))
+            .collect())
+    }
+    /// A question of the bank that comes with this model.
+    pub fn with_model(&mut self, model: &str) -> Option<Question> {
+        for g in [5, 4, 6] {
+            for c in (0..COURSES.len()).filter(|&c| c != MIX) {
+                self.load(c, g).ok()?;
+                let mut rows = self.books[&(c, g)].iter();
+                if let Some(q) = rows.find(|q| q.visual["peraga"]["model"] == model) {
+                    return Some(q.clone());
+                }
+            }
+        }
+        None
     }
     pub fn validate(&mut self) -> Result<String, String> {
         let mut report = String::new();
         let mut count = 0;
-        for c in 0..MIX {
+        for c in (0..COURSES.len()).filter(|&c| c != MIX) {
             for g in 4..=if c == LISTEN { 4 } else { 6 } {
                 self.load(c, g)?;
                 let rows = &self.books[&(c, g)];
@@ -252,18 +397,29 @@ impl Library {
         }
         Ok(format!("{report}Total {count}"))
     }
-    pub fn next(&mut self, c: usize, g: u8, chapter: u8, seat: u8) -> Result<Question, String> {
+    /// `brief` keeps to the short questions, or the shortest where a chapter has few.
+    pub fn next(
+        &mut self,
+        c: usize,
+        g: u8,
+        chapter: u8,
+        seat: u8,
+        brief: bool,
+    ) -> Result<Question, String> {
         let g = if c == LISTEN { 4 } else { g };
-        let key = (c, g, chapter, seat);
+        let key = (c, g, chapter, seat, brief);
         if self.bags.get(&key).is_none_or(|x| x.is_empty()) {
             let mut bag = vec![];
             let books = if c == MIX {
-                vec![0, 1, 2, 3, 4, 5, 7, 8, 9, 10]
+                (0..COURSES.len())
+                    .filter(|&c| c != MIX && c != LISTEN)
+                    .collect()
             } else {
                 vec![c]
             };
+            self.load_all(&books, g)?;
             for book in books {
-                self.load(book, g)?;
+                let mut part = vec![];
                 for (i, q) in self.books[&(book, g)].iter().enumerate() {
                     if chapter != 0 && chapter != q.chapter {
                         continue;
@@ -271,8 +427,17 @@ impl Library {
                     if seat != 0 && (q.split & 1) ^ self.parity != u64::from(seat - 1) {
                         continue;
                     }
-                    bag.push((book, i));
+                    part.push((q.size().max(BRIEF), i));
                 }
+                if brief {
+                    // The short ones tie, so they stay shuffled.
+                    shuffle(&mut part);
+                    part.sort_by_key(|p| p.0);
+                    let short = part.iter().filter(|p| p.0 == BRIEF).count();
+                    // The mix takes the same number from every subject.
+                    part.truncate(if c == MIX { ENOUGH } else { short.max(ENOUGH) })
+                }
+                bag.extend(part.into_iter().map(|p| (book, p.1)));
             }
             if bag.is_empty() {
                 return Err("Soal dalam bank ini belum cukup untuk mode yang dipilih.".into());
@@ -281,39 +446,82 @@ impl Library {
             self.bags.insert(key, bag);
         }
         let bag = self.bags.get_mut(&key).unwrap();
-        // Keep the two live prompts distinct and space out common question stems.
-        let mut best = bag.len() - 1;
-        let mut penalty = usize::MAX;
-        for (j, &(b, k)) in bag.iter().enumerate().rev().take(80) {
-            let row = &self.books[&(b, g)][k];
-            let cost = self
-                .recent
-                .iter()
-                .enumerate()
-                .map(|(n, (id, s))| {
-                    if id == &row.id {
-                        1000 + n
-                    } else if s == &row.text {
-                        1 + n
-                    } else {
-                        0
-                    }
-                })
-                .sum();
-            if cost < penalty {
-                best = j;
-                penalty = cost;
-                if cost == 0 {
-                    break;
-                }
-            }
+        // The mix takes turns between subjects, else the ones with endless sums win.
+        let mut turns: Vec<usize> = bag.iter().map(|r| r.0).collect();
+        turns.dedup();
+        turns.sort_unstable();
+        turns.dedup();
+        let rested = |b: &usize| !self.recent.iter().rev().take(5).any(|r| r.0 == *b);
+        if turns.iter().any(rested) {
+            turns.retain(rested)
         }
+        let book = turns[macroquad::rand::gen_range(0, turns.len())];
+        let rows = &self.books[&(book, g)];
+        let age = |s: &String| self.seen.get(s).copied().unwrap_or(0);
+        // The bag is shuffled, so any stretch of it is a fair sample of a huge book. From a
+        // new place each time, or the ones passed over would fill the stretch.
+        let start = macroquad::rand::gen_range(0, bag.len());
+        let mut pool: Vec<(u32, usize)> = bag
+            .iter()
+            .enumerate()
+            .cycle()
+            .skip(start)
+            .take(bag.len())
+            .filter(|(_, r)| r.0 == book)
+            .take(SAMPLE)
+            .map(|(j, r)| {
+                let q = &rows[r.1];
+                let (old, own) = (q.facts.iter().map(age).max().unwrap_or(0), age(&q.id));
+                (if own > 0 { AGAIN + old + own } else { old }, j)
+            })
+            .collect();
+        // Facts nobody met yet come first. After that, the ones left alone the longest.
+        shuffle(&mut pool);
+        pool.sort_by_key(|p| p.0);
+        // One question in four is a moving model while there are unasked ones left.
+        let model = |p: &(u32, usize)| rows[bag[p.1].1].visual["peraga"].is_object();
+        let new = |p: &(u32, usize)| p.0 < AGAIN && model(p);
+        if self.flat >= 3 && pool.iter().any(new) {
+            pool.retain(new)
+        }
+        let fresh = pool.iter().filter(|p| p.0 == 0).count();
+        let oldest = (pool.len() / 20).max(1);
+        pool.truncate(if fresh > 0 { fresh } else { oldest });
+        shuffle(&mut pool);
+        // Then space out topics and kinds.
+        let best = pool
+            .iter()
+            .min_by_key(|p| {
+                let q = &rows[bag[p.1].1];
+                self.recent
+                    .iter()
+                    .enumerate()
+                    .map(|(n, r)| {
+                        (n + 1) * (usize::from(r.1 == q.topic) + 2 * usize::from(r.2 == q.kind))
+                    })
+                    .sum::<usize>()
+            })
+            .unwrap()
+            .1;
         let (book, i) = bag.swap_remove(best);
         let mut q = self.books[&(book, g)][i].clone();
-        if self.recent.len() >= 10 {
+        if self.recent.len() >= 40 {
             self.recent.pop_front();
         }
-        self.recent.push_back((q.id.clone(), q.text.clone()));
+        self.recent
+            .push_back((book, q.topic.clone(), q.kind.clone()));
+        self.flat = if q.visual["peraga"].is_object() {
+            0
+        } else {
+            self.flat + 1
+        };
+        self.turn += 1;
+        let keys: Vec<_> = [&q.id].into_iter().chain(&q.facts).cloned().collect();
+        if let Some(f) = &mut self.log {
+            // A full or locked disk only costs the memory, never the game.
+            let _ = writeln!(f, "{}", keys.join("\t"));
+        }
+        self.seen.extend(keys.into_iter().map(|k| (k, self.turn)));
         let answer = q.options[q.correct].clone();
         shuffle(&mut q.options);
         q.correct = q.options.iter().position(|s| s == &answer).unwrap();

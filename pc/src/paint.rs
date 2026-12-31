@@ -1,7 +1,15 @@
-use crate::bank::{valid_name, COURSES};
+use crate::{
+    app::Look,
+    bank::{valid_name, COURSES},
+};
 use macroquad::prelude::*;
 use serde_json::Value;
-use std::{cell::RefCell, collections::HashMap, fs, path::PathBuf};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    fs,
+    path::PathBuf,
+};
 pub fn col(n: u32) -> Color {
     Color::from_hex(n)
 }
@@ -73,6 +81,8 @@ pub fn star(x: f32, y: f32, s: f32, rot: f32, color: Color) {
 }
 /// A, B, C and D wear the colours of the buttons that answer them.
 pub const KEYS: [u32; 4] = [0x92e2b3, 0xffabab, 0x9ad5ff, 0xffdf87];
+/// These four letters stand for the face buttons in any text on screen.
+pub const PADS: [char; 4] = ['Ⓐ', 'Ⓑ', 'Ⓧ', 'Ⓨ'];
 /// Every subject has its own island, sky, far hills, near hills and floating shape.
 struct World {
     top: u32,
@@ -90,7 +100,7 @@ const fn world(top: u32, low: u32, far: u32, near: u32, shape: &'static str) -> 
         shape,
     }
 }
-const WORLDS: [World; 12] = [
+const WORLDS: [World; COURSES.len()] = [
     world(0x8fd3ff, 0xeaf9ff, 0xc4f0c8, 0x8fdba2, "<path d='M4 28A8 8 0 0 1 9 14 11 11 0 0 1 30 13 8 8 0 0 1 35 28Z'/>"),
     world(0xc6bcff, 0xf5f1ff, 0xddd5ff, 0xb9adf7, "<path d='M15 4H25V15H36V25H25V36H15V25H4V15H15Z'/>"),
     world(0xa2ead2, 0xf2fee8, 0xc2f3c6, 0x8adcab, "<path d='M5 36Q2 8 35 4 38 34 13 32L26 17 5 36Z'/>"),
@@ -103,6 +113,12 @@ const WORLDS: [World; 12] = [
     world(0xa9b2f5, 0xebe2ff, 0xc6c1f8, 0x9b9ee8, "<path d='M20 1Q21 19 39 20 21 21 20 39 19 21 1 20 19 19 20 1Z'/>"),
     world(0xa5e3f9, 0xfffae0, 0xd4f2ac, 0xa7dd89, "<path d='M20 1L34 15 20 31 6 15ZM19 31H21Q27 35 22 40L19 39Q23 35 19 31Z'/>"),
     world(0xffb8c6, 0xfff3cb, 0xffd6b0, 0xfba6b9, "<path d='M20 2A13 14 0 0 1 24 30L27 35H13L16 30A13 14 0 0 1 20 2Z'/>"),
+    world(0x8fe0ff, 0xfff0ec, 0xffd0c4, 0xffa084, "<path d='M4 2H9V39H4ZM11 5Q19 1 26 5T38 5V24Q32 28 25 24T11 24Z'/>"),
+    world(0xc6f0a2, 0xfcffe4, 0xfcefa0, 0xf2d464, "<path d='M20 13Q25 6 20 0 14 6 17 14 8 16 4 25 13 26 19 18L18 40H22L21 18Q27 26 36 25 32 16 23 14Z'/>"),
+    world(0xd2b4ff, 0xeefbff, 0xc2eaff, 0x7cc8f6, "<path d='M11 9L15 13 8 20 15 27 11 31 0 20ZM29 9L40 20 29 31 25 27 32 20 25 13ZM21 6H26L19 34H14Z'/>"),
+    world(0xffe680, 0xfffbe4, 0xc6efa0, 0x7ed77a, "<path fill-rule='evenodd' d='M20 2A18 18 0 0 1 20 38 18 18 0 0 1 20 2ZM20 12L28 18 25 27H15L12 18ZM16 4L20 8 24 4ZM37 15L32 18 37 25ZM30 35L28 30 23 37ZM10 35L12 30 17 37ZM3 15L8 18 3 25Z'/>"),
+    world(0xffb3ea, 0xfff6e4, 0xb4f0e4, 0x66d6c6, "<path fill-rule='evenodd' d='M2 5Q20 0 38 5V10H35V38H31V10H9V38H5V10H2ZM20 13A10 10 0 0 1 20 33 10 10 0 0 1 20 13ZM20 18A5 5 0 0 0 20 28 5 5 0 0 0 20 18Z'/>"),
+    world(0xffbf94, 0xfff6d2, 0xeedaff, 0xcfa6fa, "<path d='M20 37C6 26 2 19 2 13A9 9 0 0 1 20 10 9 9 0 0 1 38 13C38 19 34 26 20 37Z'/>"),
 ];
 /// Morning keeps a world's own colours. Later stages lay these skies over it.
 const HOURS: [(u32, u32); 3] = [
@@ -111,8 +127,8 @@ const HOURS: [(u32, u32); 3] = [
     (0x9aa8f0, 0xe2d8ff),
 ];
 const ISLANDS: &str = include_str!("../assets/pulau.txt");
-pub const ICONS: [&str; 8] = [
-    "jam", "kilat", "hati", "kura", "kelinci", "roket", "stik", "ketik",
+pub const ICONS: [&str; 10] = [
+    "jam", "kilat", "hati", "kura", "kelinci", "roket", "stik", "ketik", "tarung", "bel",
 ];
 /// One drawing out of a file that lists them as `<g id="...">` groups.
 fn group(all: &str, i: usize) -> &str {
@@ -203,7 +219,14 @@ pub struct Art {
     pub down: bool,
     pub t: f32,
     pub bounds: Rect,
+    /// Whose buttons the face button letters turn into.
+    pub look: Cell<Look>,
+    /// The owl over the map: where it is, and the last pins with the time of leaving.
+    pub bird: Cell<Vec2>,
+    hop: Cell<(usize, usize, Vec2, f32)>,
 }
+/// Pixels of the subject map for one degree.
+pub const MAP: f32 = 25.6;
 fn javanese(s: &str) -> bool {
     s.chars().any(|x| ('\u{a980}'..='\u{a9df}').contains(&x))
 }
@@ -232,6 +255,9 @@ impl Art {
             down: false,
             t: 0.,
             bounds: rect(0., 0., 1280., 720.),
+            look: Cell::new(Look::Xbox),
+            bird: Cell::default(),
+            hop: Cell::new((0, usize::MAX, Vec2::ZERO, 0.)),
         }
     }
     pub fn frame(&mut self) {
@@ -245,6 +271,10 @@ impl Art {
         );
         self.down = is_mouse_button_pressed(MouseButton::Left);
         self.t = get_time() as f32;
+        self.flat()
+    }
+    /// The usual flat camera, also after a 3D model.
+    pub fn flat(&self) {
         // Screen projection in macroquad already flips Y for the window target.
         set_camera(&Camera2D {
             target: self.bounds.center(),
@@ -405,6 +435,48 @@ impl Art {
         let src = format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 210'><ellipse cx='120' cy='180' rx='118' ry='27' fill='#fff' opacity='.38'/><path fill='#f5dcae' d='M18 170Q20 200 120 200T222 170Z'/><ellipse cx='120' cy='171' rx='102' ry='22' fill='#fff2d2'/><ellipse cx='120' cy='166' rx='88' ry='16' fill='#{grass:06x}'/><g transform='translate(30 34) scale(.9)'><g id={}</g></svg>", group(ISLANDS, i));
         self.svg(&format!("@pulau{i}"), &src, 480, 420, r, false)
     }
+    /// Indonesia as soft green islands with a beach. `at` is 94.65 E, 6.25 N.
+    pub fn nusantara(&self, at: Vec2) {
+        let mut path = [String::new(), String::new(), String::new()];
+        for (k, (ring, _)) in crate::atlas::shapes().iter().enumerate() {
+            let path = &mut path[k % 3];
+            for (n, p) in ring.iter().enumerate() {
+                let (x, y) = ((p[0] - 94.65) * MAP + 30., (6.25 - p[1]) * MAP + 30.);
+                *path += &format!("{}{x:.1} {y:.1}", if n == 0 { 'M' } else { 'L' })
+            }
+            path.push('Z')
+        }
+        let all = path.concat();
+        let coat = |c: &str, w: f32, dy: f32, o: f32| {
+            format!("<path d='{all}' transform='translate(0 {dy})' fill='{c}' stroke='{c}' stroke-width='{w}' stroke-linejoin='round' opacity='{o}'/>")
+        };
+        let mut src = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1260 520'>".to_string();
+        src += &coat("#fff", 30., 4., 0.25);
+        src += &coat("#fff", 17., 4., 0.35);
+        src += &coat("#e2c08a", 7., 7., 1.);
+        src += &coat("#fff0cc", 7., 0., 1.);
+        for (path, c) in path.iter().zip(["#a6e6a4", "#bdeb9f", "#94dfb6"]) {
+            src += &format!("<path d='{path}' fill='{c}'/>")
+        }
+        src += "</svg>";
+        let r = rect(at.x - 30., at.y - 30., 1260., 520.);
+        self.svg("@nusantara", &src, 2520, 1040, r, false)
+    }
+    /// The pin that was left, where the owl took off, and when.
+    pub fn hop(&self, sel: usize, at: Vec2) -> (usize, Vec2, f32) {
+        let (from, to, start, since) = self.hop.get();
+        if to == sel {
+            return (from, start, since);
+        }
+        // The first look at the map shows the owl already there.
+        let new = if to == usize::MAX {
+            (sel, sel, at, -9.)
+        } else {
+            (to, sel, self.bird.get(), self.t)
+        };
+        self.hop.set(new);
+        (new.0, new.2, new.3)
+    }
     /// Only the landmark, for headings.
     pub fn mark(&self, i: usize, r: Rect) {
         let src = format!(
@@ -559,7 +631,7 @@ impl Art {
         }
         part(&key, at, turn, mid, false)
     }
-    /// `None` is the beach of the title page, `Some(12)` the sea with all islands.
+    /// `None` is the beach of the title page, a number past the last subject the sea with all islands.
     pub fn bg(&self, place: Option<usize>, stage: usize) {
         let b = self.bounds;
         let world = place.and_then(|i| WORLDS.get(i));
@@ -656,7 +728,30 @@ impl Art {
                 .sum::<f32>()
                 * size
         } else {
-            measure_text(s.replace('→', "—"), Some(font), size as u16, 1.).width
+            let pads = s.chars().filter(|c| PADS.contains(c)).count() as f32;
+            let s = s.replace('→', "—").replace(PADS, "");
+            measure_text(s, Some(font), size as u16, 1.).width + pads * size * 1.2
+        }
+    }
+    /// Face button A, B, X or Y the way it looks on the stick being talked about.
+    pub fn pad(&self, k: usize, x: f32, y: f32, s: f32) {
+        let r = s * 0.5;
+        draw_circle(x, y, r, col(INK));
+        if self.look.get() == Look::Ps {
+            let c = col([0x9cc8ff, 0xff9a9a, 0xffb0de, 0x86e8c4][k]);
+            let (d, w) = (r * 0.5, r * 0.2);
+            match k {
+                0 => {
+                    draw_line(x - d, y - d, x + d, y + d, w, c);
+                    draw_line(x - d, y + d, x + d, y - d, w, c)
+                }
+                1 => draw_poly_lines(x, y, 32, r * 0.5, 0., w, c),
+                2 => draw_rectangle_lines(x - d, y - d, d * 2., d * 2., w * 2., c),
+                _ => draw_poly_lines(x, y + r * 0.1, 3, r * 0.56, -90., w, c),
+            }
+        } else {
+            let c = [0x9cf0b4, 0xffa3a0, 0x9cd4ff, 0xffe58f][k];
+            self.figure(["A", "B", "X", "Y"][k], x, y, s * 0.7, c)
         }
     }
     fn line(&self, s: &str, x: f32, y: f32, size: f32, c: u32, font: &Font) {
@@ -669,7 +764,7 @@ impl Art {
                 .replace('<', "&lt;")
                 .replace('>', "&gt;")
                 .replace('→', "—<tspan dx='-22'>›</tspan>");
-            let w = (self.metrics(s, font, 76.) + 42.).ceil().min(3600.) as u16;
+            let w = (self.metrics(s, font, 76.) + 90.).ceil().min(3600.) as u16;
             let src=format!("<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='168'><text x='50%' y='100' font-size='76' text-anchor='middle' font-family='Noto Sans Javanese,Nunito' fill='#{c:06x}'>{text}</text></svg>");
             self.svg(
                 &format!("j{c}{s}"),
@@ -678,6 +773,32 @@ impl Art {
                 168,
                 center(x, y, w as f32 * size / 76., 168. * size / 76.),
                 false,
+            );
+            return;
+        }
+        if let Some(at) = s.find(PADS) {
+            // Words and button pictures share one line.
+            let mark = s[at..].chars().next().unwrap();
+            let (before, after) = (&s[..at], &s[at + mark.len_utf8()..]);
+            let part = |s: &str| {
+                if s.is_empty() {
+                    0.
+                } else {
+                    self.metrics(s, font, size)
+                }
+            };
+            let left = x - self.metrics(s, font, size) * 0.5;
+            let (one, two) = (part(before), size * 1.2);
+            self.line(before, left + one * 0.5, y, size, c, font);
+            let k = PADS.iter().position(|&p| p == mark).unwrap();
+            self.pad(k, left + one + two * 0.5, y, size * 1.1);
+            self.line(
+                after,
+                left + one + two + part(after) * 0.5,
+                y,
+                size,
+                c,
+                font,
             );
             return;
         }
@@ -697,6 +818,13 @@ impl Art {
     }
     pub fn text(&self, s: &str, r: Rect, max: f32, c: u32, bold: bool) {
         let font = if bold { &self.title } else { &self.font };
+        let keys = self.look.get() == Look::Keys && s.contains(PADS);
+        let typed = keys.then(|| {
+            s.replace("ⒶⒷⓍⓎ", "A B X Y")
+                .replace("Ⓐ", "Enter")
+                .replace('Ⓑ', "Esc")
+        });
+        let s = typed.as_deref().unwrap_or(s);
         let mut size = max.floor();
         let is_j = javanese(s);
         let (lines, step) = loop {

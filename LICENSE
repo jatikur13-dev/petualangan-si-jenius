@@ -1,0 +1,73 @@
+LISENSI PETUALANGAN SI JENIUS
+Berlaku sejak 1 Januari 2027 untuk semua versi di repo ini.
+
+Hak cipta (c) 2026-2027 Arstema dan jatikur13-dev (pemilik repo)
+https://github.com/jatikur13-dev/petualangan-si-jenius
+
+Gim ini gratis untuk semua orang: murid, orang tua, guru, sekolah, dan siapa
+pun yang ingin belajar atau mengajar.
+
+
+1. BOLEH, GRATIS, TANPA MINTA IZIN
+
+   a. Memasang, memainkan, dan memakainya untuk belajar atau mengajar di
+      rumah, sekolah, tempat les, perpustakaan, atau kegiatan umum.
+   b. Menyalin dan membagikannya secara gratis.
+   c. Mempelajari kode dan bank soalnya.
+   d. Membuat fork, merevisi, atau memperbarui kode dan soalnya, lalu
+      membagikan hasilnya secara gratis dengan lisensi yang sama.
+
+
+2. DILARANG TANPA IZIN TERTULIS
+
+   a. Memperjualbelikan gim ini, baik utuh, sebagian, maupun hasil ubahannya.
+      Termasuk menyewakannya, menarik bayaran untuk mengunduh atau membukanya,
+      dan memasukkannya ke dalam produk berbayar.
+   b. Mengganti nama aplikasi. Salinan dan hasil ubahan tetap bernama
+      "Petualangan Si Jenius".
+
+
+3. SYARAT SAAT MEMBAGIKAN
+
+   a. Sertakan berkas lisensi ini dan tautan ke repo di atas.
+   b. Jika isinya sudah diubah, tulis di samping namanya bahwa itu versi
+      ubahan dan siapa yang mengubahnya. Contoh: "Petualangan Si Jenius
+      (versi ubahan SD Contoh)". Keterangan ini bukan penggantian nama.
+
+
+4. IZIN TERTULIS
+
+   Izin untuk hal di bagian 2 hanya sah jika diberikan secara tertulis oleh
+   Arstema atau pemilik repo. Ajukan lewat
+   https://github.com/jatikur13-dev/petualangan-si-jenius/issues
+
+
+5. KARYA PIHAK LAIN
+
+   Lisensi ini hanya mengatur bagian yang haknya dimiliki Arstema dan pemilik
+   repo. Foto, huruf, peta, pustaka, musik, dan rekaman suara dari pihak lain
+   mengikuti ketentuan pemiliknya. Daftarnya ada di docs/KREDIT.md dan
+   pc/README.md di repo.
+
+   Musik dan rekaman suara ElevenLabs disertakan sebagai bagian dari gim ini.
+   Jangan mengambil atau membagikannya secara terpisah.
+
+
+6. TANPA JAMINAN
+
+   Gim ini disediakan apa adanya. Pembuatnya tidak menjamin gim bebas dari
+   kesalahan dan tidak bertanggung jawab atas kerugian akibat pemakaiannya,
+   sejauh diperbolehkan hukum.
+
+   Izin di bagian 1 berakhir bagi siapa pun yang melanggar lisensi ini.
+
+
+-------------------------------------------------------------------------------
+ENGLISH SUMMARY (the Indonesian text above is the licence)
+
+Free for everyone to use, teach with, share, study, fork and improve. You may
+not sell it or any modified version, and you may not rename the app, without
+written permission from Arstema or the repository owner. Keep this file and a
+link to the original repository, and label modified versions as modified.
+Third-party photos, fonts, maps, libraries, music and voice recordings stay
+under their own terms. Provided as is, without warranty.

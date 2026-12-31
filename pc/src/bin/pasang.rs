@@ -9,6 +9,10 @@ use std::{
     process::{Command, ExitCode},
 };
 
+#[allow(dead_code)]
+#[path = "../daftar.rs"]
+mod daftar;
+
 const TITLE: &str = concat!("Petualangan Si Jenius ", env!("CARGO_PKG_VERSION"));
 const PAYLOAD: &[u8] = include_bytes!(env!("PSJ_PACK"));
 
@@ -81,6 +85,14 @@ fn unpack(mut input: &[u8], parent: &Path, label: &str) -> io::Result<PathBuf> {
         return Err(invalid());
     }
     let folder = fresh(parent, label)?;
+    let game = fill(input, count, &folder);
+    if game.is_err() {
+        // Half a game helps nobody. The folder is new, so all of it is ours.
+        let _ = fs::remove_dir_all(&folder);
+    }
+    game
+}
+fn fill(mut input: &[u8], count: u32, folder: &Path) -> io::Result<PathBuf> {
     let mut game = None;
     for index in 0..count {
         let length = u16::from_le_bytes(number(&mut input)?) as usize;
@@ -114,20 +126,16 @@ fn unpack(mut input: &[u8], parent: &Path, label: &str) -> io::Result<PathBuf> {
 }
 
 mod win {
-    use super::*;
+    use super::{daftar::w, *};
     use std::{
-        ffi::{c_void, OsStr, OsString},
-        os::windows::ffi::{OsStrExt, OsStringExt},
+        ffi::{c_void, OsString},
+        os::windows::ffi::OsStringExt,
         ptr::null_mut,
     };
     type Object = *mut c_void;
     type Wide = *const u16;
     #[repr(C)]
     struct Guid(u32, u16, u16, [u8; 8]);
-    #[link(name = "user32")]
-    unsafe extern "system" {
-        fn MessageBoxW(owner: Object, message: Wide, title: Wide, flags: u32) -> i32;
-    }
     #[link(name = "shell32")]
     unsafe extern "system" {
         fn SHGetFolderPathW(
@@ -149,12 +157,6 @@ mod win {
             iid: *const Guid,
             out: *mut Object,
         ) -> i32;
-    }
-    fn w(s: impl AsRef<OsStr>) -> Vec<u16> {
-        s.as_ref().encode_wide().chain([0]).collect()
-    }
-    pub fn ask(msg: &str, flags: u32) -> bool {
-        unsafe { MessageBoxW(null_mut(), w(msg).as_ptr(), w(TITLE).as_ptr(), flags) == 6 }
     }
     fn check(hr: i32) -> io::Result<()> {
         if hr < 0 {
@@ -240,16 +242,29 @@ mod win {
             return Err(invalid());
         }
         create_link(game, &file)?;
-        let mut src = File::open(&file)?;
+        let bytes = fs::read(&file)?;
+        // Someone threw this folder away by hand once. Its old shortcut is used again.
+        let ours: Vec<u8> = dir
+            .to_string_lossy()
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        let old =
+            |p: &Path| fs::read(p).is_ok_and(|b| b.windows(ours.len()).any(|part| part == ours));
         for i in 1..=10000 {
             let dst = programs.join(if i == 1 {
                 format!("{name}.lnk")
             } else {
                 format!("{name} ({i}).lnk")
             });
-            match File::create_new(&dst) {
+            let open = if old(&dst) {
+                File::create(&dst)
+            } else {
+                File::create_new(&dst)
+            };
+            match open {
                 Ok(mut f) => {
-                    io::copy(&mut src, &mut f)?;
+                    f.write_all(&bytes)?;
                     f.sync_all()?;
                     return Ok(dst);
                 }
@@ -264,12 +279,14 @@ mod win {
 fn install() -> io::Result<()> {
     let programs = win::folder(0x1c)?.join("Programs");
     let prompt=format!("Pasang {TITLE} untuk akun Windows ini?\n\nLokasi awal\n{}\n\nPemasang akan membuat pintasan di menu Mulai. Jika folder sudah ada, salinan baru mendapat nomor. Game lama dan bank soal lama tetap utuh.",programs.join(TITLE).display());
-    if !win::ask(&prompt, 0x124) {
+    if !daftar::ask(TITLE, &prompt, 0x124) {
         return Ok(());
     }
     fs::create_dir_all(&programs)?;
     let game = unpack(PAYLOAD, &programs, TITLE)?;
-    let link = match win::shortcut(&game) {
+    let link = win::shortcut(&game);
+    daftar::add(&game, link.as_deref().ok())?;
+    let link = match link {
         Ok(location) => format!(
             "Cari {} di menu Mulai.",
             location.file_stem().unwrap_or_default().to_string_lossy()
@@ -282,7 +299,7 @@ fn install() -> io::Result<()> {
         "Pemasangan selesai.\n\n{}\n\n{link}\n\nBuka game sekarang?",
         game.display()
     );
-    if win::ask(&msg, 0x44) {
+    if daftar::ask(TITLE, &msg, 0x44) {
         Command::new(&game)
             .current_dir(game.parent().ok_or_else(invalid)?)
             .spawn()?;
@@ -305,7 +322,8 @@ fn main() -> ExitCode {
     match install() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            win::ask(
+            daftar::ask(
+                TITLE,
                 &format!("Ada kendala saat memasang atau membuka game.\n\n{e}"),
                 0x10,
             );

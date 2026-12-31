@@ -125,13 +125,16 @@ fn push_polygon(batches: &mut Vec<Mesh>, bounds: Rect, points: &[Vec2], color: C
     }
 }
 
-fn coast_mesh(f: Frame) -> Vec<Mesh> {
-    let shapes = COAST.get_or_init(|| {
+/// Every island as a ring of longitude and latitude, with its triangles.
+pub fn shapes() -> &'static [Poly] {
+    COAST.get_or_init(|| {
         serde_json::from_str(include_str!("../assets/nusantara-atlas.json")).expect("Natural Earth")
-    });
+    })
+}
+fn coast_mesh(f: Frame) -> Vec<Mesh> {
     let mut batches = Vec::new();
     let [w, s, e, n] = f.bounds;
-    for (ring, tris) in shapes {
+    for (ring, tris) in shapes() {
         if ring.iter().all(|p| p[0] < w)
             || ring.iter().all(|p| p[0] > e)
             || ring.iter().all(|p| p[1] < s)
@@ -507,7 +510,8 @@ pub fn draw(
         } else if let Some(j) = idx {
             PIN[j]
         } else if route && i == 0 {
-            PIN[0]
+            // Blue, as the heading and every route question say.
+            PIN[2]
         } else {
             Color::from_rgba(224, 102, 122, 255)
         };

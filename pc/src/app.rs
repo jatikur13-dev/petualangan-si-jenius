@@ -1,5 +1,14 @@
-use crate::{bank::*, pads::Key};
-use std::{collections::HashMap, path::PathBuf};
+use crate::{
+    bank::*,
+    cermat::{self, Quiz},
+    pads::Key,
+    tarung::{Bout, Phase, LIMIT},
+    tokoh::{ARENAS, HEROES},
+};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+};
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum Page {
     Home,
@@ -10,6 +19,9 @@ pub enum Page {
     Mode,
     Level,
     Lobby,
+    /// Tarung only: both pick an animal, then together a place.
+    Hero,
+    Arena,
     Play,
     Pause,
     Result,
@@ -23,8 +35,18 @@ pub enum ModeKind {
     Learn,
     Challenge,
     Survival,
+    /// Two animals fight with right answers. Only for a duel.
+    Fight,
+    /// One question for both, the first right answer takes it. Only for a duel.
+    Buzz,
 }
-pub const MODE_NAMES: [&str; 3] = ["Belajar", "Tantangan", "Survival"];
+pub const MODE_NAMES: [&str; 5] = [
+    "Belajar",
+    "Tantangan",
+    "Survival",
+    "Tarung",
+    "Cerdas Cermat",
+];
 pub const LEVELS: [&str; 3] = ["Mudah", "Sedang", "Sulit"];
 pub const CHAPTERS: [&str; 7] = [
     "Semua bab",
@@ -35,12 +57,24 @@ pub const CHAPTERS: [&str; 7] = [
     "Kasusastran",
     "Buka Pepak",
 ];
+/// Cursor in Tarung and Cerdas Cermat before the first steering. Nothing is marked.
+pub const EMPTY: usize = 4;
+/// Boxes on the picking pages of Tarung. "Acak" is the last animal and the first place.
+pub const CAST: usize = HEROES.len() + 1;
+pub const PLACES: usize = ARENAS.len() + 1;
+/// Seconds from asking for a break to the break, and how long a new round runs before
+/// anyone may ask.
+pub const HALT: f32 = 3.;
+const CALM: f32 = 10.;
+/// Seconds that the place found by "Acak" stays in view before the countdown.
+const LAND: f32 = 0.6;
 #[derive(Default)]
 pub struct Player {
     pub q: Question,
     pub time: f32,
     pub lives: u8,
-    pub score: usize,
+    /// Below zero after wrong answers in Cerdas Cermat.
+    pub score: i32,
     pub streak: usize,
     pub best: usize,
     pub total: usize,
@@ -61,7 +95,7 @@ pub struct Player {
     pub moved: bool,
     pub boss: bool,
     pub bosses: usize,
-    pub gain: usize,
+    pub gain: i32,
     /// Seconds a Combo or Boss cheer stays up, also over the next question.
     pub cheer: f32,
 }
@@ -100,15 +134,46 @@ impl Player {
         self.moved = false
     }
 }
-/// Arrows and Enter take a seat like one more controller. A ROG Ally in Desktop
-/// Mode and some USB sticks send their buttons this way, so the lobby must accept
-/// them. shortcut: every keyboard shares this seat, use Raw Input when two sticks
-/// both type keys.
+/// Arrows and Enter take a seat like one more controller. Some USB sticks are nothing
+/// but a keyboard, so the lobby must accept them. shortcut: every keyboard shares this
+/// seat, give each one from ketik.rs its own when two such sticks play.
 pub const KEYBOARD: u32 = 0;
+/// What is printed on the buttons in someone's hands.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum Look {
+    Xbox,
+    Ps,
+    Keys,
+}
+/// PlayStation pads and the USB sticks shaped like them, by the name they report.
+fn sony(name: &str) -> bool {
+    let name = name.to_lowercase();
+    !name.contains("xbox")
+        && !name.contains("xinput")
+        && (name.trim() == "wireless controller"
+            || [
+                "ps2",
+                "ps3",
+                "ps4",
+                "ps5",
+                "playstation",
+                "shock",
+                "dualsense",
+                "sony",
+                "twin usb",
+            ]
+            .iter()
+            .any(|s| name.contains(s)))
+}
 pub struct Game {
     pub lib: Library,
     pub page: Page,
     pub sel: usize,
+    /// Island under the cursor on the map and for how long. Resting there half a second
+    /// brings in the song of its subject. It goes on inside, so the tune comes to mean it.
+    near: (usize, f32),
+    /// Theme that plays on the map.
+    tune: usize,
     pub duel: bool,
     pub grade: [u8; 2],
     pub course: usize,
@@ -127,6 +192,7 @@ pub struct Game {
     pub sfx: Vec<&'static str>,
     pub switch: bool,
     pub fullscreen: bool,
+    /// Whose word is playing. 2 is the word both hear in Tarung and Cerdas Cermat.
     pub speaking: Option<usize>,
     pub remaining: f32,
     pub hush: bool,
@@ -137,14 +203,78 @@ pub struct Game {
     pub ping: Option<(u32, Key)>,
     /// Where every row of the lobby is drawn, from -1 for P1 to 1 for P2.
     pub spot: HashMap<u32, f32>,
+    /// Sticks whose button pictures were turned around by hand in the lobby.
+    pub swap: HashSet<u32>,
+    /// The device that pressed last. Menus speak its language.
+    pub hand: Option<u32>,
+    /// The stick that sends keys because its Desktop Mode is on.
+    pub desk: Option<u32>,
     pub kb: bool,
     pub resume: bool,
     /// Countdown before a round starts or goes on. Questions stay hidden and
     /// answer keys do nothing, so leftover presses cannot answer.
     pub count: f32,
+    /// Who asked for a break, 2 is the teacher, and the seconds until it comes.
+    pub halt: Option<(usize, f32)>,
+    /// Seconds until anyone may ask for a break.
+    pub calm: f32,
     /// Seconds of confetti left on the result page.
     pub party: f32,
+    /// The fight of the Tarung mode, still there on its result page.
+    pub bout: Option<Bout>,
+    /// The question number and clock of Cerdas Cermat.
+    pub quiz: Option<Quiz>,
+    /// Who fights and where. "Acak" is already decided here.
+    pub hero: [usize; 2],
+    pub arena: usize,
+    /// Boxes under the cursors. They stay for the next fight.
+    pub pick: [usize; 2],
+    pub map: usize,
+    pub lock: [bool; 2],
+    /// Seconds until a finished choice opens the next page.
+    pub wait: f32,
+    /// The number on the clock of a fight, so each of the last five ticks once.
+    beat: f32,
     quiet: f32,
+}
+/// Longitude and latitude of every subject on the map of the menu, in the order of `COURSES`.
+pub const SPOTS: [(f32, f32); COURSES.len()] = [
+    (97.6, 4.0),   // Geografi, Gayo
+    (110., 0.2),   // Matematika
+    (115.8, 1.3),  // IPA
+    (122.6, 0.6),  // Peta Buta
+    (101.6, 0.9),  // Bahasa Indonesia, Riau
+    (117., -8.6),  // Bahasa Inggris
+    (124.6, -9.4), // Listening
+    (113.4, -7.9), // Bahasa Jawa
+    (110.2, -7.6), // Sejarah, Borobudur
+    (136., -1.),   // Pengetahuan Umum
+    (114.6, -3.3), // Sehari-hari, Banjarmasin
+    (104.9, -3.7), // Campuran
+    (121.6, -8.8), // Pancasila, Ende
+    (120., -3.8),  // IPAS, Sidrap
+    (128., 0.8),   // Koding
+    (138.6, -4.6), // PJOK
+    (107.2, -6.9), // Seni Musik, Jawa Barat
+    (128.9, -3.2), // Religiusitas, Maluku
+];
+/// A thing to pick and its place, in rows and columns or on the map.
+type Spot = (usize, (f32, f32));
+fn grid(n: usize, cols: usize) -> Vec<Spot> {
+    let at = |k| ((k % cols) as f32, (k / cols) as f32);
+    (0..n).map(|k| (k, at(k))).collect()
+}
+/// What lies where the stick points. None at the edge.
+fn toward(spots: &[Spot], (x, y): (f32, f32), key: Key) -> Option<usize> {
+    let (wx, wy) = key.way()?;
+    let far = |&(k, at): &Spot| {
+        let (dx, dy) = (at.0 - x, at.1 - y);
+        let (along, aside) = (dx * wx + dy * wy, (dx * wy - dy * wx).abs());
+        // Straight ahead counts most. The rest is behind.
+        (along > aside * 0.4).then_some((along + 1.6 * aside, k))
+    };
+    let near = spots.iter().filter_map(far);
+    near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|n| n.1)
 }
 impl Game {
     pub fn new(root: PathBuf) -> Self {
@@ -152,6 +282,8 @@ impl Game {
             lib: Library::new(root),
             page: Home,
             sel: 0,
+            near: (0, f32::NEG_INFINITY),
+            tune: 0,
             duel: false,
             grade: [4, 4],
             course: 0,
@@ -177,16 +309,43 @@ impl Game {
             sure: [false; 2],
             ping: None,
             spot: HashMap::new(),
+            swap: HashSet::new(),
+            hand: None,
+            desk: None,
             kb: false,
             resume: false,
             count: 0.,
+            halt: None,
+            calm: 0.,
             party: 0.,
+            bout: None,
+            quiz: None,
+            hero: [0, 1],
+            arena: 0,
+            pick: [0, 1],
+            map: 0,
+            lock: [false; 2],
+            wait: 0.,
+            beat: 0.,
             quiet: 0.,
         }
     }
     /// The Javanese script chapter keeps its crib above the questions.
     pub fn crib(&self) -> bool {
-        self.course == JAWA && self.chapter == 1
+        self.course == JAWA
+            && self.chapter == 1
+            && !matches!(self.mode, ModeKind::Fight | ModeKind::Buzz)
+    }
+    /// Answers beside each other in Tarung. Short ones all fit in one row.
+    pub fn wide(&self, i: usize) -> usize {
+        let q = &self.player[i].q;
+        // Javanese letters need the room of the two rows.
+        let short = |s: &String| s.chars().count() < 8 && s.chars().all(|c| c < '\u{a980}');
+        if q.pins() || q.options.iter().all(short) {
+            4
+        } else {
+            2
+        }
     }
     pub fn n(&self) -> usize {
         if self.duel {
@@ -200,7 +359,33 @@ impl Game {
             ModeKind::Learn => 300.,
             ModeKind::Survival => 20.,
             ModeKind::Challenge => [180., 120., 60.][self.level],
+            ModeKind::Fight | ModeKind::Buzz => LIMIT,
         }
+    }
+    /// Modes on offer. The last two need two players.
+    pub fn modes(&self) -> usize {
+        if self.duel {
+            5
+        } else {
+            3
+        }
+    }
+    /// Winner of a duel, by round stars in Tarung and by points elsewhere.
+    pub fn winner(&self) -> Option<usize> {
+        let [a, b] = match &self.bout {
+            Some(b) => b.side.map(|s| s.stars as i32),
+            None => [0, 1].map(|i| self.player[i].score),
+        };
+        (a != b).then_some(usize::from(b > a))
+    }
+    /// The player has a question to answer right now.
+    pub fn open(&self, i: usize) -> bool {
+        self.page == Play
+            && self.count <= 0.
+            && i < self.n()
+            && self.player[i].ready()
+            && self.bout.as_ref().is_none_or(|b| b.open(i))
+            && (self.quiz.is_none() || self.player[i].chosen.is_none())
     }
     pub fn stage(&self) -> usize {
         if matches!(self.page, Play | Pause | Result | Review) {
@@ -209,22 +394,29 @@ impl Game {
             0
         }
     }
-    /// Song for the audio mixer. Listening has none, the words must be heard.
+    /// Theme for the audio mixer. Listening has none, the words must be heard.
     pub fn song(&self) -> Option<usize> {
-        if !matches!(self.page, Play | Pause) {
-            Some(0)
-        } else if self.course == LISTEN {
-            None
-        } else if self.duel || self.stage() > 1 {
-            Some(2)
-        } else {
-            Some(1)
+        match self.page {
+            Home | Grade | Help | Error => Some(0),
+            Course => Some(self.tune),
+            Play | Pause if self.course == LISTEN => None,
+            Play | Pause | Hero | Arena | Result | Review if self.mode == ModeKind::Fight => {
+                Some(crate::suara::FIGHT)
+            }
+            _ => Some(self.course + 1),
         }
     }
     pub fn goto(&mut self, page: Page) {
         self.page = page;
         self.sel = 0;
-        self.quiet = 0.
+        self.near = (0, f32::NEG_INFINITY);
+        if page == Course {
+            // The map invites with the song of one subject, never the one just played.
+            let k = macroquad::rand::gen_range(0, COURSES.len() - 1);
+            self.tune = 1 + k + usize::from(k >= self.course)
+        }
+        self.quiet = 0.;
+        self.halt = None
     }
     // The round stopped under the players. Presses meant for a question must
     // not operate the screen that replaced it.
@@ -269,6 +461,29 @@ impl Game {
             None => "Keyboard".into(),
         }
     }
+    pub fn look(&self, id: u32) -> Look {
+        match self.devices.iter().find(|d| d.0 == id) {
+            None => Look::Keys,
+            // A stick made for PlayStation may call itself Xbox, so X in the lobby turns this around.
+            Some(d) if sony(&d.1) != self.swap.contains(&id) => Look::Ps,
+            _ => Look::Xbox,
+        }
+    }
+    /// Buttons to draw for a player, or for whoever holds the menu.
+    pub fn looks(&self, i: Option<usize>) -> Look {
+        if self.kb {
+            return Look::Keys;
+        }
+        let known = |id: &u32| *id == KEYBOARD || self.devices.iter().any(|d| d.0 == *id);
+        let seat = i.and_then(|i| self.seats[i]);
+        match seat
+            .or(self.hand.filter(known))
+            .or(self.devices.first().map(|d| d.0))
+        {
+            Some(id) => self.look(id),
+            None => Look::Keys,
+        }
+    }
     fn home(&mut self) {
         self.reset_seats();
         self.hush = true;
@@ -277,15 +492,41 @@ impl Game {
         self.goto(Home)
     }
     fn next(&mut self, i: usize) {
-        match self.lib.next(
-            self.course,
-            self.grade[i],
-            self.chapter,
-            if self.duel { i as u8 + 1 } else { 0 },
-        ) {
+        let fight = self.mode == ModeKind::Fight;
+        let quiz = self.mode == ModeKind::Buzz;
+        // Both fighters hear one word, so they share the question.
+        let both = quiz || fight && self.course == LISTEN;
+        let q = if quiz && i == 1 {
+            Ok(self.player[0].q.clone())
+        } else if both && i == 1 {
+            let mut q = self.player[0].q.clone();
+            // In another order, or the marked letter next door gives it away.
+            let k = macroquad::rand::gen_range(1, 4);
+            q.options.rotate_right(k);
+            q.correct = (q.correct + k) % 4;
+            Ok(q)
+        } else {
+            self.lib.next(
+                self.course,
+                // Of two grades the lower one, so both can know the answer.
+                if quiz {
+                    self.grade[0].min(self.grade[1])
+                } else {
+                    self.grade[i]
+                },
+                self.chapter,
+                if self.duel && !both { i as u8 + 1 } else { 0 },
+                fight,
+            )
+        };
+        match q {
             Ok(q) => {
-                self.player[i].new_question(q);
-                if self.player[i].boss {
+                let p = &mut self.player[i];
+                p.new_question(q);
+                if fight || quiz {
+                    (p.cursor, p.boss) = (EMPTY, false)
+                }
+                if p.boss {
                     self.sfx.push("boss")
                 }
             }
@@ -301,9 +542,19 @@ impl Game {
             return;
         }
         self.sure = [true; 2];
+        for i in 0..2 {
+            // A keyboard has no A, B, X and Y to answer with.
+            self.alt[i] &= self.looks(Some(i)) != Look::Keys
+        }
         if self.resume {
             self.resume = false;
             self.play_on();
+            return;
+        }
+        if self.mode == ModeKind::Fight && matches!(self.page, Lobby | Result) {
+            self.lock = [false; 2];
+            self.wait = 0.;
+            self.goto(Hero);
             return;
         }
         self.goto(Play);
@@ -311,11 +562,16 @@ impl Game {
         self.speaking = None;
         self.remaining = 0.;
         self.player = Default::default();
+        self.bout = (self.mode == ModeKind::Fight).then(Bout::new);
+        self.quiz = (self.mode == ModeKind::Buzz).then_some(Quiz {
+            asked: 1,
+            left: LIMIT,
+        });
         for i in 0..self.n() {
             self.player[i] = Player {
                 lives: 3,
                 time: self.seconds(),
-                aid: [true; 3],
+                aid: [self.quiz.is_none(); 3],
                 ..Default::default()
             };
             self.next(i);
@@ -324,6 +580,7 @@ impl Game {
             }
         }
         self.count = 5.;
+        self.calm = CALM;
         self.sfx.push("count");
     }
     /// Back into a running round, with a short countdown.
@@ -331,6 +588,19 @@ impl Game {
         self.goto(Play);
         self.count = self.count.max(3.);
         self.sfx.push("count")
+    }
+    /// START only asks for a break. The round goes on until then, and pressing again
+    /// takes it back, so one stray press stops nobody.
+    pub fn stop(&mut self, who: usize) {
+        if self.page != Play || self.count > 0. || self.calm > 0. {
+            return;
+        }
+        match self.halt {
+            None => self.halt = Some((who, HALT)),
+            Some((i, _)) if i == who => self.halt = None,
+            Some(_) => return,
+        }
+        self.sfx.push("tick")
     }
     fn ready(&mut self) {
         if self.duel {
@@ -371,11 +641,25 @@ impl Game {
                     self.goto(Mode)
                 }
             }
-            Play if self.duel => self.interrupt(Pause),
-            Play => self.goto(Pause),
+            // Both keep their stick and may change side or grade.
+            Hero => {
+                self.sure = [false; 2];
+                self.kb = false;
+                self.goto(Lobby)
+            }
+            Arena => {
+                self.lock = [false; 2];
+                self.wait = 0.;
+                self.goto(Hero)
+            }
+            Play => self.interrupt(Pause),
             Pause => self.play_on(),
             Review => self.goto(Result),
         }
+    }
+    /// Two players on one keyboard have no other stick to go to, and the lobby no way back.
+    pub fn swaps(&self) -> bool {
+        self.duel && !(self.kb && self.devices.is_empty())
     }
     pub fn activate(&mut self, k: usize) {
         match self.page {
@@ -411,7 +695,8 @@ impl Game {
             }
             Book => self.sel = k % 9,
             Mode => {
-                self.mode = [ModeKind::Learn, ModeKind::Challenge, ModeKind::Survival][k];
+                use ModeKind::*;
+                self.mode = [Learn, Challenge, Survival, Fight, Buzz][k];
                 if k == 1 {
                     self.goto(Level)
                 } else {
@@ -437,12 +722,25 @@ impl Game {
                 10 => self.home(),
                 _ => (),
             },
-            Play => (),
+            // A click picks for whoever is still choosing, P1 first.
+            Hero if k < CAST && self.lock != [true; 2] => {
+                let i = usize::from(self.lock[0]);
+                self.pick[i] = k;
+                self.settle(i)
+            }
+            Hero if k >= CAST && self.lock[k - CAST] => self.unlock(k - CAST),
+            Hero if k >= CAST => self.settle(k - CAST),
+            Arena if self.wait <= 0. => {
+                self.map = k;
+                self.settle(0)
+            }
+            Hero | Arena | Play => (),
             Pause => match k {
                 0 => self.play_on(),
                 1 => self.music = !self.music,
                 2 => self.sound = !self.sound,
-                3 if self.duel => {
+                3 if !self.swaps() => (),
+                3 => {
                     self.resume = true;
                     self.reset_seats();
                     self.goto(Lobby)
@@ -460,6 +758,85 @@ impl Game {
             },
             Review => self.sel = k.min(self.player[self.review].mistakes.len().saturating_sub(1)),
             Help | Error => self.back(),
+        }
+    }
+    /// The box under the cursor is final. "Acak" is decided now.
+    fn settle(&mut self, i: usize) {
+        use macroquad::rand::gen_range;
+        self.sfx.push("ok");
+        if self.page == Hero {
+            self.lock[i] = true;
+            self.hero[i] = match self.pick[i] {
+                k if k < HEROES.len() => k,
+                _ => gen_range(0, HEROES.len()),
+            };
+            if self.lock == [true; 2] {
+                self.wait = 0.9
+            }
+        } else if self.map > 0 {
+            self.arena = self.map - 1;
+            self.wait = 0.4
+        } else {
+            self.arena = gen_range(0, ARENAS.len());
+            self.wait = 1. + LAND
+        }
+    }
+    fn unlock(&mut self, i: usize) {
+        self.lock[i] = false;
+        self.wait = 0.;
+        self.sfx.push("tick")
+    }
+    /// The animal to show for a player. "Acak" stays a secret until it is locked.
+    pub fn seen(&self, i: usize) -> Option<usize> {
+        if self.lock[i] {
+            Some(self.hero[i])
+        } else {
+            Some(self.pick[i]).filter(|&k| k < HEROES.len())
+        }
+    }
+    /// The place box that shines. "Acak" hops around, slower and slower, until it lands.
+    pub fn glow(&self) -> usize {
+        if self.page != Arena || self.map > 0 || self.wait <= 0. {
+            return self.map;
+        }
+        let left = (self.wait - LAND).max(0.);
+        1 + (self.arena + 7 * (left * left * 12.).ceil() as usize) % ARENAS.len()
+    }
+    /// Steering on the two picking pages.
+    fn choose(&mut self, i: usize, key: Key) {
+        use Key::*;
+        let back = matches!(key, B | View);
+        // With one keyboard P1 picks first, and going back undoes the last pick.
+        let i = if self.kb {
+            usize::from(self.lock[usize::from(back)])
+        } else {
+            i
+        };
+        let hero = self.page == Hero;
+        if back && hero && self.lock[i] {
+            self.unlock(i)
+        } else if if hero { self.lock[i] } else { self.wait > 0. } {
+            // Already chosen.
+        } else if back {
+            self.back()
+        } else if matches!(key, A | Start) {
+            self.settle(i)
+        } else {
+            let (at, n) = if hero {
+                (&mut self.pick[i], CAST)
+            } else {
+                (&mut self.map, PLACES)
+            };
+            let boxes = grid(n, n / 2);
+            let to = match key {
+                Lb => Some((*at + n - 1) % n),
+                Rb => Some((*at + 1) % n),
+                _ => toward(&boxes, boxes[*at].1, key),
+            };
+            if let Some(k) = to {
+                *at = k;
+                self.sfx.push("tick")
+            }
         }
     }
     fn confirm(&mut self, i: usize) {
@@ -481,9 +858,11 @@ impl Game {
                 .is_some_and(|id| id != KEYBOARD && !self.devices.iter().any(|d| d.0 == id))
             {
                 self.leave(i);
-                if self.duel && matches!(self.page, Play | Pause) {
-                    self.resume = true;
+                if self.duel && matches!(self.page, Hero | Arena | Play | Pause) {
+                    self.resume = matches!(self.page, Play | Pause);
                     self.interrupt(Lobby)
+                } else if self.page == Play {
+                    self.interrupt(Pause)
                 }
             }
         }
@@ -497,11 +876,15 @@ impl Game {
         if self.page == Lobby || self.seats.contains(&Some(KEYBOARD)) {
             self.pads(vec![(KEYBOARD, key)])
         } else if !self.outsider(KEYBOARD) {
+            self.hand = Some(KEYBOARD);
             self.key(0, key);
             self.claim(KEYBOARD)
         }
     }
     pub fn pads(&mut self, events: Vec<(u32, Key)>) {
+        if let Some(e) = events.last() {
+            self.hand = Some(e.0)
+        }
         if self.quiet > 0. {
             return;
         }
@@ -512,6 +895,7 @@ impl Game {
             }
             let seat = self.seats.iter().position(|s| *s == Some(id));
             if initial == Lobby {
+                let key = key.lean();
                 let before = self.ping.replace((id, key));
                 let last = before.filter(|p| p.0 == id).map(|p| p.1);
                 let side = |key| match key {
@@ -520,7 +904,9 @@ impl Game {
                     _ => None,
                 };
                 // The buttons below only serve an empty lobby or a stopped duel.
-                let steers = self.seats == [None; 2] || self.resume && seat.is_some();
+                // Up and Down pick a grade before a duel, so they may not end one before A.
+                let steers =
+                    self.seats == [None; 2] || self.resume && seat.is_some_and(|i| self.sure[i]);
                 if let Some(to) = side(key) {
                     // One step at a time, from one side over the middle to the other.
                     match seat {
@@ -537,6 +923,12 @@ impl Game {
                     continue;
                 }
                 match (seat, key) {
+                    (_, Key::X) if seat.is_none_or(|i| !self.sure[i]) => {
+                        if !self.swap.remove(&id) {
+                            self.swap.insert(id);
+                        }
+                        self.sfx.push("tick")
+                    }
                     (_, Key::Up | Key::Down) if steers => {
                         let row = [0, if self.resume { 10 } else { 3 }, 2];
                         let at = row.iter().position(|&k| k == self.sel).unwrap_or(0);
@@ -572,7 +964,15 @@ impl Game {
                 continue;
             }
             if self.outsider(id) {
-                continue;
+                // Alone, the owner may be a keyboard nobody holds or a stick with an empty
+                // battery. START of any other stick stops the round and takes it over.
+                if self.duel || key != Key::Start {
+                    continue;
+                }
+                if initial == Play {
+                    self.stop(0);
+                    continue;
+                }
             }
             // START still pauses, so a stick can always reach the menu.
             if initial == Play && self.kb && key != Key::Start {
@@ -589,12 +989,17 @@ impl Game {
         if self.quiet > 0. {
             return;
         }
+        if matches!(self.page, Hero | Arena) {
+            self.choose(i, key);
+            return;
+        }
         if self.page == Play {
-            if matches!(key, Start | View) {
-                self.back();
+            // Only START pauses. B is an answer, and BACK sits right beside START.
+            if key == Start {
+                self.stop(i);
                 return;
             }
-            if self.count > 0. || i >= self.n() || !self.player[i].ready() {
+            if !self.open(i) {
                 return;
             }
             // Some sticks never send LB, RB or LT. Direction and A must be enough.
@@ -602,13 +1007,27 @@ impl Game {
                 self.help(i, k);
                 return;
             }
+            // Tarung lays the answers out in rows, the others in one column.
+            let wide = if self.bout.is_some() { self.wide(i) } else { 1 };
+            // Only two by two is there something at an angle.
+            let slant = key != key.lean() && wide == 2 && self.player[i].aim.is_none();
+            let key = if slant { key } else { key.lean() };
             match key {
                 Left | Up | Right | Down => {
                     let row = self.offers(i);
+                    let fight = self.bout.is_some();
                     let p = &mut self.player[i];
                     p.moved = true;
                     self.sfx.push("tick");
-                    let last = (0..4).rfind(|k| !p.hidden.contains(k));
+                    let back = matches!(key, Left | Up);
+                    // The help stands above the answers in Tarung, below them elsewhere.
+                    let mut free = (0..4).filter(|k| !p.hidden.contains(k));
+                    let (gate, edge) = if fight {
+                        (Up, free.next())
+                    } else {
+                        (Down, free.next_back())
+                    };
+                    let mut fresh = p.cursor == EMPTY;
                     if let Some(at) = row.iter().position(|&k| p.aim == Some(k)) {
                         // Left and right walk along the help, up and down leave it.
                         let step = if key == Left { row.len() - 1 } else { 1 };
@@ -617,16 +1036,41 @@ impl Game {
                             return;
                         }
                         p.aim = None;
-                        p.cursor = if key == Up { 0 } else { 3 }
-                    } else if key == Down && last == Some(p.cursor) && !row.is_empty() {
+                        if fight {
+                            return;
+                        }
+                        fresh = true
+                    } else if key == gate
+                        && edge.map(|k| k / wide) == Some(p.cursor / wide)
+                        && !row.is_empty()
+                    {
                         p.aim = Some(row[0]);
                         return;
                     }
-                    for _ in 0..4 {
-                        p.cursor = (p.cursor + if matches!(key, Left | Up) { 3 } else { 1 }) % 4;
-                        if !p.hidden.contains(&p.cursor) {
-                            break;
-                        }
+                    if fresh {
+                        p.cursor = if back { 0 } else { 3 }
+                    }
+                    let c = p.cursor;
+                    if fight && !fresh && (wide == 2 || matches!(key, Up | Down)) {
+                        let mut seen = grid(4, wide);
+                        let from = seen[c].1;
+                        seen.retain(|s| !p.hidden.contains(&s.0));
+                        p.cursor = toward(&seen, from, key).unwrap_or(c);
+                        return;
+                    }
+                    let path = [1, 2, 3, 4].map(|n| (c + if back { 4 - n } else { n }) % 4);
+                    let free = path.into_iter().find(|k| !p.hidden.contains(k));
+                    p.cursor = free.unwrap_or(c)
+                }
+                _ if slant => {
+                    let p = &mut self.player[i];
+                    let mut seen = grid(4, 2);
+                    // From nothing it goes straight to that corner.
+                    let from = seen.get(p.cursor).map_or((0.5, 0.5), |s| s.1);
+                    seen.retain(|s| !p.hidden.contains(&s.0));
+                    if let Some(k) = toward(&seen, from, key) {
+                        (p.cursor, p.moved) = (k, true);
+                        self.sfx.push("tick")
                     }
                 }
                 // After steering, A confirms the highlighted choice.
@@ -663,53 +1107,69 @@ impl Game {
             }
             return;
         }
-        let (count, cols) = match self.page {
-            Home => (7, 1),
-            Course => (12, 4),
-            Grade | Mode | Level => (3, 3),
-            Chapter => (7, 3),
-            Book => (9, 1),
-            Pause => (6, 3),
-            Result => (4, 1),
-            Review => (self.player[self.review].mistakes.len().max(1), 1),
-            _ => return,
+        let spots = self.spots();
+        let Some(at) = spots.iter().position(|s| s.0 == self.sel) else {
+            return;
         };
-        if matches!(key, Up | Left | Right | Down | Lb | Rb) {
-            let delta = match key {
-                Up | Down if cols < count => cols,
-                _ => 1,
-            };
-            let forward = matches!(key, Down | Right | Rb);
-            if self.page == Chapter && matches!(key, Up | Down) {
-                self.sel = match (self.sel, forward) {
-                    (6, true) => 1,
-                    (6, false) => 4,
-                    (0..=2, false) | (3..=5, true) => 6,
-                    (k, true) => k + 3,
-                    (k, false) => k - 3,
-                };
-            } else if self.page == Home {
-                self.sel = match (self.sel, key) {
-                    (3, Right) | (5, Left) => 4,
-                    (4, Left) => 3,
-                    (4, Up) => 2,
-                    (3 | 4, Down) => 0,
-                    (0, Up) => 5,
-                    (5 | 6, Down) => 0,
-                    (5 | 6, Up) => 3,
-                    (k, true_key) if matches!(true_key, Down | Right | Rb) => (k + 1) % count,
-                    (k, _) => (k + count - 1) % count,
-                };
-            } else {
-                self.sel = (self.sel + if forward { delta } else { count - delta }) % count;
-                if (self.page == Result && !self.duel && self.sel == 2)
-                    || (self.page == Pause && !self.duel && self.sel == 3)
-                {
-                    self.sel = if forward { self.sel + 1 } else { self.sel - 1 }
-                }
-            }
+        // "Keluar" stands behind "Layar penuh". A sloppy push may not land on it.
+        let key = if self.page == Home && matches!(key, UpRight | RightUp) {
+            key.lean()
+        } else {
+            key
+        };
+        let line = matches!(self.page, Grade | Mode | Level | Book | Review);
+        let to = match if line { key.lean() } else { key } {
+            Lb => Some(at + spots.len() - 1),
+            Rb => Some(at + 1),
+            Left | Up if line => Some(at + spots.len() - 1),
+            Right | Down if line => Some(at + 1),
+            _ => None,
+        };
+        let to = match to {
+            Some(n) => Some(spots[n % spots.len()].0),
+            None => toward(&spots, spots[at].1, key),
+        };
+        if let Some(k) = to {
+            self.sel = k;
             self.sfx.push("tick")
         }
+    }
+    /// What the stick can reach on a menu page.
+    fn spots(&self) -> Vec<Spot> {
+        let mut all = match self.page {
+            Home => {
+                // The last two stand far above the others, in the corner of the screen.
+                let (x, y) = (
+                    [0., 0., 0., -0.5, 0.5, 0.1, 0.9],
+                    [0., 1., 2., 3., 3., -2.5],
+                );
+                (0..7).map(|k| (k, (x[k], y[k.min(5)]))).collect()
+            }
+            Course => (0..SPOTS.len())
+                .map(|k| (k, (SPOTS[k].0, -SPOTS[k].1)))
+                .collect(),
+            Mode => grid(self.modes(), 9),
+            Grade | Level => grid(3, 3),
+            Chapter => grid(7, 3),
+            Book => grid(9, 9),
+            Pause => grid(6, 3),
+            Result => vec![(0, (0.2, 1.)), (1, (0., 0.)), (2, (1., 0.)), (3, (0.8, 1.))],
+            Review => grid(self.player[self.review].mistakes.len().max(1), 9),
+            _ => vec![],
+        };
+        match self.page {
+            // The last chapter stands in the middle.
+            Chapter => all[6].1 .0 = 1.,
+            Pause if !self.swaps() => {
+                all.remove(3);
+            }
+            Result if !self.duel => {
+                all.remove(2);
+                all[1].1 .0 = 0.5
+            }
+            _ => (),
+        }
+        all
     }
     /// Help buttons on screen. An open hint shows only its own.
     pub fn offers(&self, i: usize) -> Vec<usize> {
@@ -731,15 +1191,17 @@ impl Game {
             ["5", "6", "7"]
         } else if self.kb || self.seats[i] == Some(KEYBOARD) {
             ["H", "F", "T"]
+        } else if self.looks(Some(i)) == Look::Ps {
+            ["L1", "R1", "L2"]
         } else {
             ["LB", "RB", "LT"]
         }
     }
     pub fn help(&mut self, i: usize, k: usize) {
-        let p = &mut self.player[i];
-        if self.count > 0. || !p.ready() {
+        if !self.open(i) {
             return;
         }
+        let p = &mut self.player[i];
         match k {
             // An open hint may still turn its page or close.
             0 if p.aid[0] || p.hint > 0 => {
@@ -763,11 +1225,11 @@ impl Game {
         p.aim = p.aim.filter(|&a| a == 0 && p.hint > 0)
     }
     pub fn answer(&mut self, i: usize, ans: Option<usize>) {
-        if self.page != Play || self.count > 0. || i >= self.n() {
+        if !self.open(i) {
             return;
         }
         let p = &mut self.player[i];
-        if !p.ready() || ans.is_some_and(|a| a > 3 || p.hidden.contains(&a)) {
+        if ans.is_some_and(|a| a > 3 || p.hidden.contains(&a)) {
             return;
         }
         if self.speaking == Some(i) {
@@ -778,12 +1240,17 @@ impl Game {
         p.chosen = ans;
         p.total += 1;
         p.cheer = 0.;
-        if ans == Some(p.q.correct) {
+        let right = ans == Some(p.q.correct);
+        if right {
             p.hits += 1;
             p.streak += 1;
             p.best = p.best.max(p.streak);
-            let combo = p.streak % 5 == 0;
-            p.gain = if p.boss { 500 } else { 100 } + if combo { 250 } else { 0 };
+            let combo = p.streak % 5 == 0 && self.quiz.is_none();
+            p.gain = match (&self.quiz, p.boss) {
+                (Some(_), _) => cermat::WIN,
+                (_, true) => 500,
+                _ => 100,
+            } + if combo { 250 } else { 0 };
             p.score += p.gain;
             p.bosses += usize::from(p.boss);
             if self.mode == ModeKind::Challenge {
@@ -799,6 +1266,9 @@ impl Game {
         } else {
             p.mistakes.push((p.q.clone(), ans));
             p.streak = 0;
+            if self.quiz.is_some() {
+                p.score -= cermat::LOSS
+            }
             if self.mode == ModeKind::Challenge {
                 p.time = (p.time - 3.).max(0.)
             }
@@ -807,6 +1277,73 @@ impl Game {
             }
             p.feedback = if ans.is_some() { 0.62 } else { 0.075 };
             self.sfx.push("no");
+        }
+        // The model needs time to show why.
+        if p.q.visual["peraga"].is_object() {
+            p.feedback = crate::peraga::SHOW
+        }
+        if let Some(b) = &mut self.bout {
+            // The fight shows the result by itself.
+            (p.feedback, p.cheer) = (0., 0.);
+            b.lock(i, right);
+            if b.phase != Phase::Ask && self.speaking.take().is_some() {
+                self.hush = true
+            }
+        }
+        if let Some(quiz) = &mut self.quiz {
+            self.player[i].feedback = 0.;
+            let foe = &mut self.player[1 - i];
+            if right || foe.chosen.is_some() {
+                self.reveal();
+                return;
+            }
+            // Only that it was wrong is said. The other one now has a turn without a race.
+            quiz.left = cermat::TURN;
+            foe.hidden.extend(ans);
+            if Some(foe.cursor) == ans {
+                foe.cursor = EMPTY
+            }
+        }
+    }
+    fn reveal(&mut self) {
+        for p in &mut self.player {
+            p.feedback = cermat::SHOW
+        }
+        if self.speaking.take().is_some() {
+            self.hush = true
+        }
+    }
+    /// One clock for both. Who stays silent gains and loses nothing.
+    fn buzz(&mut self, dt: f32) {
+        let Some(quiz) = &mut self.quiz else { return };
+        if self.player[0].feedback > 0. {
+            for p in &mut self.player {
+                p.feedback -= dt
+            }
+            if self.player[0].feedback > 0. {
+                return;
+            }
+            if quiz.asked == cermat::ASKS {
+                self.finish();
+                return;
+            }
+            quiz.asked += 1;
+            quiz.left = LIMIT;
+            self.next(0);
+            self.next(1);
+            return;
+        }
+        let shown = quiz.left.ceil();
+        quiz.left = (quiz.left - dt).max(0.);
+        if quiz.left.ceil() < shown && (1. ..=5.).contains(&quiz.left.ceil()) {
+            self.sfx.push("detik")
+        }
+        for p in &mut self.player {
+            p.delay -= dt
+        }
+        if quiz.left <= 0. {
+            self.sfx.push("no");
+            self.reveal()
         }
     }
     pub fn finish(&mut self) {
@@ -822,6 +1359,15 @@ impl Game {
     pub fn advance(&mut self, dt: f32) {
         self.quiet = (self.quiet - dt).max(0.);
         self.party = (self.party - dt).max(0.);
+        if self.page == Course {
+            if self.near.0 != self.sel {
+                self.near = (self.sel, 0.)
+            }
+            self.near.1 += dt;
+            if self.near.1 > 0.5 {
+                self.tune = self.near.0 + 1
+            }
+        }
         if self.page == Lobby {
             for id in self.rows() {
                 let to = match self.seats.iter().position(|s| *s == Some(id)) {
@@ -831,6 +1377,20 @@ impl Game {
                 let at = self.spot.entry(id).or_insert(0.);
                 *at += (to - *at) * (dt * 14.).min(1.)
             }
+        }
+        if matches!(self.page, Hero | Arena) && self.wait > 0. {
+            let was = self.glow();
+            self.wait = (self.wait - dt).max(0.);
+            if self.wait <= 0. {
+                if self.page == Hero {
+                    self.goto(Arena)
+                } else {
+                    self.start()
+                }
+            } else if self.glow() != was {
+                self.sfx.push("tick")
+            }
+            return;
         }
         if self.page != Play {
             return;
@@ -843,9 +1403,31 @@ impl Game {
             }
             return;
         }
+        self.calm = (self.calm - dt).max(0.);
+        if let Some((_, left)) = &mut self.halt {
+            let shown = left.ceil();
+            *left -= dt;
+            if *left <= 0. {
+                self.back();
+                return;
+            }
+            if left.ceil() < shown {
+                self.sfx.push("tick")
+            }
+        }
         self.remaining -= dt;
-        if self.remaining <= 0. {
-            self.speaking = None
+        if self.remaining <= 0. && self.speaking.take().is_some() {
+            if let Some(b) = &mut self.bout {
+                b.wait = false
+            }
+        }
+        if self.bout.is_some() {
+            self.fight(dt);
+            return;
+        }
+        if self.quiz.is_some() {
+            self.buzz(dt);
+            return;
         }
         for i in 0..self.n() {
             let p = &mut self.player[i];
@@ -890,18 +1472,67 @@ impl Game {
             self.finish()
         }
     }
+    /// Tarung moves both players through the same phases.
+    fn fight(&mut self, dt: f32) {
+        let Some(b) = &self.bout else { return };
+        if b.done() {
+            self.finish();
+            return;
+        }
+        let (ask, wait) = (b.phase == Phase::Ask, b.wait);
+        let mut held = false;
+        for i in 0..2 {
+            let open = self.open(i);
+            let p = &mut self.player[i];
+            if ask {
+                p.delay -= dt
+            }
+            if open && !wait && p.freeze > 0. {
+                p.freeze -= dt;
+                held = true
+            }
+        }
+        if self.bout.as_mut().is_some_and(|b| b.advance(dt, held)) {
+            // The first question was already drawn from the bank at the start.
+            if self.player[0].total > 0 {
+                self.next(0);
+                self.next(1)
+            }
+            let wait = self.player[0].q.audio().is_some();
+            self.bout.iter_mut().for_each(|b| b.wait = wait)
+        }
+        if let Some(b) = self.bout.as_ref().filter(|b| b.phase == Phase::Ask) {
+            let now = b.left.ceil();
+            if now != self.beat && (1. ..=5.).contains(&now) {
+                self.sfx.push("detik")
+            }
+            self.beat = now
+        }
+        for i in 0..2 {
+            if self.bout.as_ref().is_some_and(|b| b.late(i)) {
+                self.answer(i, None)
+            }
+        }
+    }
     pub fn cue(&mut self) -> Option<(usize, PathBuf)> {
-        if self.page != Play || self.count > 0. || self.remaining > 0. {
+        if self.remaining > 0. {
             return None;
         }
         let i = (0..self.n())
             .filter(|&i| {
                 let p = &self.player[i];
-                p.ready() && p.delay <= 0. && p.q.audio().is_some()
+                self.open(i) && p.delay <= 0. && p.q.audio().is_some()
             })
             .min_by(|&a, &b| self.player[a].delay.total_cmp(&self.player[b].delay))?;
-        self.speaking = Some(i);
         self.player[i].delay = 3.6;
-        Some((i, audio_path(&self.lib.root, self.player[i].q.audio()?)))
+        let path = audio_path(&self.lib.root, self.player[i].q.audio()?);
+        let who = if self.bout.is_some() || self.quiz.is_some() {
+            self.player[1 - i].delay = 3.6;
+            2
+        } else {
+            i
+        };
+        self.speaking = Some(who);
+        Some((who, path))
     }
 }

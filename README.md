@@ -2,21 +2,23 @@
 
 Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kios, atau bedakan bunyi *listen* dan *lesson*. Main sendiri atau berlomba di satu PC dengan dua stik. Kedua pemain bisa memilih kelas berbeda.
 
-## Versi terbaru: 5.1.2
+## Versi terbaru: 5.2.0
 
-**[Pasang di Windows x64 (5.1.2)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.1.2/Petualangan-Si-Jenius-5.1.2-Setup.exe) · [ZIP portabel (5.1.2)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.1.2/Petualangan-Si-Jenius-5.1.2-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
+**[Pasang di Windows x64 (5.2.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.2.0/Petualangan-Si-Jenius-5.2.0-Setup.exe) · [ZIP portabel (5.2.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.2.0/Petualangan-Si-Jenius-5.2.0-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
 
-Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.1.2, unduh lagi dari sini.
+Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.2.0, unduh lagi dari sini.
 
-## Windows 5.1.2 dalam Rust
+## Windows 5.2.0 dalam Rust
 
 ![Duel dua pemain kelas 4 dan 6 dengan peta regional](docs/30-Duel-Rust.png)
 
-Pilih **Duel 2 pemain**, pulau pelajaran dan mode. Di layar **Pilih sisi**, setiap stik punya barisnya sendiri. Geser stik ke kiri untuk menjadi P1 atau ke kanan untuk menjadi P2. Stik nomor berapa pun boleh memilih sisi mana pun. Atas dan bawah mengubah kelas, RT atau R2 memilih Normal atau Alternate, lalu A menyatakan siap. Begitu kedua pemain siap, hitungan 5, 4, 3, 2, 1 dimulai. Tombol tidak menjawab apa pun selama hitungan.
+Pilih **Duel 2 pemain**, pelajaran di peta dan mode. Di layar **Pilih sisi**, setiap stik punya barisnya sendiri. Geser stik ke kiri untuk menjadi P1 atau ke kanan untuk menjadi P2. Stik nomor berapa pun boleh memilih sisi mana pun. Atas dan bawah mengubah kelas, RT atau R2 memilih Normal atau Alternate, lalu A menyatakan siap. Begitu kedua pemain siap, hitungan 5, 4, 3, 2, 1 dimulai. Tombol tidak menjawab apa pun selama hitungan.
 
-| Pilih pulau pelajaran | Pilih sisi dengan stik | Hitungan sebelum mulai |
+| Pilih pelajaran di peta Indonesia | Pilih sisi dengan stik | Hitungan sebelum mulai |
 |---|---|---|
-| ![Peta dua belas pulau pelajaran](docs/33-Pulau.png) | ![Empat stik di layar pilih sisi](docs/34-Pilih-Sisi.png) | ![Hitungan mundur duel Bahasa Jawa](docs/35-Hitungan.png) |
+| ![Peta Indonesia dengan delapan belas pelajaran](docs/33-Pulau.png) | ![Empat stik di layar pilih sisi](docs/34-Pilih-Sisi.png) | ![Hitungan mundur duel Bahasa Jawa](docs/35-Hitungan.png) |
+
+Kursor pergi ke arah tuas, termasuk menyerong. Tuas boleh langsung diputar ke arah lain tanpa kembali ke tengah dulu.
 
 Stik yang tidak memilih sisi tidak bisa ikut campur. Saat main sendiri, hanya stik yang memulai permainan yang berfungsi. Setiap pemain memiliki soal, waktu dan skor sendiri. Petunjuk, 50:50 dan beku waktu masing-masing hanya bisa dipakai sekali per permainan.
 
@@ -24,9 +26,35 @@ Di Bahasa Jawa bab **Aksara Jawa**, contekan aksara, pasangan dan sandhangan sel
 
 ![Contekan aksara, pasangan dan sandhangan di atas soal duel](docs/36-Contekan-Aksara.png)
 
-Ada sepuluh bank per kelas, 128 rekaman Listening ElevenLabs, tiga lagu ElevenLabs Music, dan satu pilihan Campuran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
+### Dua mode duel baru
 
-[Panduan PC 5.1.2](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
+**Tarung.** Pilih satu dari sembilan hewan Indonesia dan satu dari lima belas tempat, misalnya Monas atau Candi Borobudur. Jawaban benar membuat hewanmu menyerang, dan yang lebih cepat menyerang dulu. Siapa yang lebih dulu menang dua ronde menjadi juara.
+
+| Komodo melawan badak di Monas | Pilih arena |
+|---|---|
+| ![Duel Tarung, dua soal singkat di bawah arena](docs/37-Tarung.png) | ![Lima belas arena di Indonesia](docs/38-Arena.png) |
+
+**Cerdas Cermat.** Satu soal diperebutkan berdua. Yang cepat dan benar mendapat 250 poin, yang salah kehilangan 100. Kalau yang pertama salah, jawabannya belum diperlihatkan sampai lawannya mendapat giliran.
+
+| Berebut satu soal | Soal dengan peraga 3D |
+|---|---|
+| ![Dua pemain berebut satu soal Matematika](docs/39-Cerdas-Cermat.png) | ![Papan pengungkit miring setelah dijawab](docs/40-Peraga-3D.png) |
+
+Ada tujuh belas pelajaran dan satu pilihan Campuran. Banknya berisi lebih dari 234.000 soal, sebagian berupa variasi dari soal yang sama. Seni Musik, PJOK, Pancasila, dan Religiusitas masih yang paling sedikit, sekitar seribu soal per pelajaran, dan akan ditambah. Sebagian soal memakai peraga 3D yang bergerak. Tersedia juga 128 rekaman Listening ElevenLabs dan musik ElevenLabs Music yang berbeda di tiap pelajaran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
+
+[Panduan PC 5.2.0](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
+
+## Lisensi
+
+Gratis untuk semua orang: murid, orang tua, guru, dan sekolah.
+
+| Boleh tanpa minta izin | Perlu izin tertulis |
+|---|---|
+| Dipakai untuk belajar dan mengajar | Memperjualbelikan gim ini atau hasil ubahannya |
+| Disalin dan dibagikan gratis | Mengganti nama aplikasi |
+| Di-*fork*, direvisi, dan diperbarui, lalu dibagikan gratis | |
+
+Izin tertulis diberikan oleh Arstema atau pemilik repo. Ajukan lewat [Issues](https://github.com/jatikur13-dev/petualangan-si-jenius/issues). Teks lengkapnya ada di [LICENSE](LICENSE). Foto, huruf, musik, dan komponen pihak lain mengikuti [ketentuan masing-masing](docs/KREDIT.md).
 
 <details>
 <summary>Versi terdahulu, panduan Windows 4.9 dan Android 4.1</summary>

@@ -26,8 +26,44 @@ pub enum Key {
     Lt,
     Rt,
     R3,
+    // Between two directions, the stronger one first. No button has these.
+    UpLeft,
+    UpRight,
+    DownLeft,
+    DownRight,
+    LeftUp,
+    LeftDown,
+    RightUp,
+    RightDown,
 }
 use self::Key::*;
+impl Key {
+    /// Direction on the screen, with y pointing down.
+    pub fn way(self) -> Option<(f32, f32)> {
+        const S: f32 = std::f32::consts::FRAC_1_SQRT_2;
+        Some(match self {
+            Up => (0., -1.),
+            Down => (0., 1.),
+            Left => (-1., 0.),
+            Right => (1., 0.),
+            UpLeft | LeftUp => (-S, -S),
+            UpRight | RightUp => (S, -S),
+            DownLeft | LeftDown => (-S, S),
+            DownRight | RightDown => (S, S),
+            _ => return None,
+        })
+    }
+    /// The stronger one of two directions, for things that stand in a line.
+    pub fn lean(self) -> Self {
+        match self {
+            UpLeft | UpRight => Up,
+            DownLeft | DownRight => Down,
+            LeftUp | LeftDown => Left,
+            RightUp | RightDown => Right,
+            _ => self,
+        }
+    }
+}
 const KEYS: [Key; 15] = [
     Up, Down, Left, Right, A, B, X, Y, Start, View, Lb, Rb, Lt, Rt, R3,
 ];
@@ -64,6 +100,32 @@ fn raw_button(n: u8, sony: bool, button_dpad: bool) -> Option<Key> {
         _ => None,
     }
 }
+/// The direction of pressed arrows. Opposite ones cancel each other.
+fn arrows(keys: u32) -> Option<Key> {
+    Some(match keys & DIR {
+        1 => Up,
+        2 => Down,
+        4 => Left,
+        8 => Right,
+        5 => UpLeft,
+        9 => UpRight,
+        6 => DownLeft,
+        10 => DownRight,
+        _ => return None,
+    })
+}
+/// The nearest of eight directions. Straight ones are a little wider.
+fn aim(x: f32, y: f32) -> Key {
+    let on = |v: f32, k| if v > 0.45 { bit(k) } else { 0 };
+    let key = arrows(on(-y, Up) | on(y, Down) | on(-x, Left) | on(x, Right)).unwrap_or(Up);
+    match key {
+        UpLeft if x.abs() > y.abs() => LeftUp,
+        UpRight if x.abs() > y.abs() => RightUp,
+        DownLeft if x.abs() > y.abs() => LeftDown,
+        DownRight if x.abs() > y.abs() => RightDown,
+        _ => key,
+    }
+}
 fn hat(value: u8) -> u32 {
     let v = value as u32;
     (v & 1) | ((v & 2) << 2) | ((v & 4) >> 1) | ((v & 8) >> 1)
@@ -86,68 +148,101 @@ struct Reading {
     changes: Vec<(usize, Change)>,
 }
 
+/// A lever counts as pushed from here on, and as let go again below the second number.
+const PUSH: f32 = 22282.;
+const REST: f32 = 11000.;
+/// A lever that is let go swings past the middle for less than this.
+const SWING: Duration = Duration::from_millis(90);
+/// A second arrow has to stay this long, so a thumb that brushes it moves nothing.
+const BRUSH: Duration = Duration::from_millis(60);
+/// Holding a direction goes on after the first time, then at every second one.
+const GLIDE: [Duration; 2] = [Duration::from_millis(420), Duration::from_millis(140)];
+
 #[derive(Default)]
 struct Edges {
     held: Sample,
-    latched: bool,
+    /// Arrows that the game knows of, and since when there is one more.
+    told: u32,
+    more: Option<Instant>,
+    /// Where the lever went last, whether it is still there, or only swings back.
+    way: (f32, f32),
+    busy: bool,
+    swing: bool,
+    rest: Option<Instant>,
     last: Option<Instant>,
+    /// When a held direction counts again.
+    next: Option<Instant>,
 }
 impl Edges {
+    /// A new push of the lever. It may turn without going back to the middle.
     fn tilt(&mut self, now: Instant, blocked: bool) -> Option<Key> {
-        let [x, y] = self.held.xy;
-        let radius = x.abs().max(y.abs());
-        if radius <= 11000 {
-            self.latched = false;
-            return None;
-        }
-        if blocked {
-            self.latched = true;
-            return None;
-        }
-        if self.latched || radius < 22282 || (x.abs() - y.abs()).abs() < 3300 {
-            return None;
-        }
-        if self
-            .last
-            .is_some_and(|last| now.duration_since(last) < Duration::from_millis(175))
-        {
-            return None;
-        }
-        self.latched = true;
-        self.last = Some(now);
-        Some(if x.abs() > y.abs() {
-            if x < 0 {
-                Left
-            } else {
-                Right
+        let [x, y] = self.held.xy.map(|v| v as f32);
+        let radius = x.hypot(y);
+        if radius <= REST {
+            if self.busy || self.swing {
+                (self.busy, self.rest) = (false, Some(now))
             }
-        } else if y < 0 {
-            Up
-        } else {
-            Down
-        })
+            return None;
+        }
+        let (x, y) = (x / radius, y / radius);
+        if blocked {
+            (self.busy, self.way) = (true, (x, y));
+            return None;
+        }
+        let same = x * self.way.0 + y * self.way.1;
+        if radius < PUSH || self.busy && same > 0.4 {
+            return None;
+        }
+        let soon = |t: Option<Instant>| t.is_some_and(|t| now.duration_since(t) < SWING);
+        if same < -0.5 && self.busy {
+            (self.busy, self.rest) = (false, Some(now))
+        }
+        // Let go, a lever swings to the other side and maybe back once more.
+        self.swing = (same < -0.5 || self.swing) && soon(self.rest);
+        if self.swing || soon(self.last) {
+            return None;
+        }
+        let key = aim(x, y);
+        (self.busy, self.way) = (true, key.way().unwrap_or_default());
+        (self.last, self.next) = (Some(now), Some(now + GLIDE[0]));
+        Some(key)
     }
-    fn apply(&mut self, r: Reading, now: Instant, resync: bool, out: &mut Vec<(usize, u32, Key)>) {
+    /// Arrows that were pressed together. A slanted press is one direction.
+    fn cross(&mut self, now: Instant, dir: u32) -> Option<Key> {
+        if dir == 0 || self.told & dir != 0 {
+            return None;
+        }
+        self.told = dir;
+        self.next = Some(now + GLIDE[0]);
+        arrows(dir)
+    }
+    fn apply(
+        &mut self,
+        r: Reading,
+        now: Instant,
+        resync: bool,
+        glide: bool,
+        out: &mut Vec<(usize, u32, Key)>,
+    ) {
         if resync {
             self.held = r.sample;
+            self.told = r.sample.keys & DIR;
             self.last = None;
             self.tilt(now, true);
             return;
         }
-        let mut pending = None;
         let mut digital = false;
+        let mut pressed = usize::MAX;
         let mut motion = None;
         let mut changed_axes = 0;
         for (seq, event) in r.changes {
             let old = self.held.keys;
             match event {
                 Change::Axis(i, v) => {
-                    // Preserve an entire tilt and return between two host polls.
-                    // Both axes of a diagonal must be considered together.
-                    if changed_axes & (1 << i) != 0
-                        && v.abs() <= 11000
-                        && self.held.xy[i].abs() >= 22282
-                    {
+                    // The second value of one axis begins a new report. The report before
+                    // it is complete, so nothing between two host polls gets lost.
+                    if changed_axes & (1 << i) != 0 {
+                        changed_axes = 0;
                         if let Some(k) = self.tilt(now, digital || old & DIR != 0) {
                             out.push((seq, r.id, k));
                         }
@@ -155,9 +250,6 @@ impl Edges {
                     self.held.xy[i] = v;
                     changed_axes |= 1 << i;
                     motion = Some(seq);
-                    if self.held.xy.iter().all(|a| a.abs() <= 11000) {
-                        self.latched = false
-                    }
                     continue;
                 }
                 Change::Hat(v) => self.held.keys = (old & !DIR) | hat(v),
@@ -169,27 +261,19 @@ impl Edges {
                     }
                 }
             }
-            let keys = self.held.keys;
-            let dir = keys & DIR;
-            if dir != old & DIR {
-                if dir == 0 {
-                    if let Some(edge) = pending.take() {
-                        out.push(edge)
-                    }
-                } else {
-                    digital = true;
-                    pending = if old & DIR == 0 && dir.is_power_of_two() {
-                        Some((seq, r.id, KEYS[dir.trailing_zeros() as usize]))
-                    } else {
-                        None
-                    };
+            let (keys, dir) = (self.held.keys, self.held.keys & DIR);
+            let down = keys & !old & !DIR;
+            if down != 0 || old & !dir & DIR != 0 {
+                if let Some(k) = self.cross(now, old & DIR) {
+                    out.push((pressed, r.id, k))
                 }
             }
-            let down = keys & !old & !DIR;
+            self.told &= dir;
+            if dir & !old != 0 {
+                digital = true;
+                pressed = seq
+            }
             if down != 0 {
-                if let Some(edge) = pending.take() {
-                    out.push(edge)
-                }
                 if let Some(at) = motion.take() {
                     if let Some(k) = self.tilt(now, digital || dir != 0) {
                         out.push((at, r.id, k))
@@ -198,19 +282,35 @@ impl Edges {
                 out.push((seq, r.id, KEYS[down.trailing_zeros() as usize]));
             }
         }
-        if let Some(edge) = pending {
-            out.push(edge)
-        }
         // Reconcile missed SDL events and snapshot-only XInput devices. Without
         // timestamps interpret a direction and confirm in that order.
         let old = self.held.keys;
         self.held = r.sample;
         let dir = r.sample.keys & DIR;
-        if old & DIR == 0 && dir.is_power_of_two() {
-            out.push((usize::MAX, r.id, KEYS[dir.trailing_zeros() as usize]))
+        self.told &= dir;
+        let mut arrow = self.cross(now, dir);
+        let more = dir & !self.told;
+        if more == 0 {
+            self.more = None
+        } else if now.duration_since(*self.more.get_or_insert(now)) >= BRUSH {
+            (self.told, arrow) = (dir, arrows(more))
+        }
+        if let Some(k) = arrow {
+            out.push((pressed, r.id, k))
         }
         if let Some(k) = self.tilt(now, digital || dir != 0) {
             out.push((motion.unwrap_or(usize::MAX), r.id, k))
+        }
+        if !glide {
+            self.next = Some(now + GLIDE[0])
+        } else if (dir != 0 || self.busy) && self.next.is_some_and(|t| now >= t) {
+            self.next = Some(now + GLIDE[1]);
+            let k = if dir != 0 {
+                arrows(dir)
+            } else {
+                Some(aim(self.way.0, self.way.1))
+            };
+            out.extend(k.map(|k| (usize::MAX, r.id, k)))
         }
         let new = r.sample.keys & !old & !DIR;
         for k in KEYS {
@@ -297,6 +397,7 @@ sdl_api! {
     SDL_JoystickConnected(Ptr)->bool;
     SDL_GetJoystickName(Ptr)->*const c_char;
     SDL_GetJoystickVendor(Ptr)->u16;
+    SDL_GetJoystickProduct(Ptr)->u16;
     SDL_GetNumJoystickButtons(Ptr)->i32;
     SDL_GetNumJoystickHats(Ptr)->i32;
     SDL_GetNumJoystickAxes(Ptr)->i32;
@@ -575,6 +676,8 @@ pub struct Pads {
     manual: bool,
     locked: bool,
     resync: bool,
+    /// A held direction keeps moving.
+    pub glide: bool,
     probe: Option<Instant>,
     names: Vec<(u32, String)>,
     states: HashMap<u32, Edges>,
@@ -594,6 +697,7 @@ impl Pads {
             manual: false,
             locked: false,
             resync: true,
+            glide: false,
             probe: None,
             names: Vec::new(),
             states: HashMap::new(),
@@ -607,6 +711,31 @@ impl Pads {
             Reader::Sdl => "SDL3",
             Reader::Xbox if self.xbox.is_some() => "XInput",
             _ => "Tidak tersedia",
+        }
+    }
+    /// The stick with this USB maker and product number, if only one has it.
+    pub fn find(&self, usb: (u16, u16)) -> Option<u32> {
+        let sdl = self.sdl.as_ref().filter(|_| self.reader == Reader::Sdl)?;
+        let number = |d: &Device| unsafe {
+            (
+                (sdl.api.SDL_GetJoystickVendor)(d.joy),
+                (sdl.api.SDL_GetJoystickProduct)(d.joy),
+            )
+        };
+        let mut ids = sdl.devices.iter().filter(|(_, d)| number(d) == usb);
+        match (ids.next(), ids.next()) {
+            (Some((&id, _)), None) => Some(id),
+            _ => None,
+        }
+    }
+    /// A stick is in use right now, or with an id whether it holds this very button.
+    pub fn held(&self, who: Option<(u32, Key)>) -> bool {
+        let used = |s: &Sample, mask: u32| {
+            s.keys & mask != 0 || mask & DIR != 0 && s.xy.iter().any(|a| a.abs() > 8000)
+        };
+        match who {
+            None => self.states.values().any(|e| used(&e.held, u32::MAX)),
+            Some((id, k)) => self.states.get(&id).is_some_and(|e| used(&e.held, bit(k))),
         }
     }
     pub fn lock(&mut self, value: bool) {
@@ -666,7 +795,7 @@ impl Pads {
             self.states
                 .entry(id)
                 .or_default()
-                .apply(r, now, self.resync, &mut events);
+                .apply(r, now, self.resync, self.glide, &mut events);
         }
         self.resync = false;
         events.sort_by_key(|e| e.0);
@@ -731,6 +860,17 @@ impl Pads {
         if self.names.len() != 3 {
             return Err("Tiga stik virtual belum terdeteksi".into());
         }
+        if self.find((0xfffe, 31)) != Some(first) || self.held(None) {
+            return Err("Nomor USB stik virtual salah".into());
+        }
+        self.simulate(first, &[A])?;
+        self.poll(true);
+        let held = [None, Some((first, A)), Some((first, B)), Some((second, A))];
+        if held.map(|w| self.held(w)) != [true, true, false, false] {
+            return Err("Tombol tertahan salah dibaca".into());
+        }
+        self.simulate(first, &[])?;
+        self.poll(true);
         let test = |pads: &mut Self, expected: &[(u32, Key)]| -> Result<(), String> {
             let got = pads.poll(true);
             if got != expected {
@@ -777,7 +917,7 @@ impl Pads {
             {
                 return Err(format!("Duel SDL tidak serentak di putaran {n}"));
             }
-            game.advance(0.7);
+            game.advance(crate::peraga::SHOW + 0.1);
         }
         self.simulate(first, &[A])?;
         self.simulate(second, &[A])?;
@@ -865,6 +1005,17 @@ impl Pads {
                 (replacement, A),
             ],
         )?;
+        // A slanted push counts. Swinging back from it does not, staying there does.
+        self.simulate(first, &[])?;
+        self.tilt_virtual(first, 0, 0)?;
+        test(self, &[])?;
+        self.tilt_virtual(first, 23000, 23000)?;
+        test(self, &[(first, DownRight)])?;
+        self.tilt_virtual(first, 0, 0)?;
+        self.tilt_virtual(first, -30000, 0)?;
+        test(self, &[])?;
+        std::thread::sleep(SWING);
+        test(self, &[(first, Left)])?;
         Ok(())
     }
     fn simulate(&self, id: u32, keys: &[Key]) -> Result<(), String> {
@@ -952,8 +1103,14 @@ mod tests {
                 },
                 changes: vec![],
             };
-            state.apply(snap(), now, false, &mut out);
-            state.apply(snap(), now + Duration::from_millis(900), false, &mut out);
+            state.apply(snap(), now, false, false, &mut out);
+            state.apply(
+                snap(),
+                now + Duration::from_millis(900),
+                false,
+                false,
+                &mut out,
+            );
         }
         assert_eq!(
             out.into_iter()
@@ -962,35 +1119,133 @@ mod tests {
             vec![(0, Down), (0, A), (1, Left), (1, A)]
         );
     }
+    /// What the game gets from `(ms, arrows, lever)`, one picture after the other.
+    fn play(glide: bool, shots: &[(u64, u32, [i32; 2])]) -> Vec<Key> {
+        let (mut state, start, mut out) = (Edges::default(), Instant::now(), vec![]);
+        for &(ms, keys, xy) in shots {
+            let r = Reading {
+                id: 7,
+                name: String::new(),
+                sample: Sample { xy, keys },
+                changes: vec![],
+            };
+            state.apply(r, start + Duration::from_millis(ms), false, glide, &mut out);
+        }
+        out.into_iter().map(|e| e.2).collect()
+    }
     #[test]
-    fn no_drift_or_diagonal_slide() {
-        let mut state = Edges::default();
-        let start = Instant::now();
-        let mut out = vec![];
-        for (ms, xy) in [
-            (0, [11000, 0]),
-            (30, [25000, 24000]),
-            (50, [30000, 0]),
-            (400, [0, 31000]),
-            (500, [0, 0]),
-            (520, [0, -32768]),
-        ] {
-            state.apply(
-                Reading {
+    fn tuas_ke_segala_arah() {
+        // A resting lever that is a little off, a push, and a turn without letting go.
+        let turn = [
+            (0, 0, [11000, 0]),
+            (30, 0, [25000, 24000]),
+            (150, 0, [30000, 0]),
+            (450, 0, [0, 0]),
+            (600, 0, [0, -32768]),
+            (750, 0, [-31000, -9000]),
+        ];
+        assert_eq!(play(false, &turn), [RightDown, Up, Left]);
+        for deg in 0..360 {
+            let (y, x) = (deg as f32).to_radians().sin_cos();
+            let xy = [(x * 23000.) as i32, (y * 23000.) as i32];
+            let got = play(false, &[(0, 0, xy), (300, 0, xy)]);
+            let (wx, wy) = got[0].way().unwrap();
+            assert!(got.len() == 1 && x * wx + y * wy > 0.88, "{deg} {got:?}");
+            // In a line the stronger axis decides.
+            let (lx, ly) = got[0].lean().way().unwrap();
+            assert!(x * lx + y * ly > 0.7, "{deg} {got:?}")
+        }
+    }
+    /// A worn spring throws the lever to the other side. That is no push.
+    #[test]
+    fn tuas_memantul_tidak_mundur() {
+        for (deg, hold, hertz, back) in (0..360).step_by(15).flat_map(|deg| {
+            [40, 120, 300].into_iter().flat_map(move |hold| {
+                [6., 9., 14.]
+                    .into_iter()
+                    .flat_map(move |hz| [0.5f32, 0.75, 0.85].map(move |b| (deg, hold, hz, b)))
+            })
+        }) {
+            let (sin, cos) = (deg as f32).to_radians().sin_cos();
+            let (mut state, start, mut out) = (Edges::default(), Instant::now(), vec![]);
+            let mut seq = 0;
+            for frame in 0..60u64 {
+                // Four reports of the stick between two pictures.
+                let mut changes = vec![];
+                let mut xy = [0; 2];
+                for ms in (frame * 16..frame * 16 + 16).step_by(4) {
+                    let t = ms as f32 / 1000. - hold as f32 / 1000.;
+                    let half = 2. * hertz * t;
+                    let r = if t < 0. {
+                        1.
+                    } else {
+                        back.powf(half) * (half * std::f32::consts::PI).cos()
+                    };
+                    xy = [cos, sin].map(|v| (v * r * 32767.) as i32);
+                    for (i, v) in xy.into_iter().enumerate() {
+                        seq += 1;
+                        changes.push((seq, Change::Axis(i, v)))
+                    }
+                }
+                let r = Reading {
                     id: 7,
                     name: String::new(),
                     sample: Sample { xy, keys: 0 },
-                    changes: vec![],
-                },
-                start + Duration::from_millis(ms),
-                false,
-                &mut out,
-            );
+                    changes,
+                };
+                let now = start + Duration::from_millis(frame * 16);
+                state.apply(r, now, false, false, &mut out)
+            }
+            assert_eq!(out.len(), 1, "{deg} {hold} {hertz} {back}: {out:?}")
         }
-        assert_eq!(
-            out.into_iter().map(|(_, _, k)| k).collect::<Vec<_>>(),
-            vec![Right, Up]
-        );
+        // The other way on purpose still counts, however fast it follows.
+        let far = [32000, 0];
+        let shots = [
+            (0, 0, far),
+            (60, 0, [0, 0]),
+            (80, 0, [-32000, 0]),
+            (160, 0, [-32000, 0]),
+        ];
+        assert_eq!(play(false, &shots), [Right, Left]);
+        let twice = [
+            (0, 0, far),
+            (60, 0, [0, 0]),
+            (100, 0, far),
+            (140, 0, [0, 0]),
+        ];
+        assert_eq!(play(false, &twice), [Right, Right])
+    }
+    #[test]
+    fn tombol_arah_menyerong_dan_ditahan() {
+        let (up, right) = (bit(Up), bit(Right));
+        let still = [0; 2];
+        // Both at once, one after the other, and a thumb that only brushes the second.
+        assert_eq!(play(false, &[(0, up | right, still)]), [UpRight]);
+        let late = [
+            (0, up, still),
+            (16, up | right, still),
+            (90, up | right, still),
+        ];
+        assert_eq!(play(false, &late), [Up, Right]);
+        let brush = [
+            (0, up, still),
+            (16, up | right, still),
+            (40, up, still),
+            (90, up, still),
+        ];
+        assert_eq!(play(false, &brush), [Up]);
+        let roll = [(0, up, still), (30, up | right, still), (60, right, still)];
+        assert_eq!(play(false, &roll), [Up, Right]);
+        // Held arrows and levers go on, but only where the page allows it.
+        for (keys, xy, key) in [(right, still, Right), (0, [23000, 23000], RightDown)] {
+            let held: Vec<_> = (0..50).map(|n| (n * 16, keys, xy)).collect();
+            assert_eq!(play(false, &held).len(), 1);
+            let got = play(true, &held);
+            assert!(
+                got.len() == 4 && got.iter().all(|k| k.way() == key.way()),
+                "{got:?}"
+            )
+        }
     }
 }
 impl Drop for Sdl {

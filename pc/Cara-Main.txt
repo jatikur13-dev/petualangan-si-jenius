@@ -1,4 +1,4 @@
-PETUALANGAN SI JENIUS 5.1.2    |    PC WINDOWS x64
+PETUALANGAN SI JENIUS 5.2.0    |    PC WINDOWS x64
 
 MULAI
 Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.
@@ -6,29 +6,38 @@ Jika memilih ZIP portabel, ekstrak seluruh folder lalu buka Petualangan-Si-Jeniu
 Biarkan SDL3.dll, assets, audio, musik, dan bank bersama EXE. Game bisa dimainkan luring.
 Pembaruan dilakukan manual. Pemasang tidak mengganti instalasi lama.
 Nomor versi tampil di pojok kiri atas menu. Pastikan yang dibuka versi terbaru.
+Untuk menghapus versi lama, buka Pengaturan Windows > Aplikasi, lalu pilih game ini.
+Foldernya masuk Recycle Bin. Versi 5.1.2 dan sebelumnya dihapus dengan menghapus foldernya.
 
 DUEL DENGAN DUA STIK
 1. Pilih Duel 2 pemain, pelajaran, lalu mode bermain.
 2. Layar Pilih sisi memberi satu baris untuk setiap stik yang terbaca.
    Baris stik yang terakhir ditekan menyala kuning, jadi stikmu mudah dicari.
-   Stik yang mengirim tombol keyboard tampil sebagai Keyboard dan tetap bisa ikut.
+   ROG Ally yang mengirim tombol keyboard tetap dikenali sebagai stik, bukan Keyboard.
 3. Geser stik ke kiri untuk menjadi P1 atau ke kanan untuk menjadi P2.
    Bebas stik nomor berapa. Geser balik untuk kembali ke tengah atau pindah sisi.
 4. Atas atau bawah memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
 5. Tekan A atau START sampai muncul SIAP. B membatalkannya.
    Begitu kedua pemain siap, hitungan 5, 4, 3, 2, 1 langsung berjalan.
+   Khusus Tarung, kalian memilih hewan dan arena dulu.
    Tombol tidak menjawab apa pun selama hitungan. Stik lain tidak bisa ikut campur.
    Sisi dipakai stik yang salah? Geser ke sisi itu, lalu tekan Y atau segitiga
    untuk mengosongkannya selama belum SIAP.
 Selama belum ada yang memilih sisi, atas atau bawah memilih tombol di bawah daftar.
+Gambar tombol di layar otomatis mengikuti stikmu, Xbox atau PlayStation.
+Kalau gambarnya terbalik, tekan X atau kotak di layar Pilih sisi sebelum SIAP.
 
 ROG ALLY     Pilih Gamepad Mode di Command Center agar semua tombol terbaca sebagai stik.
-             Dalam mode Desktop, Ally mengirim tombol keyboard. Ia tetap bisa masuk
-             sebagai P1 atau P2, tetapi hanya untuk gaya Normal. B berfungsi sebagai Esc.
-             RB-nya menjadi klik tetikus, jadi pakai arah dan A untuk bantuan.
+             Dalam mode Desktop, Ally mengirim tombol keyboard. Game mengenali asalnya,
+             jadi A, B, X, Y, LB, RB, LT, RT dan tombol arah tetap bekerja seperti stik.
+             Hanya tuasnya yang menggerakkan tetikus. Lobi memberi tahu kalau ini terjadi.
 
-NORMAL       Naik atau kiri untuk pilihan sebelumnya, turun atau kanan untuk pilihan berikut.
-             Tekan A Xbox atau silang PS untuk mengunci jawaban. Lepaskan tuas setelah bergeser.
+NORMAL       Kursor pergi ke arah tuas atau tombol arah, termasuk menyerong.
+             Kalau pilihannya berjajar satu kolom atau satu baris, turun atau kanan berarti
+             pilihan berikut, naik atau kiri berarti pilihan sebelumnya.
+             Tuas boleh diputar ke arah lain tanpa kembali ke tengah dulu. Di peta, pilihan
+             hewan, dan pilihan arena, tahan tuasnya untuk terus bergeser.
+             Tekan A Xbox atau silang PS untuk mengunci jawaban.
 ALTERNATE    Jawaban     A         B          C         D
              Xbox        A         B          X         Y
              PS          silang    lingkaran   kotak     segitiga
@@ -38,11 +47,16 @@ BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 d
              bantuan menyala, kiri atau kanan memilih, lalu tekan A.
              Keyboard: H, F, T. Pemain kedua saat main berdua di keyboard: 5, 6, 7.
              Setiap bantuan hanya sekali per pemain dalam satu permainan, lalu hilang.
-             LT tidak ada di Survival. START untuk jeda.
+             LT tidak ada di Survival.
+JEDA         Hanya START yang menjeda. B dan BACK tidak menghentikan permainan.
+             Permainan baru berhenti 3 detik kemudian. Angkanya tampil di pojok kiri atas
+             untuk P1 dan kanan atas untuk P2. Tekan START lagi untuk membatalkannya.
+             Hitungan mulai dan 10 detik pertama permainan tidak bisa dijeda.
+             Guru bisa menjeda dengan Spasi atau tombol Jeda, aturannya sama.
 
 Jika stik terputus, waktu berhenti. Geser stik pengganti ke sisi yang kosong, lalu tekan A.
 Untuk mengakhiri duel yang terputus, pilih Akhiri duel di lobi.
-Saat duel dijeda, terputus atau selesai, stik, panah dan Enter diabaikan satu detik.
+Saat permainan dijeda, terputus atau selesai, stik, panah, Enter dan klik diabaikan satu detik.
 Mau bertukar stik atau sisi? Buka Jeda > Ganti stik. Nilai tidak terulang dari nol.
 Setelah jeda, permainan berlanjut dengan hitungan 3, 2, 1.
 Jika satu stik hilang, cek nama dan pembaca di lobi. Gunakan SDL3 untuk stik campuran.
@@ -50,8 +64,8 @@ Tombol Pembaca menggantinya dan mengosongkan kedua sisi. XInput hanya melihat pe
 
 GURU DAN KEYBOARD
 Klik Jeda atau tekan Spasi untuk membantu, menyambungkan ulang atau melihat hasil.
-Saat duel stik, klik pilihan untuk menunjuk jawaban. Tombol keyboard selain Spasi
-diabaikan karena ROG Ally mode Desktop mengirim tombolnya sebagai keyboard.
+Saat duel stik, klik pilihan untuk menunjuk jawaban, kecuali di Cerdas Cermat.
+Tombol keyboard selain Spasi diabaikan supaya tidak mengganggu pemain.
 Hanya stik yang terdaftar bisa mengirim jawaban. Kursor muncul saat mouse digerakkan.
 Saat main sendiri, hanya stik atau keyboard yang memulai permainan yang berfungsi.
 Tanpa stik, pilih Main di keyboard di layar Pilih sisi. P1 memakai A–D dan P2 memakai 1–4.
@@ -62,10 +76,15 @@ MARI BERLATIH
 Belajar      Jawab sebanyak mungkin dalam 5 menit.
 Tantangan    Mudah 180, sedang 120, sulit 60 detik. Benar +1, salah -3 detik.
              Setiap 5 soal jam naik 0,1 kali hingga 1,3 kali kecepatan awal.
+             Saat waktu tinggal 20 detik, tepi layar pemain itu berkedip merah.
 Survival     Tiga hati. Tiap soal selalu mendapat 20 detik. Salah atau kehabisan
              waktu mengosongkan satu hati. Soal baru muncul otomatis.
+Tarung       Hanya untuk duel. Lihat bagian TARUNG di bawah.
+Cerdas Cermat  Hanya untuk duel. Lihat bagian CERDAS CERMAT di bawah.
 Listening    Kata bahasa Inggris diputar dan diulang otomatis. Saat duel,
              perhatikan tanda P1 atau P2 di panel hijau. Suara bergantian.
+             Dalam Tarung dan Cerdas Cermat, satu kata diputar untuk berdua.
+Koding       Soal logika dan robot di petak. Kelas 4 memakai soal kelas 5.
 Peta Buta    Pilih huruf sesuai titik kecil di ujung garis. Kompas menunjukkan utara.
 Bahasa Jawa  Buka Pepak dari pilihan bab untuk membaca contoh aksara dan pasangan.
              Di bab Aksara Jawa, contekan aksara, pasangan dan sandhangan selalu tampil
@@ -74,11 +93,54 @@ Bahasa Jawa  Buka Pepak dari pilihan bab untuk membaca contoh aksara dan pasanga
 Jawaban benar mendapat 100 poin. Setiap 5 jawaban benar beruntun mendapat bonus 250.
 Setiap 10 jawaban benar, soal berikutnya adalah Boss bernilai 500 poin. Angka di
 samping mahkota menunjukkan berapa jawaban benar lagi menuju Boss.
+Tarung dan Cerdas Cermat tidak memakai Boss dan bonus itu.
 Dari hasil akhir, buka Pembahasan masing-masing pemain.
 Tombol arah menampilkan kesalahan berikutnya dan penjelasannya.
 
+TARUNG
+Hewan P1 melawan hewan P2, dan jawaban kalian yang menggerakkannya.
+Setelah kedua pemain SIAP di layar Pilih sisi, pilih dulu hewan dan tempatnya:
+1. Pilih jagoanmu. Ada sembilan hewan Indonesia dan Acak. P1 dan P2 memilih bersamaan,
+   masing-masing dengan stiknya, dan boleh memilih hewan yang sama. A mengunci, B membuka
+   kunci. Tekan B lagi untuk kembali ke Pilih sisi.
+2. Pilih arena. Ada lima belas tempat di Indonesia dan Acak. Kedua stik menggerakkan satu
+   kursor bersama. A dari siapa pun langsung memilih, B kembali ke pilihan hewan.
+Setelah itu hitungan 5, 4, 3, 2, 1 berjalan. Main lagi kembali ke pilihan hewan.
+Dengan satu keyboard, P1 memilih dulu dengan panah dan Enter, lalu P2. Klik juga bisa.
+Setiap pemain mendapat soal sendiri. Kedua soal muncul bersamaan,
+dipilih yang paling singkat.
+Contekan aksara Jawa tidak ditampilkan di mode ini.
+Ada satu jam untuk berdua: 25 detik tiap soal. Bantuan Beku menghentikannya sebentar.
+Lawan punya sedikitnya 12 detik sejak soal muncul. Sesudah itu, begitu satu pemain
+menjawab, benar atau salah, lawannya tinggal punya 5 detik.
+Waktu habis berarti tidak menjawab, dan kombonya kembali ke nol.
+Jawaban benar membuat hewanmu menyerang. Jika keduanya benar, yang lebih cepat
+menyerang dulu. Jika sama cepat, keduanya saling menghindar dan nyawa tetap utuh.
+Makin banyak benar beruntun, makin kuat seranganmu. Lima benar beruntun memberi
+satu hindaran yang dipakai otomatis saat lawan menyerang.
+Ronde dimenangkan saat nyawa lawan habis. Setelah 15 soal, nyawa terbanyak menang.
+Siapa yang lebih dulu menang dua ronde menjadi juara.
+Awalnya belum ada jawaban yang menyala. Gerakkan arah untuk memilih, lalu tekan A.
+Di mode ini bantuan ada di atas jawaban. Naik dari baris jawaban teratas untuk memilihnya.
+
+CERDAS CERMAT
+Satu soal diperebutkan berdua. Siapa cepat dan benar, dia dapat poinnya.
+Benar +250. Salah -100, dan poin boleh di bawah nol. Kalah cepat tetap 0.
+Kalau yang pertama salah, jawaban benarnya belum diperlihatkan. Lawannya mendapat
+giliran 10 detik. Jawaban benar dan pembahasannya baru muncul sesudah lawannya
+menjawab, atau saat waktu habis.
+Tiap soal 25 detik, dan ada 15 soal. Poin terbanyak menang. Soalnya mengikuti kelas
+yang lebih rendah dari kedua pemain. Tanpa bantuan dan tanpa contekan aksara Jawa.
+
 MUSIK
-Tiga lagu: menu, main sendiri, dan duel. Listening tanpa musik supaya kata jelas.
+Tiap pelajaran punya musiknya sendiri, diputar acak. Di peta, nada kecil muncul dari
+pulau yang musiknya sedang terdengar. Diamkan kursor sebentar di pulau lain untuk
+mendengar musiknya. Menu dan Tarung juga punya musik sendiri.
+Saat bermain Listening tidak ada musik supaya kata jelas.
 Tombol Musik di menu awal dan di Jeda mematikannya.
 Created in collaboration with ElevenLabs.
 
+LISENSI
+Gratis untuk semua orang. Boleh dipakai belajar dan mengajar, dibagikan, dan direvisi.
+Dilarang memperjualbelikan game ini atau mengganti namanya tanpa izin tertulis
+dari Arstema atau pemilik repo. Teks lengkapnya ada di LISENSI.txt.
