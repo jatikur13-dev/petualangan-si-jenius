@@ -454,7 +454,11 @@ fn ahead(a: &Art, p: &Player, x: f32) {
     a.label(&s, x + 46., 50., 58., 20., SUN)
 }
 pub fn draw(g: &mut Game, a: &Art) {
-    let title = if g.duel { "DUEL" } else { "SOLO" };
+    let title = match g.seats[0] {
+        _ if g.duel => "DUEL".into(),
+        Some(id) => format!("SOLO {}", g.stick(id)),
+        None => "SOLO".into(),
+    };
     panel(center(573., 51., 1086., 58.), INK);
     let play = g.mode as usize;
     a.label(

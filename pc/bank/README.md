@@ -33,7 +33,7 @@ Misalnya tambahkan baris ini ke `ipa/kelas-4.jsonl`.
 Buka PowerShell di folder game. Hasil pemeriksaan akan ditulis ke `hasil-uji.txt` di direktori kerja.
 
 ```powershell
-Start-Process -FilePath .\Petualangan-Si-Jenius-5.0.exe -WindowStyle Hidden -Wait -ArgumentList '--cek-bank'
+Start-Process -FilePath .\Petualangan-Si-Jenius.exe -WindowStyle Hidden -Wait -ArgumentList '--cek-bank'
 Get-Content .\hasil-uji.txt
 ```
 

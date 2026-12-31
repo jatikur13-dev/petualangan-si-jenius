@@ -432,6 +432,10 @@ fn hanya_stik_terkunci_yang_bermain() {
         g.pads(vec![(two, Y)]);
         g.pads(vec![(two, A)]);
         assert_eq!(g.seats, [Some(two), Some(one)]);
+        // A refused keyboard has no Y, and mashing A then B must not evict anyone.
+        for key in [A, B, A, B] {
+            g.keyboard(key)
+        }
         // Nobody else can start, leave or clear a confirmed seat.
         g.pads(all(&[Y, B, Start, View, Down, A]));
         assert_eq!((g.page, g.seats), (Page::Lobby, [Some(two), Some(one)]));
@@ -462,4 +466,103 @@ fn hanya_stik_terkunci_yang_bermain() {
         g.pads(vec![(two, A), (one, Down), (one, A)]);
         assert_eq!([g.player[0].chosen, g.player[1].chosen], [Some(0), Some(1)]);
     }
+}
+fn solo(id: u32) -> Game {
+    let mut g = Game::new(root());
+    g.device_update(vec![
+        (5, "Ally".into()),
+        (7, "Rumah".into()),
+        (8, "Home".into()),
+    ]);
+    for _ in 0..9 {
+        if g.page == Page::Play {
+            break;
+        }
+        if id == KEYBOARD {
+            g.keyboard(A)
+        } else {
+            g.pads(vec![(id, A)])
+        }
+    }
+    assert_eq!((g.page, g.seats), (Page::Play, [Some(id), None]));
+    g
+}
+#[test]
+fn main_sendiri_hanya_stik_pemulai() {
+    for (own, other) in [(8, 7), (7, 8), (7, KEYBOARD), (KEYBOARD, 7)] {
+        let press = |g: &mut Game, id: u32, key: Key| {
+            if id == KEYBOARD {
+                g.keyboard(key)
+            } else {
+                g.pads(vec![(id, key)])
+            }
+        };
+        let mut g = solo(own);
+        for key in [Down, A, B, X, Y, Start, View, Lb, Rb, Lt] {
+            press(&mut g, other, key)
+        }
+        let p = &g.player[0];
+        assert_eq!((g.page, p.cursor, p.total), (Page::Play, 0, 0));
+        g.back();
+        press(&mut g, other, A);
+        assert_eq!(g.page, Page::Pause);
+        press(&mut g, own, A);
+        press(&mut g, own, A);
+        assert_eq!((g.page, g.player[0].total), (Page::Play, 1));
+        // Off the question any stick may start the next round, and then owns it.
+        g.finish();
+        g.advance(1.1);
+        press(&mut g, other, A);
+        assert_eq!((g.page, g.seats[0]), (Page::Play, Some(other)));
+    }
+    // Losing the owner frees the round instead of stranding it.
+    let mut g = solo(8);
+    g.device_update(vec![(7, "Rumah".into())]);
+    g.pads(vec![(7, A)]);
+    assert_eq!((g.seats[0], g.player[0].total), (Some(7), 1));
+}
+/// A stick whose A arrives as Enter and B as Esc could play alone but never join.
+#[test]
+fn stik_mode_keyboard_bisa_duel() {
+    for first in [KEYBOARD, 7] {
+        let mut g = Game::new(root());
+        g.device_update(vec![(5, "Ally".into()), (7, "Rumah".into())]);
+        g.activate(1);
+        g.activate(1);
+        g.activate(0);
+        let press = |g: &mut Game, id: u32, key: Key| match id {
+            KEYBOARD => g.keyboard(key),
+            _ => g.pads(vec![(id, key)]),
+        };
+        let second = KEYBOARD + 7 - first;
+        for id in [first, second] {
+            press(&mut g, id, A)
+        }
+        assert_eq!(g.seats, [Some(first), Some(second)]);
+        g.advance(0.6);
+        for id in [first, second] {
+            press(&mut g, id, A)
+        }
+        assert_eq!(g.page, Page::Play);
+        g.pads(vec![(5, Down), (5, A), (5, Start)]);
+        press(&mut g, KEYBOARD, A);
+        let at = |id| g.seats.iter().position(|s| *s == Some(id)).unwrap();
+        assert_eq!(g.player[at(KEYBOARD)].total, 1);
+        assert_eq!((g.page, g.player[at(7)].total), (Page::Play, 0));
+    }
+}
+/// People download from the front page. It must offer the version being built.
+#[test]
+fn halaman_depan_menawarkan_versi_ini() {
+    let v = env!("CARGO_PKG_VERSION");
+    let read =
+        |f| std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(f));
+    let page = read("../README.md").unwrap();
+    for file in ["Setup.exe", "Portable.zip"] {
+        assert!(page.contains(&format!("/v{v}/Petualangan-Si-Jenius-{v}-{file}")))
+    }
+    assert!(page.contains(&format!("Versi terbaru: {v}")));
+    assert!(read("Cara-Main.txt")
+        .unwrap()
+        .contains(&format!("JENIUS {v} ")));
 }

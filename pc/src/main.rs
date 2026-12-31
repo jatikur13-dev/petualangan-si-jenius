@@ -28,7 +28,7 @@ fn main() {
     let preview = args.iter().any(|x| x == "--pratinjau");
     macroquad::Window::from_config(
         Conf {
-            window_title: "Petualangan Si Jenius • 5.0".into(),
+            window_title: concat!("Petualangan Si Jenius • ", env!("CARGO_PKG_VERSION")).into(),
             window_width: 1280,
             window_height: 720,
             window_resizable: true,
@@ -54,8 +54,8 @@ fn keyboard(g: &mut Game) {
     if is_key_pressed(K::F11) {
         g.fullscreen = true
     }
-    // The buttons of a ROG Ally in Desktop Mode arrive as keys. Unless it is a
-    // confirmed player it may not touch a stick duel. Space stays for the teacher.
+    // A ROG Ally in Desktop Mode and some USB sticks send keys. Unless that is the
+    // player it may not touch a stick's round. Space stays for the teacher.
     if g.page != Page::Lobby && g.outsider(KEYBOARD) {
         if g.page == Page::Play && is_key_pressed(K::Space) {
             g.back()
@@ -86,7 +86,8 @@ fn keyboard(g: &mut Game) {
         {
             for (k, &key) in keys.iter().enumerate() {
                 if is_key_pressed(key) {
-                    g.answer(i, Some(k))
+                    g.answer(i, Some(k));
+                    g.claim(KEYBOARD)
                 }
             }
         }

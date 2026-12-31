@@ -56,7 +56,7 @@ with args.output.open('xb') as out:
 if args.zip:
     with ZipFile(args.zip,'x',compression=ZIP_DEFLATED) as archive:
         for p,name in files:
-            member=ZipInfo('Petualangan Si Jenius 5.0/'+name)
+            member=ZipInfo(args.zip.stem+'/'+name)
             member.create_system=0
             member.external_attr=32
             archive.writestr(member,p.read_bytes(),compress_type=ZIP_DEFLATED)

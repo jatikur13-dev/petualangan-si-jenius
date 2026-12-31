@@ -2,17 +2,21 @@
 
 Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kios, atau bedakan bunyi *listen* dan *lesson*. Main sendiri atau berlomba di satu PC dengan dua stik. Kedua pemain bisa memilih kelas berbeda.
 
-**[Pasang di Windows x64](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.0/Petualangan-Si-Jenius-5.0-Setup.exe) · [ZIP portabel](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.0/Petualangan-Si-Jenius-5.0-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
+## Versi terbaru: 5.0.3
 
-## Windows 5.0 dalam Rust
+**[Pasang di Windows x64 (5.0.3)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.0.3/Petualangan-Si-Jenius-5.0.3-Setup.exe) · [ZIP portabel (5.0.3)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.0.3/Petualangan-Si-Jenius-5.0.3-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
+
+Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.0.3, unduh lagi dari sini.
+
+## Windows 5.0.3 dalam Rust
 
 ![Duel dua pemain kelas 4 dan 6 dengan peta regional](docs/30-Duel-Rust.png)
 
-Pilih **Duel 2 pemain**, pelajaran dan mode. Lobi memberi nomor pada semua stik yang terbaca. P1 menekan A atau silang untuk masuk, lalu P2 pada stik lain. Kiri dan kanan mengubah kelas. RT atau R2 memilih Normal atau Alternate. Atas dan bawah memilih tombol lobi. Setiap pemain menekan A atau START sekali lagi untuk mengunci stiknya, lalu duel mulai. Stik yang tidak dikunci tidak bisa ikut campur. Setiap pemain memiliki soal, waktu dan skor sendiri.
+Pilih **Duel 2 pemain**, pelajaran dan mode. Lobi memberi nomor pada semua stik yang terbaca. P1 menekan A atau silang untuk masuk, lalu P2 pada stik lain. Kiri dan kanan mengubah kelas. RT atau R2 memilih Normal atau Alternate. Atas dan bawah memilih tombol lobi. Setiap pemain menekan A atau START sekali lagi untuk mengunci stiknya, lalu duel mulai. Stik yang tidak dikunci tidak bisa ikut campur. Saat main sendiri, hanya stik yang memulai permainan yang berfungsi. Setiap pemain memiliki soal, waktu dan skor sendiri.
 
 Ada sepuluh bank per kelas, 128 rekaman Listening ElevenLabs, dan satu pilihan Campuran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
 
-[Panduan PC 5.0](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
+[Panduan PC 5.0.3](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
 
 <details>
 <summary>Versi terdahulu, panduan Windows 4.9 dan Android 4.1</summary>

@@ -1,16 +1,18 @@
-PETUALANGAN SI JENIUS 5.0    |    PC WINDOWS x64
+PETUALANGAN SI JENIUS 5.0.3    |    PC WINDOWS x64
 
 MULAI
 Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.
-Jika memilih ZIP portabel, ekstrak seluruh folder lalu buka Petualangan-Si-Jenius-5.0.exe.
+Jika memilih ZIP portabel, ekstrak seluruh folder lalu buka Petualangan-Si-Jenius.exe.
 Biarkan SDL3.dll, assets, audio, dan bank bersama EXE. Game bisa dimainkan luring.
 Pembaruan dilakukan manual. Pemasang tidak mengganti instalasi lama.
+Nomor versi tampil di pojok kiri atas menu. Pastikan yang dibuka versi terbaru.
 
 DUEL DENGAN DUA STIK
 1. Pilih Duel 2 pemain, pelajaran, lalu mode bermain.
 2. Lobi menampilkan semua stik yang terbaca sebagai Stik 1, Stik 2, dan seterusnya.
    Tekan tombol apa saja untuk melihat stikmu nomor berapa.
-3. P1 menekan A atau silang untuk masuk, lalu P2 di stik lain. Bebas stik nomor berapa.
+3. P1 menekan A atau START untuk masuk, lalu P2 di stik lain. Bebas stik nomor berapa.
+   Stik yang mengirim tombol keyboard tampil sebagai Keyboard dan tetap bisa ikut.
 4. Kiri atau kanan memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
    Atas atau bawah memilih tombol di bawah panel, A menekannya.
 5. Setiap pemain menekan A atau START sekali lagi di stiknya sampai muncul TERKUNCI.
@@ -43,6 +45,7 @@ Klik Jeda atau tekan Spasi untuk membantu, menyambungkan ulang atau melihat hasi
 Saat duel stik, klik pilihan untuk menunjuk jawaban. Tombol keyboard selain Spasi
 diabaikan karena ROG Ally mode Desktop mengirim tombolnya sebagai keyboard.
 Hanya stik yang terdaftar bisa mengirim jawaban. Kursor muncul saat mouse digerakkan.
+Saat main sendiri, hanya stik atau keyboard yang memulai permainan yang berfungsi.
 Tanpa stik, pilih Main pakai keyboard di lobi. P1 memakai A–D dan P2 memakai 1–4.
 Saat bermain sendiri, klik jawaban, tekan A–D, atau gunakan arah dan Enter.
 F11 mengubah layar penuh. F2 di menu mengubah gaya stik P1.

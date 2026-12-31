@@ -97,7 +97,9 @@ impl Player {
     }
 }
 /// Arrows and Enter take a seat like one more controller. A ROG Ally in Desktop
-/// Mode sends its own buttons this way, so the lobby must accept them.
+/// Mode and some USB sticks send their buttons this way, so the lobby must accept
+/// them. shortcut: every keyboard shares this seat, use Raw Input when two sticks
+/// both type keys.
 pub const KEYBOARD: u32 = 0;
 pub struct Game {
     pub lib: Library,
@@ -220,9 +222,23 @@ impl Game {
         self.last[i] = None;
         self.sure[i] = false
     }
-    /// Once a seat is taken, only seated sticks may touch the duel.
+    /// Once a seat is taken, only seated sticks may touch the duel or the solo round.
     pub fn outsider(&self, id: u32) -> bool {
-        self.duel && self.seats.iter().any(Option::is_some) && !self.seats.contains(&Some(id))
+        (self.duel || matches!(self.page, Play | Pause))
+            && self.seats.iter().any(Option::is_some)
+            && !self.seats.contains(&Some(id))
+    }
+    /// A solo round belongs to the stick that started it.
+    pub fn claim(&mut self, id: u32) {
+        if !self.duel && self.page == Play {
+            self.seats = [Some(id), None]
+        }
+    }
+    pub fn stick(&self, id: u32) -> String {
+        match self.devices.iter().position(|d| d.0 == id) {
+            Some(k) => format!("Stik {}", k + 1),
+            None => "Keyboard".into(),
+        }
     }
     fn home(&mut self) {
         self.reset_seats();
@@ -447,7 +463,8 @@ impl Game {
         if self.page == Lobby || self.seats.contains(&Some(KEYBOARD)) {
             self.pads(vec![(KEYBOARD, key)])
         } else if !self.outsider(KEYBOARD) {
-            self.key(0, key)
+            self.key(0, key);
+            self.claim(KEYBOARD)
         }
     }
     pub fn pads(&mut self, events: Vec<(u32, Key)>) {
@@ -462,8 +479,9 @@ impl Game {
             }
             let seat = self.seats.iter().position(|s| *s == Some(id));
             if initial == Lobby {
-                // A was just refused to this stick because the lobby is full.
-                let refused = seat.is_none() && self.ping == Some((id, Key::A));
+                // This stick was just refused because the lobby is full.
+                let refused = seat.is_none()
+                    && matches!(self.ping, Some((p, Key::A | Key::Start)) if p == id);
                 self.ping = Some((id, key));
                 if let Some(i) = seat {
                     let steered = matches!(self.last[i], Some(Key::Up | Key::Down));
@@ -498,7 +516,7 @@ impl Game {
                         Key::B if !self.resume => self.sure[i] = false,
                         _ => (),
                     }
-                } else if !joined && key == Key::A {
+                } else if !joined && matches!(key, Key::A | Key::Start) {
                     if let Some(i) = self.seats.iter().position(Option::is_none) {
                         self.seats[i] = Some(id);
                         self.last[i] = Some(key);
@@ -525,6 +543,7 @@ impl Game {
             let i = seat.unwrap_or(0);
             self.last[i] = Some(key);
             self.key(i, key);
+            self.claim(id);
         }
     }
     pub fn key(&mut self, i: usize, key: Key) {

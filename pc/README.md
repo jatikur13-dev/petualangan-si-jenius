@@ -1,6 +1,6 @@
 # Petualangan Si Jenius untuk Windows
 
-Game kuis kelas 4–6 SD. Mesin permainan, antarmuka, input, audio dan pemasang ditulis dalam Rust untuk Windows x64. Game berjalan luring. Unduh [pemasang atau ZIP portabel](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/tag/v5.0).
+Game kuis kelas 4–6 SD. Mesin permainan, antarmuka, input, audio dan pemasang ditulis dalam Rust untuk Windows x64. Game berjalan luring. Unduh [pemasang atau ZIP portabel](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/latest).
 
 - [Cara bermain dan tombol](Cara-Main.txt)
 - [Menambah, mengubah dan menghapus soal](bank/README.md)
@@ -28,11 +28,11 @@ Gunakan Rust stabil x64 MSVC dengan Windows SDK. Jalankan perintah dari folder p
 cargo test --locked --release --bin petualangan-si-jenius -- --test-threads=1 --include-ignored
 cargo build --locked --release --bin petualangan-si-jenius
 New-Item -ItemType Directory stage
-Copy-Item target/release/petualangan-si-jenius.exe stage/Petualangan-Si-Jenius-5.0.exe
+Copy-Item target/release/petualangan-si-jenius.exe stage/Petualangan-Si-Jenius.exe
 Copy-Item assets/SDL3.dll,Cara-Main.txt,bank,audio -Destination stage -Recurse
 New-Item -ItemType Directory stage/assets
 Copy-Item assets/foto,assets/*.json,assets/*.txt -Destination stage/assets -Recurse
-python pack.py stage Petualangan-Si-Jenius-5.0.exe game.pack --zip portable.zip
+python pack.py stage Petualangan-Si-Jenius.exe game.pack --zip portable.zip
 $env:PSJ_PACK = (Resolve-Path -LiteralPath game.pack).Path
 cargo build --locked --release --features pemasang --bin pasang
 ```

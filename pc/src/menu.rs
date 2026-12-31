@@ -48,6 +48,14 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     22.,
                 )
             }
+            a.label(
+                concat!("Versi ", env!("CARGO_PKG_VERSION")),
+                108.,
+                43.,
+                170.,
+                26.,
+                PAPER,
+            );
             btn(5, center(1065., 43., 154., 43.), "Layar penuh", PAPER, 19.);
             btn(6, center(1211., 43., 100., 43.), "Keluar", PINK, 19.);
             tip(a,&format!("{} stik terdeteksi    /    A atau Enter untuk pilih    /    RT atau R2    •    {}",g.devices.len(),style(g.alt[0])));
@@ -201,7 +209,8 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             );
             a.label(
                 &format!(
-                    "{reader}    /    {} stik terdeteksi    /    {}",
+                    "Versi {}    /    {reader}    /    {} stik terdeteksi    /    {}",
+                    env!("CARGO_PKG_VERSION"),
                     g.devices.len(),
                     COURSES[g.course].1
                 ),
@@ -211,9 +220,11 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 20.,
                 PAPER,
             );
-            let n = g.devices.len().max(1) as f32;
+            let mut sticks: Vec<_> = g.devices.iter().map(|d| d.0).collect();
+            sticks.push(KEYBOARD);
+            let n = sticks.len() as f32;
             let w = ((1156. - 12. * n) / n).min(236.);
-            for (k, &(id, _)) in g.devices.iter().enumerate() {
+            for (k, &id) in sticks.iter().enumerate() {
                 let x = 640. + (k as f32 - (n - 1.) / 2.) * (w + 12.);
                 let seat = g.seats.iter().position(|s| *s == Some(id));
                 let press = g.ping.filter(|p| p.0 == id);
@@ -228,7 +239,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 let state = seat.map_or("tidak ikut".into(), |i| format!("P{}", i + 1));
                 let key = press.map_or(String::new(), |p| format!("  ({:?})", p.1));
                 a.label(
-                    &format!("Stik {}  {state}{key}", k + 1),
+                    &format!("{}  {state}{key}", g.stick(id)),
                     x,
                     154.,
                     w - 16.,
@@ -277,7 +288,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     .enumerate()
                     .find(|(_, d)| Some(d.0) == id)
                     .map(|(k, d)| format!("Stik {}   {}", k + 1, d.1))
-                    .or((id == Some(KEYBOARD)).then(|| "Keyboard / Ally mode Desktop".into()))
+                    .or((id == Some(KEYBOARD)).then(|| "Keyboard / stik mode keyboard".into()))
                     .unwrap_or_else(|| {
                         if i == 1 && g.seats[0].is_none() {
                             "Tunggu P1 masuk".into()
@@ -333,15 +344,15 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 btn(10, center(1063., 562., 281., 53.), "Akhiri duel", PINK, 21.)
             }
             let extra = g.ping.filter(|p| g.outsider(p.0));
-            let extra = extra.and_then(|p| g.devices.iter().position(|d| d.0 == p.0));
             let full;
             tip(
                 a,
                 match (g.seats, extra) {
                     ([None, _], _) => "P1, tekan A atau silang di stik yang mau dipakai.",
                     ([_, None], _) => "P2, tekan A atau silang di stik lain.",
-                    (_, Some(k)) => {
-                        full = format!("Kursi penuh, Stik {}. Tekan B di stik yang tidak ikut, atau Y / segitiga di stikmu, lalu A.", k + 1);
+                    (_, Some((id, _))) => {
+                        let free = if id == KEYBOARD { "" } else { ", atau Y / segitiga di stikmu" };
+                        full = format!("Kursi penuh, {}. Tekan B di stik yang tidak ikut{free}, lalu A.", g.stick(id));
                         &full
                     }
                     _ => "Cocokkan nomor stik, lalu kedua pemain tekan A atau START. Stik lain tidak bisa ikut campur.",

@@ -9,7 +9,7 @@ use std::{
     process::{Command, ExitCode},
 };
 
-const TITLE: &str = "Petualangan Si Jenius 5.0";
+const TITLE: &str = concat!("Petualangan Si Jenius ", env!("CARGO_PKG_VERSION"));
 const PAYLOAD: &[u8] = include_bytes!(env!("PSJ_PACK"));
 
 fn invalid() -> io::Error {
@@ -296,7 +296,7 @@ fn main() -> ExitCode {
         if arg != "--uji-lokal" || args.next().is_some() {
             return ExitCode::from(2);
         }
-        let result = env::current_dir().and_then(|cwd| unpack(PAYLOAD, &cwd, "Uji-PSJ-5.0"));
+        let result = env::current_dir().and_then(|cwd| unpack(PAYLOAD, &cwd, "Uji-PSJ"));
         return match result {
             Ok(_) => ExitCode::SUCCESS,
             Err(_) => ExitCode::FAILURE,
