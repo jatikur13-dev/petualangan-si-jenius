@@ -12,7 +12,12 @@ DUEL DENGAN DUA STIK
 3. Tekan A atau silang di stik kedua untuk P2. Stik bawaan Ally bisa tetap menyala.
 4. Masing-masing coba arah. Periksa tulisan tombol terakhir di panel sendiri.
    Kiri atau kanan memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
-5. Setelah dua pemain siap, tekan START atau Options. Waktu setiap pemain terpisah.
+   Atas atau bawah memilih tombol di bawah panel, A menekannya.
+5. Setelah dua pemain siap, tekan START, Options, atau A. Waktu setiap pemain terpisah.
+
+ROG ALLY     Pilih Gamepad Mode di Command Center agar semua tombol terbaca sebagai stik.
+             Dalam mode Desktop, Ally mengirim tombol keyboard. Ia tetap bisa masuk
+             sebagai P1 atau P2, tetapi hanya untuk gaya Normal. B berfungsi sebagai Esc.
 
 NORMAL       Naik atau kiri untuk pilihan sebelumnya, turun atau kanan untuk pilihan berikut.
              Tekan A Xbox atau silang PS untuk mengunci jawaban. Lepaskan tuas setelah bergeser.
@@ -24,7 +29,7 @@ BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 d
              sekali per pemain di luar Survival. START atau Esc untuk jeda.
 
 Jika stik terputus, waktu berhenti. Masukkan stik pengganti lalu tekan START.
-Untuk mengakhiri duel yang terputus, tekan Esc atau klik Kembali.
+Untuk mengakhiri duel yang terputus, pilih Akhiri duel di lobi.
 Saat duel dijeda, terputus atau selesai, stik, panah dan Enter diabaikan satu detik.
 Salah memilih stik? Buka Jeda > Ganti stik. Masuk lagi tanpa mengulang nilai.
 Jika satu stik hilang, cek nama dan pembaca di lobi. Gunakan SDL3 untuk stik campuran.

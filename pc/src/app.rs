@@ -96,6 +96,9 @@ impl Player {
         self.moved = false
     }
 }
+/// Arrows and Enter take a seat like one more controller. A ROG Ally in Desktop
+/// Mode sends its own buttons this way, so the lobby must accept them.
+pub const KEYBOARD: u32 = 0;
 pub struct Game {
     pub lib: Library,
     pub page: Page,
@@ -228,6 +231,9 @@ impl Game {
     }
     pub fn start(&mut self) {
         if self.duel && !self.kb && self.seats.iter().any(Option::is_none) {
+            if self.page == Lobby {
+                self.sfx.push("no")
+            }
             self.goto(Lobby);
             return;
         }
@@ -358,6 +364,7 @@ impl Game {
                 }
                 4..=7 => self.grade_step((k - 4) / 2, k % 2 == 1),
                 8 | 9 => self.alt[k - 8] = !self.alt[k - 8],
+                10 => self.home(),
                 _ => (),
             },
             Play => (),
@@ -393,7 +400,9 @@ impl Game {
     pub fn device_update(&mut self, list: Vec<(u32, String)>) {
         self.devices = list;
         for i in 0..2 {
-            if self.seats[i].is_some_and(|id| !self.devices.iter().any(|d| d.0 == id)) {
+            if self.seats[i]
+                .is_some_and(|id| id != KEYBOARD && !self.devices.iter().any(|d| d.0 == id))
+            {
                 self.seats[i] = None;
                 self.last[i] = None;
                 if self.duel && matches!(self.page, Play | Pause) {
@@ -407,6 +416,13 @@ impl Game {
     pub fn step(&mut self, events: Vec<(u32, Key)>, dt: f32) {
         self.pads(events);
         self.advance(dt)
+    }
+    pub fn keyboard(&mut self, key: Key) {
+        if self.page == Lobby || self.seats.contains(&Some(KEYBOARD)) {
+            self.pads(vec![(KEYBOARD, key)])
+        } else if self.page != Play || !self.duel || self.kb {
+            self.key(0, key)
+        }
     }
     pub fn pads(&mut self, events: Vec<(u32, Key)>) {
         if self.quiet > 0. {
@@ -427,6 +443,17 @@ impl Game {
                         Key::Right => self.grade_step(i, true),
                         Key::Rt => self.alt[i] = !self.alt[i],
                         Key::Start if !joined => self.start(),
+                        Key::Up | Key::Down => {
+                            // Buttons at the bottom, from left to right.
+                            let row = [1, 2, 0, 10];
+                            let n = if self.resume { 4 } else { 3 };
+                            let at = row.iter().position(|&k| k == self.sel).unwrap_or(1);
+                            self.sel = row[(at + if key == Key::Up { n - 1 } else { 1 }) % n];
+                            self.sfx.push("tick")
+                        }
+                        // The first press after joining only highlights START.
+                        Key::A if !joined && self.sel == usize::MAX => self.sel = 0,
+                        Key::A if !joined => self.activate(self.sel),
                         Key::View => self.seats[i] = None,
                         // B is an answer key. It must not discard a paused duel.
                         Key::B if !self.resume => self.back(),
@@ -436,6 +463,7 @@ impl Game {
                     if let Some(i) = self.seats.iter().position(Option::is_none) {
                         self.seats[i] = Some(id);
                         self.last[i] = Some(key);
+                        self.sel = usize::MAX;
                         joined = true;
                         self.sfx.push("ok")
                     }
@@ -447,7 +475,8 @@ impl Game {
             if self.duel && self.seats.iter().any(Option::is_some) && seat.is_none() {
                 continue;
             }
-            if initial == Play && self.kb {
+            // START still pauses, so a stick can always reach the menu.
+            if initial == Play && self.kb && key != Key::Start {
                 continue;
             }
             let i = seat.unwrap_or(0);

@@ -300,3 +300,96 @@ fn boss_dan_combo() {
     kosong.finish();
     assert_eq!(kosong.party, 0.)
 }
+/// Every button must be reachable, and a whole duel playable, without a mouse.
+#[test]
+fn semua_layar_dengan_stik() {
+    for duel in [false, true] {
+        for (page, buttons) in [
+            (Page::Home, (0..7).collect::<Vec<_>>()),
+            (Page::Grade, (0..3).collect()),
+            (Page::Course, (0..12).collect()),
+            (Page::Chapter, (0..7).collect()),
+            (Page::Book, (0..9).collect()),
+            (Page::Mode, (0..3).collect()),
+            (Page::Level, (0..3).collect()),
+            (Page::Pause, (0..6).filter(|&k| duel || k != 3).collect()),
+            (Page::Result, (0..4).filter(|&k| duel || k != 2).collect()),
+        ] {
+            let mut g = Game::new(root());
+            g.duel = duel;
+            let mut seen = vec![0];
+            let mut next = 0;
+            while next < seen.len() {
+                for key in [Up, Down, Left, Right] {
+                    g.goto(page);
+                    g.sel = seen[next];
+                    g.pads(vec![(7, key)]);
+                    if !seen.contains(&g.sel) {
+                        seen.push(g.sel)
+                    }
+                }
+                next += 1
+            }
+            seen.sort();
+            assert_eq!(seen, buttons, "duel {duel}");
+        }
+    }
+    // KEYBOARD is what a ROG Ally sends in Desktop Mode. It has no START there.
+    for (one, two) in [(7, 8), (KEYBOARD, 8), (7, KEYBOARD)] {
+        let mut g = Game::new(root());
+        g.device_update(vec![(7, "Xbox".into()), (8, "PS".into())]);
+        let press = |g: &mut Game, id: u32, key| {
+            if id == KEYBOARD {
+                g.keyboard(key)
+            } else {
+                g.pads(vec![(id, key)])
+            }
+            g.device_update(g.devices.clone());
+        };
+        for key in [Down, A, Right, A, A] {
+            press(&mut g, one, key)
+        }
+        assert_eq!(g.page, Page::Lobby);
+        press(&mut g, one, A);
+        press(&mut g, one, Start);
+        assert_eq!((g.page, g.seats), (Page::Lobby, [Some(one), None]));
+        press(&mut g, two, A);
+        // A double press on joining must not skip the choice of grade.
+        press(&mut g, two, A);
+        assert_eq!((g.page, g.seats), (Page::Lobby, [Some(one), Some(two)]));
+        press(&mut g, two, Right);
+        assert_eq!(g.grade, [4, 5]);
+        press(&mut g, one, A);
+        assert_eq!(g.page, Page::Play);
+        press(&mut g, one, Down);
+        press(&mut g, two, Up);
+        press(&mut g, one, A);
+        press(&mut g, two, A);
+        assert_eq!([g.player[0].chosen, g.player[1].chosen], [Some(1), Some(3)]);
+        g.back();
+        g.advance(1.1);
+        for key in [Right, Right, Right, Right, A] {
+            press(&mut g, one, key)
+        }
+        assert_eq!(g.page, Page::Result);
+        g.advance(1.1);
+        for key in [Up, A] {
+            press(&mut g, two, key)
+        }
+        assert_eq!(g.page, Page::Home);
+    }
+    // A stick can leave a duel whose partner is gone, and a keyboard duel.
+    let mut g = duel_stik(ModeKind::Learn);
+    g.device_update(vec![(1, "P1".into())]);
+    g.advance(1.1);
+    for key in [Down, A] {
+        g.pads(vec![(1, key)])
+    }
+    assert_eq!(g.page, Page::Home);
+    let mut g = Game::new(root());
+    g.duel = true;
+    g.kb = true;
+    g.start();
+    g.pads(vec![(1, Start)]);
+    assert_eq!(g.page, Page::Pause);
+}

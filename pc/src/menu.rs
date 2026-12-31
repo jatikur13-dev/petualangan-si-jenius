@@ -50,7 +50,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             }
             btn(5, center(1065., 43., 154., 43.), "Layar penuh", PAPER, 19.);
             btn(6, center(1211., 43., 100., 43.), "Keluar", PINK, 19.);
-            tip(a,&format!("{} stik terhubung    /    A atau Enter untuk pilih    /    RT atau R2    •    {}",g.devices.len(),style(g.alt[0])));
+            tip(a,&format!("{} stik terdeteksi    /    A atau Enter untuk pilih    /    RT atau R2    •    {}",g.devices.len(),style(g.alt[0])));
         }
         Grade | Mode | Level => {
             let (name, labels, desc) = match g.page {
@@ -241,6 +241,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     .iter()
                     .find(|d| Some(d.0) == id)
                     .map(|(id, name)| format!("{name}  #{id}"))
+                    .or((id == Some(KEYBOARD)).then(|| "Keyboard / Ally mode Desktop".into()))
                     .unwrap_or_else(|| {
                         if i == 1 && g.seats[0].is_none() {
                             "Tunggu P1 masuk".into()
@@ -289,13 +290,16 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     PAPER,
                     21.,
                 )
+            } else if g.resume {
+                btn(10, center(1063., 562., 281., 53.), "Akhiri duel", PINK, 21.)
             }
             tip(
                 a,
-                if g.resume {
-                    "Waktu berhenti. Gunakan stik pengganti lalu tekan START untuk melanjutkan."
-                } else {
-                    "A untuk masuk bergantian   /   Kiri dan kanan untuk kelas   /   START setelah keduanya siap"
+                match g.seats {
+                    [None, _] => "P1, tekan A atau silang di stikmu untuk masuk.",
+                    [_, None] => "P1 sudah masuk. Sekarang P2 tekan A atau silang di stik kedua.",
+                    _ if g.resume => "Keduanya siap. Tekan START untuk melanjutkan.",
+                    _ => "Kiri kanan memilih kelas   /   Atas bawah memilih tombol   /   START atau A untuk mulai",
                 },
             )
         }

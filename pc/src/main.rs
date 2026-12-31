@@ -3,7 +3,7 @@ mod app;
 mod menu;
 mod paint;
 mod play;
-use app::{Game, Page};
+use app::{Game, Page, KEYBOARD};
 use macroquad::prelude::*;
 use pads::{Key, Pads};
 use paint::Art;
@@ -55,7 +55,12 @@ fn keyboard(g: &mut Game) {
         g.fullscreen = true
     }
     if is_key_pressed(K::Escape) {
-        g.back();
+        // B on a ROG Ally in Desktop Mode arrives as Esc.
+        if g.page == Page::Lobby && g.seats.contains(&Some(KEYBOARD)) {
+            g.keyboard(Key::B)
+        } else {
+            g.back()
+        }
         return;
     }
     if g.page == Page::Play {
@@ -84,9 +89,6 @@ fn keyboard(g: &mut Game) {
                 }
             }
         }
-        if g.duel && !g.kb {
-            return;
-        }
     }
     for (k, event) in [
         (K::Up, Key::Up),
@@ -101,7 +103,7 @@ fn keyboard(g: &mut Game) {
         (K::T, Key::Lt),
     ] {
         if is_key_pressed(k) {
-            g.key(0, event);
+            g.keyboard(event);
             break;
         }
     }
