@@ -40,6 +40,7 @@ enum Effect {
     Boss,
     End,
     Tick,
+    Clap,
 }
 
 pub struct Audio {
@@ -91,6 +92,7 @@ impl Audio {
             "boss" => Effect::Boss,
             "end" => Effect::End,
             "tick" => Effect::Tick,
+            "clap" => Effect::Clap,
             _ => return,
         };
         let _ = self.tx.send(Message::Effect(effect));
@@ -208,6 +210,7 @@ enum Sound {
     Kick,
     Brush,
     Buzz,
+    Clap,
 }
 use self::Sound::*;
 struct Note {
@@ -253,6 +256,7 @@ impl Note {
             Kick => x.sin(),
             Brush => ((x * 7.12).sin() + (x * 4.89).sin()) * (x * 1.31).cos(),
             Buzz => x.sin() + 0.42 * (3. * x).sin() + 0.19 * (5. * x).sin(),
+            Clap => ((x * 911.).sin() * 43758.547).fract(),
         };
         partial * self.gain * rest * rest * attack
     }
@@ -311,6 +315,12 @@ impl Mixer {
                 self.gap = 0
             }
             Message::Word(clip, seat) => self.words.push_back(Speech { clip, seat, i: 0 }),
+            Message::Effect(Effect::Clap) if self.cfg.effects && !self.cfg.paused => {
+                // Forty uneven claps over 1.3 seconds.
+                self.sfx.extend((0..40).map(|i| {
+                    Note::new(Clap, 60 + i as u8 % 24, 0.05, 80, i * 32 + i * i * 13 % 37)
+                }))
+            }
             Message::Effect(effect) if self.cfg.effects && !self.cfg.paused => {
                 let (kind, notes, dur, delay, gain): (_, &[u8], _, _, _) = match effect {
                     Effect::Ok => (Chime, &[76, 79, 84], 245, 70, 0.097),
@@ -319,6 +329,7 @@ impl Mixer {
                     Effect::Boss => (Pluck, &[48, 60, 55, 67, 72], 338, 87, 0.123),
                     Effect::End => (Bell, &[67, 64, 72, 76, 79, 84], 430, 111, 0.106),
                     Effect::Tick => (Wood, &[79], 74, 0, 0.062),
+                    Effect::Clap => return,
                 };
                 if self.sfx.len() > 24 {
                     self.sfx.drain(..6);
@@ -649,6 +660,7 @@ mod tests {
             Effect::Boss,
             Effect::End,
             Effect::Tick,
+            Effect::Clap,
         ] {
             let mut m = Mixer::new(Settings {
                 music: false,

@@ -1,6 +1,7 @@
 use crate::paint::{BLUE, PINK};
 use crate::{app::*, atlas, bank::*, paint::*};
 use macroquad::prelude::*;
+const BOSS: u32 = 0x7f287a;
 fn heart(x: f32, y: f32, full: bool) {
     for k in 0..=usize::from(!full) {
         let s = 1. - 0.28 * k as f32;
@@ -22,6 +23,37 @@ fn heart(x: f32, y: f32, full: bool) {
             c,
         )
     }
+}
+/// A written question on the current sky, with the owl beside or below it.
+fn story(a: &Art, g: &Game, prompt: &str, r: Rect) {
+    a.scene(r, g.stage());
+    let jawa = prompt.chars().any(|c| c >= '\u{a980}');
+    // Long text keeps the whole width in a duel. Reading comes first.
+    let rows: usize = prompt.lines().map(|s| s.chars().count().div_ceil(29)).sum();
+    let bubble = if !g.duel {
+        a.buddy(center(r.center().x, r.y + r.h - 82., 158., 134.));
+        rect(r.x + 26., r.y + 24., r.w - 52., r.h - 182.)
+    } else if rows > 5 || jawa {
+        grow(r, -13.)
+    } else {
+        a.buddy(center(r.x + 76., r.y + r.h - 74., 126., 107.));
+        rect(r.x + 152., r.y + 15., r.w - 168., r.h - 36.)
+    };
+    let sum = prompt
+        .chars()
+        .all(|c| c.is_ascii_digit() || " .,()+-−–×÷:=?/·%".contains(c));
+    panel(bubble, if sum { 0x2a6065 } else { SNOW });
+    a.text(
+        prompt,
+        grow(bubble, -9.),
+        if prompt.chars().count() < 14 {
+            62.
+        } else {
+            32.
+        },
+        if sum { SNOW } else { INK },
+        false,
+    )
 }
 fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
     let p = &g.player[i];
@@ -112,18 +144,9 @@ fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
             INK,
         );
     } else if let Some(prompt) = v["prompt"].as_str() {
-        a.text(
-            prompt,
-            grow(r, -12.),
-            if prompt.chars().count() < 14 {
-                62.
-            } else {
-                32.
-            },
-            INK,
-            false,
-        )
+        story(a, g, prompt, r)
     } else {
+        a.scene(r, g.stage());
         a.buddy(grow(r, -11.))
     }
     None
@@ -146,8 +169,22 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
     let card = center(x, 380., w, 556.);
     if fb {
         round(grow(card, 10.), 33., col(if win { MINT } else { ROSE }))
+    } else if p.boss {
+        round(grow(card, 10. + (a.t * 6.).sin()), 33., col(SUN));
+        round(grow(card, 6.), 30., col(BOSS))
     }
     panel(card, PAPER);
+    if p.boss {
+        // The top edge keeps map pins and answers free.
+        let s = 1. + 0.03 * (a.t * 6.).sin();
+        let b = center(x, 99., 246. * s, 25. * s);
+        round(grow(b, 3.), 15., col(SUN));
+        round(b, 12., col(BOSS));
+        for k in [-1., 1.] {
+            a.crown(center(x + k * 101., 98., 24., 19.))
+        }
+        a.label("BOSS   500 poin", x, 99., 170., 20. * s, SUN)
+    }
     round(center(left + 82., 131., 130., 41.), 19., col(fill));
     a.label(
         &format!("P{}   Kelas {}", i + 1, g.grade[i]),
@@ -165,6 +202,11 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         24.,
         INK,
     );
+    if p.streak > 0 {
+        let s = 27. + 2. * (a.t * 8.).sin();
+        a.flame(center(left + 312., 129., s, s));
+        a.label(&p.streak.to_string(), left + 338., 130., 27., 23., INK)
+    }
     let mode = match g.mode {
         ModeKind::Survival => "".into(),
         ModeKind::Challenge => format!("x{:.1}", 1. + p.stage() as f32 * 0.1),
@@ -321,24 +363,38 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         }
     }
     let count = if g.mode == ModeKind::Survival { 2 } else { 3 };
-    if fb {
+    if fb || p.cheer > 0. && p.hint == 0 {
+        let win = win || !fb;
         let status = if win {
-            if p.streak % 10 == 0 {
-                "Hebat! 10 beruntun!"
-            } else {
-                "Benar!"
-            }
+            let word = match p.gain {
+                500.. => "Boss kalah!",
+                101.. => "Combo!",
+                _ => "Benar!",
+            };
+            format!("{word}   +{}", p.gain)
         } else if p.chosen.is_none() {
-            "Waktu habis!"
+            "Waktu habis!".into()
         } else {
-            "Belum tepat!"
+            "Belum tepat!".into()
         };
+        let cheer = win && p.cheer > 0.;
         round(
             center(x, 692., w - 62., 40.),
             18.,
-            col(if win { MINT } else { ROSE }),
+            col(if cheer {
+                SUN
+            } else if win {
+                MINT
+            } else {
+                ROSE
+            }),
         );
-        a.label(status, x, 692., w - 80., 26., INK)
+        a.label(&status, x, 692., w - 80., 26., INK);
+        if cheer {
+            for k in [-1., 1.] {
+                star(x + k * 190., 692., 14., a.t * 5., col(ROSE))
+            }
+        }
     } else if p.hint > 0 {
         let box0 = center(r.center().x, r.center().y, r.w - 6., r.h - 6.);
         panel(box0, 0xffefbf);
@@ -387,6 +443,16 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         }
     }
 }
+/// Crown with the number of correct answers left before the next Boss.
+fn ahead(a: &Art, p: &Player, x: f32) {
+    a.crown(center(x, 49., 30., 24.));
+    let s = if p.boss {
+        "BOSS!".into()
+    } else {
+        format!("{} lagi", 10 - p.hits % 10)
+    };
+    a.label(&s, x + 46., 50., 58., 20., SUN)
+}
 pub fn draw(g: &mut Game, a: &Art) {
     let title = if g.duel { "DUEL" } else { "SOLO" };
     panel(center(573., 51., 1086., 58.), INK);
@@ -404,7 +470,8 @@ pub fn draw(g: &mut Game, a: &Art) {
     );
     if g.duel {
         for i in 0..2 {
-            let x = 748. + 235. * i as f32;
+            let x = 700. + 235. * i as f32;
+            ahead(a, &g.player[i], x + 86.);
             let tag = if g.kb {
                 if i == 0 {
                     "A B C D"
@@ -429,12 +496,13 @@ pub fn draw(g: &mut Game, a: &Art) {
         let p = &g.player[0];
         a.label(
             &format!("Soal {}    /    {}", p.total + 1, p.q.topic),
-            865.,
+            812.,
             50.,
-            465.,
+            370.,
             23.,
             SUN,
-        )
+        );
+        ahead(a, p, 1026.)
     }
     if a.button(center(1195., 50., 115., 51.), "Jeda", SUN, false, 23.) {
         g.back();

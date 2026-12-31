@@ -49,7 +49,9 @@ Listening    Kata bahasa Inggris diputar dan diulang otomatis. Saat duel,
 Peta Buta    Pilih huruf sesuai titik kecil di ujung garis. Kompas menunjukkan utara.
 Bahasa Jawa  Buka Pepak dari pilihan bab untuk membaca contoh aksara dan pasangan.
 
-Jawaban benar mendapat 100 poin. Tambahan 10 poin setiap sambungan jawaban benar
-sampai 50 poin tambahan. Dari hasil akhir, buka Pembahasan masing-masing pemain.
+Jawaban benar mendapat 100 poin. Setiap 5 jawaban benar beruntun mendapat bonus 250.
+Setiap 10 jawaban benar, soal berikutnya adalah Boss bernilai 500 poin. Angka di
+samping mahkota menunjukkan berapa jawaban benar lagi menuju Boss.
+Dari hasil akhir, buka Pembahasan masing-masing pemain.
 Tombol arah menampilkan kesalahan berikutnya dan penjelasannya.
 

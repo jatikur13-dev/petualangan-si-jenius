@@ -56,6 +56,11 @@ pub struct Player {
     pub ice: bool,
     pub delay: f32,
     pub moved: bool,
+    pub boss: bool,
+    pub bosses: usize,
+    pub gain: usize,
+    /// Seconds a Combo or Boss cheer stays up, also over the next question.
+    pub cheer: f32,
 }
 impl Player {
     pub fn title(&self) -> &'static str {
@@ -80,6 +85,8 @@ impl Player {
         !self.done && self.feedback <= 0.
     }
     fn new_question(&mut self, q: Question) {
+        // Every tenth correct answer earns a Boss. Missing it does not repeat it.
+        self.boss = self.hits % 10 == 0 && self.chosen == Some(self.q.correct);
         self.q = q;
         self.cursor = 0;
         self.hidden.clear();
@@ -117,6 +124,8 @@ pub struct Game {
     pub last: [Option<Key>; 2],
     pub kb: bool,
     pub resume: bool,
+    /// Seconds of confetti left on the result page.
+    pub party: f32,
     quiet: f32,
 }
 impl Game {
@@ -149,6 +158,7 @@ impl Game {
             last: [None; 2],
             kb: false,
             resume: false,
+            party: 0.,
             quiet: 0.,
         }
     }
@@ -207,7 +217,12 @@ impl Game {
             self.chapter,
             if self.duel { i as u8 + 1 } else { 0 },
         ) {
-            Ok(q) => self.player[i].new_question(q),
+            Ok(q) => {
+                self.player[i].new_question(q);
+                if self.player[i].boss {
+                    self.sfx.push("boss")
+                }
+            }
             Err(e) => self.fail(e),
         }
     }
@@ -585,17 +600,25 @@ impl Game {
         }
         p.chosen = ans;
         p.total += 1;
+        p.cheer = 0.;
         if ans == Some(p.q.correct) {
             p.hits += 1;
             p.streak += 1;
             p.best = p.best.max(p.streak);
-            p.score += 100 + (p.streak - 1).min(5) * 10;
+            let combo = p.streak % 5 == 0;
+            p.gain = if p.boss { 500 } else { 100 } + if combo { 250 } else { 0 };
+            p.score += p.gain;
+            p.bosses += usize::from(p.boss);
             if self.mode == ModeKind::Challenge {
                 p.time += 1.
             }
             p.feedback = 0.33;
-            self.sfx
-                .push(if p.streak % 10 == 0 { "boss" } else { "ok" });
+            if p.boss || combo {
+                p.cheer = 1.3;
+                self.sfx.push("end")
+            } else {
+                self.sfx.push("ok")
+            }
         } else {
             p.mistakes.push((p.q.clone(), ans));
             p.streak = 0;
@@ -613,10 +636,15 @@ impl Game {
         self.hush = true;
         self.speaking = None;
         self.interrupt(Result);
-        self.sfx.push("end")
+        self.sfx.push("end");
+        if self.player.iter().any(|p| p.hits > 0) {
+            self.party = 3.6;
+            self.sfx.push("clap")
+        }
     }
     pub fn advance(&mut self, dt: f32) {
         self.quiet = (self.quiet - dt).max(0.);
+        self.party = (self.party - dt).max(0.);
         if self.page != Play {
             return;
         }
@@ -626,6 +654,7 @@ impl Game {
         }
         for i in 0..self.n() {
             let p = &mut self.player[i];
+            p.cheer = (p.cheer - dt).max(0.);
             if p.done {
                 continue;
             }

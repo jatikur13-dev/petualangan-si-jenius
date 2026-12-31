@@ -267,3 +267,36 @@ fn tombol_mendahului_jam() {
     assert_ne!(g.player[0].q.id, old);
     assert_eq!((g.player[0].chosen, g.player[0].total), (None, 1));
 }
+#[test]
+fn boss_dan_combo() {
+    let mut g = duel_stik(ModeKind::Learn);
+    let jawab = |g: &mut Game, benar: bool| {
+        let p = &g.player[0];
+        let k = (p.q.correct + usize::from(!benar)) % 4;
+        g.answer(0, Some(k));
+        g.advance(1.);
+        g.advance(0.);
+    };
+    for n in 1..=10 {
+        assert!(!g.player[0].boss, "Boss terlalu cepat pada soal {n}");
+        jawab(&mut g, true)
+    }
+    // Sepuluh soal 100 poin, dan bonus 250 pada jawaban kelima dan kesepuluh.
+    assert_eq!(g.player[0].score, 1500);
+    assert!(g.player[0].boss && !g.player[1].boss);
+    jawab(&mut g, true);
+    assert_eq!((g.player[0].score, g.player[0].bosses), (2000, 1));
+    assert!(!g.player[0].boss);
+    for _ in 12..=20 {
+        jawab(&mut g, true)
+    }
+    assert!(g.player[0].boss);
+    jawab(&mut g, false);
+    assert!(!g.player[0].boss, "Boss yang gagal tidak diulang");
+    assert_eq!((g.player[0].bosses, g.player[0].streak), (1, 0));
+    g.finish();
+    assert!(g.party > 0. && g.sfx.contains(&"clap"));
+    let mut kosong = duel_stik(ModeKind::Learn);
+    kosong.finish();
+    assert_eq!(kosong.party, 0.)
+}

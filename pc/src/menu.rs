@@ -86,7 +86,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 for i in 0..=k {
                     star(
                         x + (i as f32 - k as f32 / 2.) * 36.,
-                        325.,
+                        341.,
                         18.,
                         a.t * 0.6,
                         col(INK),
@@ -306,12 +306,13 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
    ("Normal","Pilih A sampai D dengan arah stik. Tekan A Xbox atau silang PS untuk menjawab."),
    ("Alternate","Tekan langsung    A = A / silang       B = B / lingkaran       C = X / kotak       D = Y / segitiga"),
    ("Duel","Masuk bergantian. P1 dulu, lalu P2. Pilih kelas dan tekan START. R2 / RT mengganti cara menjawab."),
+   ("Boss","Angka di samping mahkota adalah sisa jawaban benar menuju Boss 500 poin. Tiap 5 benar beruntun, bonus 250."),
    ("Bantuan","LB untuk petunjuk, RB menghapus dua pilihan, LT membekukan waktu sekali di luar Survival."),
    ("Keyboard","P1 memakai A B C D, P2 memakai 1 2 3 4. Guru bisa menjeda dengan Esc. F11 untuk layar penuh."),
    ("Listening","Dengarkan kata yang diputar otomatis. Jika berdua, lihat tanda P1 atau P2 saat suara diputar.")
   ].iter().enumerate(){
-   let y=194.+k as f32*67.;round(center(250.,y,195.,49.),19.,col([MINT,SKY,SUN][k%3]));a.label(head,250.,y,178.,24.,INK);
-   a.text(desc,center(730.,y,716.,64.),22.,INK,false)
+   let y=183.+k as f32*59.;round(center(250.,y,195.,46.),19.,col([MINT,SKY,SUN][k%3]));a.label(head,250.,y,178.,24.,INK);
+   a.text(desc,center(730.,y,716.,56.),22.,INK,false)
   }
             tip(a, "Tekan B atau Esc untuk kembali ke menu.")
         }
@@ -356,6 +357,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 }
             };
             banner(a, title);
+            a.buddy(center(330., 80., 126., 107.));
             for i in 0..g.n() {
                 let x = if g.duel { 345. + 590. * i as f32 } else { 640. };
                 let p = &g.player[i];
@@ -384,7 +386,10 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     INK,
                 );
                 a.label(
-                    &format!("Terbaik   {} benar beruntun", p.best),
+                    &match p.bosses {
+                        0 => format!("Terbaik   {} benar beruntun", p.best),
+                        n => format!("Terbaik   {} beruntun    /    {n} Boss kalah", p.best),
+                    },
                     x,
                     398.,
                     480.,
@@ -401,6 +406,9 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             }
             btn(0, center(467., 620., 302., 67.), "Main lagi", SUN, 31.);
             btn(3, center(813., 620., 302., 67.), "Menu awal", MINT, 31.);
+            if g.party > 0. {
+                a.confetti(3.6 - g.party)
+            }
         }
         Review => {
             let wrong = &g.player[g.review].mistakes;

@@ -58,6 +58,14 @@ pub fn star(x: f32, y: f32, s: f32, rot: f32, color: Color) {
         prev = to;
     }
 }
+const SKIES: [(u32, u32, &str); 4] = [
+    (0x087cc8, 0x89edf1, include_str!("../assets/sky0.svg")),
+    (0x5942b3, 0xff98be, include_str!("../assets/sky1.svg")),
+    (0x9c244b, 0xffad61, include_str!("../assets/sky2.svg")),
+    (0x141d55, 0xa464db, include_str!("../assets/sky3.svg")),
+];
+const FLAME: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56"><path d="M25 3Q28 14 37 22Q45 30 44 38Q42 53 24 53Q6 53 4 38Q3 29 11 21Q12 28 17 29Q15 14 25 3Z" fill="#ff6b35" stroke="#13355c" stroke-width="4" stroke-linejoin="round"/><path d="M25 27Q34 35 33 41Q32 49 24 49Q15 49 15 41Q15 37 19 34Q21 38 23 37Q22 32 25 27Z" fill="#ffdd57"/></svg>"##;
+const CROWN: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48"><path d="M8 42L4 14L18 25L30 5L42 25L56 14L52 42Z" fill="#ffdd57" stroke="#13355c" stroke-width="4" stroke-linejoin="round"/><circle cx="30" cy="32" r="5" fill="#ff6b8e"/></svg>"##;
 pub struct Art {
     pub font: Font,
     title: Font,
@@ -198,10 +206,69 @@ impl Art {
             self.svg(&format!("{name}-{key}"), s, 900, 540, r, false)
         }
     }
+    pub fn flame(&self, r: Rect) {
+        self.svg("@api", FLAME, 96, 112, r, false)
+    }
+    pub fn crown(&self, r: Rect) {
+        self.svg("@mahkota", CROWN, 120, 96, r, false)
+    }
+    /// The current sky as a rounded picture behind a question.
+    pub fn scene(&self, r: Rect, i: usize) {
+        let (top, low, art) = SKIES[i];
+        let (w, h) = (r.w * 2., r.h * 2.);
+        let full = w * 2. / 3.;
+        let art = art.replacen(
+            "<svg ",
+            &format!("<svg y='{}' width='{w}' height='{full}' ", (h - full) * 0.8),
+            1,
+        );
+        let src = format!("<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}'><defs><linearGradient id='kartu' x2='0' y2='1'><stop stop-color='#{top:06x}'/><stop offset='1' stop-color='#{low:06x}'/></linearGradient><clipPath id='tepi'><rect width='{w}' height='{h}' rx='34'/></clipPath></defs><g clip-path='url(#tepi)'><rect width='{w}' height='{h}' fill='url(#kartu)'/>{art}</g></svg>");
+        self.svg(&format!("@kartu{i}-{w}"), &src, w as u16, h as u16, r, true)
+    }
+    /// Falling strips for the result page. `t` counts from the end of the round.
+    pub fn confetti(&self, t: f32) {
+        let b = self.bounds;
+        for n in 0..42 {
+            let f = n as f32;
+            let chance = |k: f32| ((f + 1.) * k).sin().abs() * 437.5 % 1.;
+            let s = (t - chance(78.2)) / 2.6;
+            if (0. ..1.).contains(&s) {
+                draw_rectangle_ex(
+                    b.x + b.w * chance(12.9) + 48. * s,
+                    b.y - 20. + (b.h + 40.) * s * s,
+                    11.,
+                    18.,
+                    DrawRectangleParams {
+                        offset: vec2(0.5, 0.5),
+                        rotation: s * 11.3,
+                        color: col([0xffd92b, 0x04dac8, 0xff593d, 0xe68aff][n % 4]),
+                    },
+                )
+            }
+        }
+    }
     pub fn buddy(&self, r: Rect) {
+        // Wings beat in five steps. The eyes close briefly every four seconds.
+        let wing = 4 + 5 * ((self.t * 5.).sin() * 2.).round() as i32;
+        let blink = self.t % 4. > 3.86;
+        let mut art = include_str!("../assets/buddy.svg")
+            .replace(
+                "class=\"wing leftwing\"",
+                &format!("transform=\"rotate({wing} 73 117)\""),
+            )
+            .replace(
+                "class=\"wing rightwing\"",
+                &format!("transform=\"rotate({} 167 117)\"", -wing),
+            );
+        if blink {
+            art = art.replace(
+                "class=\"eyes\"",
+                "transform=\"translate(0 77) scale(1 .06)\"",
+            )
+        }
         self.svg(
-            "@buddy",
-            include_str!("../assets/buddy.svg"),
+            &format!("@buddy{wing}{blink}"),
+            &art,
             600,
             510,
             mv(r, 0., (self.t * 2.6).sin() * 5.),
@@ -210,12 +277,7 @@ impl Art {
     }
     pub fn bg(&self, i: usize) {
         let b = self.bounds;
-        let (top, low) = [
-            (0x087cc8, 0x89edf1),
-            (0x5942b3, 0xff98be),
-            (0x9c244b, 0xffad61),
-            (0x141d55, 0xa464db),
-        ][i];
+        let (top, low, src) = SKIES[i];
         clear_background(col(top));
         let a = col(top);
         let z = col(low);
@@ -234,12 +296,6 @@ impl Art {
                 ),
             )
         }
-        let src = [
-            include_str!("../assets/sky0.svg"),
-            include_str!("../assets/sky1.svg"),
-            include_str!("../assets/sky2.svg"),
-            include_str!("../assets/sky3.svg"),
-        ][i];
         self.svg(&format!("@sky{i}"), src, 1800, 1200, b, true);
         for n in 0..23 {
             let f = n as f32;
