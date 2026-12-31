@@ -16,7 +16,7 @@ Game kuis kelas 4–6 SD. Mesin permainan, antarmuka, input, audio dan pemasang 
 | src/bank.rs | Validasi JSONL, pengacakan, pemisahan dua kumpulan soal |
 | src/menu.rs, src/play.rs, src/paint.rs | Tata letak, penggambaran, petunjuk dan ulasan |
 | src/atlas.rs | Peta regional dan proyeksi model kompas Sculta |
-| src/suara.rs | Empat lagu OGG, efek jawaban dan pemutaran kata melalui WinMM |
+| src/suara.rs | Tiga lagu OGG, efek jawaban dan pemutaran kata melalui WinMM |
 | src/bin/pasang.rs, pack.py | Pemasang per pengguna, pembuat muatan dan ZIP untuk distribusi |
 | src/uji.rs | Tes sesi, kelas, input, waktu, dan pembacaan media |
 
@@ -43,7 +43,7 @@ Hasil terakhir ada di target/release/pasang.exe. Jalankan dengan opsi `--uji-lok
 
 ## Materi dan lisensi
 
-Setiap tingkat memuat 5.000 baris untuk masing-masing dari sepuluh bank. Sebagian materi berulang lintas kelas. Listening memuat 128 kata bersama. Pelafalan bahasa Inggris dibuat di ElevenLabs dengan suara Alice. Empat lagu dibuat dengan ElevenLabs Music (*Created in collaboration with ElevenLabs*). Efek dibuat dengan sintesis di mesin game. Foto dan kota mengacu pada [daftar sumber](../docs/KREDIT.md) dan [kredit foto](assets/credits.json). Peta menggunakan geometri Natural Earth yang disederhanakan. Titik bersifat perkiraan untuk latihan kelas. [Sumber kompas](assets/kompas.sculta) tersedia bersama modelnya.
+Setiap tingkat memuat 5.000 baris untuk masing-masing dari sepuluh bank. Sebagian materi berulang lintas kelas. Listening memuat 128 kata bersama. Pelafalan bahasa Inggris dibuat di ElevenLabs dengan suara Alice. Tiga lagu dibuat dengan ElevenLabs Music (*Created in collaboration with ElevenLabs*). Efek dibuat dengan sintesis di mesin game. Foto dan kota mengacu pada [daftar sumber](../docs/KREDIT.md) dan [kredit foto](assets/credits.json). Peta menggunakan geometri Natural Earth yang disederhanakan. Titik bersifat perkiraan untuk latihan kelas. [Sumber kompas](assets/kompas.sculta) tersedia bersama modelnya.
 
 SDL3 menggunakan [lisensi zlib](assets/SDL3-LICENSE.txt). Lisensi Lilita One, Nunito dan Noto Sans Javanese tersedia di folder assets. Dependensi Rust beserta versi terkunci dicatat di Cargo.lock.
 

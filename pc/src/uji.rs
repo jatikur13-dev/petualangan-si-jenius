@@ -596,6 +596,19 @@ fn semua_huruf_bank_punya_bentuk() {
     }
 }
 #[test]
+fn listening_tanpa_musik() {
+    let mut g = solo(1);
+    g.course = LISTEN;
+    g.goto(Page::Home);
+    assert_eq!(g.song(), Some(0));
+    g.start();
+    assert_eq!((g.page, g.song()), (Page::Play, None));
+    g.course = 1;
+    assert_eq!(g.song(), Some(1));
+    g.duel = true;
+    assert_eq!(g.song(), Some(2))
+}
+#[test]
 fn contekan_hanya_di_bab_aksara() {
     let mut g = solo(1);
     for (course, chapter, crib) in [

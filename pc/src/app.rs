@@ -206,17 +206,16 @@ impl Game {
             0
         }
     }
-    /// Song for the audio mixer. The last one plays while every clock runs out.
-    pub fn song(&self) -> usize {
-        let mut left = self.player[..self.n()].iter().filter(|p| !p.done);
+    /// Song for the audio mixer. Listening has none, the words must be heard.
+    pub fn song(&self) -> Option<usize> {
         if !matches!(self.page, Play | Pause) {
-            0
-        } else if self.mode != ModeKind::Survival && left.all(|p| p.time <= 30.) {
-            3
+            Some(0)
+        } else if self.course == LISTEN {
+            None
         } else if self.duel || self.stage() > 1 {
-            2
+            Some(2)
         } else {
-            1
+            Some(1)
         }
     }
     pub fn goto(&mut self, page: Page) {

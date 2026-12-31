@@ -16,11 +16,15 @@ const RATE: u32 = 44100;
 const VOICE: u32 = RATE / 2; // Listening clips
 const FRAMES: usize = 882; // 20 ms
 const BLOCKS: usize = 3;
-const BPM: [f64; 4] = [100., 110., 120., 130.];
+const BPM: [f64; 3] = [82., 84., 92.];
+/// Music sits well below the effects and the spoken words.
+const MUSIC: f32 = 0.14;
+/// Spoken words, on the speaker's own side and on the other one.
+const WORD: [f32; 2] = [0.95, 0.78];
 type Clip = Arc<[i16]>;
-/// Menu, solo, duel and the last thirty seconds. The release packages carry the
+/// Menu, solo and duel. The release packages carry the
 /// files. A build without them plays the synthesized tunes below.
-const SONGS: [&str; 4] = ["menu", "jelajah", "kejar", "final"];
+const SONGS: [&str; 3] = ["menu", "jelajah", "kejar"];
 
 #[derive(Clone, Copy, PartialEq)]
 struct Settings {
@@ -89,7 +93,7 @@ impl Audio {
     }
     pub fn set(&mut self, level: usize, musik: bool, efek: bool, jeda: bool) {
         let next = Settings {
-            level: level.min(3),
+            level: level.min(2),
             music: musik,
             effects: efek,
             paused: jeda,
@@ -215,17 +219,15 @@ fn wav(bytes: &[u8]) -> Option<Clip> {
 
 // Four original eight-bar phrases. Every character is an eighth note.
 // A second pass answers the first phrase with a lighter upper voice.
-const MELODY: [&[u8; 64]; 4] = [
+const MELODY: [&[u8; 64]; 3] = [
     b"5.3.2.3.2..3.5..6.5.3..21...4.3.2.4..6..5..3.2.34.3.1..22...5...",
     b"6..5.4.32.5..7..3..5.7.56.8..6..4..6.8.65.3..2.32.4..6..5...2..3",
     b"6.3.6.8.7.5..3.24.6.8..65..2.5.78..6.3.63.5.8..56.4.2.4.5..7.5..",
-    b"8.5..8.97..5.2.56.8.6..35..3.7.56..4.6.89.6..4.67.9.7..58..5.3..",
 ];
-const ROOT: [[u8; 8]; 4] = [
+const ROOT: [[u8; 8]; 3] = [
     [48, 43, 45, 41, 38, 40, 41, 43],
     [41, 43, 40, 45, 41, 48, 38, 43],
     [45, 40, 41, 43, 45, 48, 38, 43],
-    [48, 43, 45, 40, 41, 38, 43, 48],
 ];
 const SCALE: [u8; 10] = [0, 60, 62, 64, 65, 67, 69, 71, 72, 74];
 #[derive(Clone, Copy)]
@@ -313,7 +315,7 @@ struct Mixer {
     words: VecDeque<Speech>,
     gap: usize,
     synth: bool,
-    songs: [Option<Clip>; 4],
+    songs: [Option<Clip>; 3],
     song: usize,
     at: usize,
     fade: f32,
@@ -331,7 +333,7 @@ impl Mixer {
             words: VecDeque::new(),
             gap: 0,
             synth,
-            songs: [const { None }; 4],
+            songs: [const { None }; 3],
             song: cfg.level,
             at: 0,
             fade: 1.,
@@ -350,7 +352,7 @@ impl Mixer {
         let Some(clip) = &self.songs[self.song] else {
             return [0.; 2];
         };
-        let gain = 0.34 * self.fade / 32768.;
+        let gain = MUSIC * self.fade / 32768.;
         let out = [clip[self.at], clip[self.at + 1]].map(|s| s as f32 * gain);
         self.at = (self.at + 2) % clip.len();
         out
@@ -427,7 +429,7 @@ impl Mixer {
         let n = MELODY[level][step];
         if n != b'.' {
             let note = SCALE[(n - b'0') as usize];
-            let tone = [Wood, Bell, Pluck, Chime][level];
+            let tone = [Wood, Bell, Pluck][level];
             v.push(Note::new(tone, note, 0.060, 478, 0));
             if self.step >= 64 && sub % 2 == 0 {
                 v.push(Note::new(Bell, note + 12, 0.016, 389, 105))
@@ -465,8 +467,8 @@ impl Mixer {
                 let next = word.clip[(word.i + 1).div_ceil(2).min(word.clip.len() - 1)];
                 let sample = (word.clip[word.i / 2] as f32 + next as f32) / 65536.;
                 let side = word.seat.min(1);
-                lr[side] += sample * 0.74;
-                lr[1 - side] += sample * 0.57;
+                lr[side] += sample * WORD[0];
+                lr[1 - side] += sample * WORD[1];
                 word.i += 1;
                 if word.i == word.clip.len() * 2 {
                     self.words.pop_front();
@@ -673,7 +675,7 @@ mod tests {
     fn score_changes_without_clipping() {
         let mut m = Mixer::new(cfg(), true);
         let mut buf = vec![0; RATE as usize * 4];
-        for i in 0..4 {
+        for i in 0..3 {
             m.apply(Message::Set(Settings { level: i, ..cfg() }));
             m.mix(&mut buf);
             assert_eq!(m.bpm, BPM[i]);
@@ -752,27 +754,34 @@ mod tests {
         }
         m.mix(&mut buf);
         assert!(
-            buf.iter().all(|x| (3000..3120).contains(x)),
+            buf.iter().all(|x| (1250..1270).contains(x)),
             "no gap in the loop"
         );
         m.apply(Message::Word(vec![0; 90000].into(), 0));
         m.mix(&mut buf);
-        assert!(buf[1999] < 800, "speech stays in front");
+        assert!(buf[1999] < 400, "speech stays in front");
         m.apply(Message::Hush);
         m.apply(Message::Set(Settings { level: 1, ..cfg() }));
         m.mix(&mut vec![0; RATE as usize * 2]);
         m.mix(&mut buf);
         assert_eq!(m.song, 1);
-        assert!(buf.iter().all(|x| (6000..6240).contains(x)));
+        assert!(buf.iter().all(|x| (2510..2530).contains(x)));
     }
     #[test]
     fn song_files() {
+        let power = |c: &Clip| {
+            let sum: f64 = c.iter().map(|x| (*x as f64).powi(2)).sum();
+            (sum / c.len() as f64).sqrt() as f32
+        };
+        let word = std::fs::read(crate::bank::root().join("audio/angry.wav")).unwrap();
+        let word = power(&wav(&word).unwrap()) * WORD[0];
         // The songs ship in the release packages, not in the repository.
         for name in SONGS {
             let file = crate::bank::root().join(format!("musik/{name}.ogg"));
             if file.exists() {
                 let clip = song(&file).unwrap();
                 assert!(clip.len() as u32 > RATE * 2 * 15, "{name}");
+                assert!(power(&clip) * MUSIC * 3. < word, "{name} is too loud");
                 assert!(clip[clip.len() - 2000..].iter().any(|x| *x != 0));
             }
         }

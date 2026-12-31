@@ -1,4 +1,4 @@
-PETUALANGAN SI JENIUS 5.1.0    |    PC WINDOWS x64
+PETUALANGAN SI JENIUS 5.1.1    |    PC WINDOWS x64
 
 MULAI
 Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.
@@ -74,6 +74,7 @@ Dari hasil akhir, buka Pembahasan masing-masing pemain.
 Tombol arah menampilkan kesalahan berikutnya dan penjelasannya.
 
 MUSIK
-Empat lagu: menu, main sendiri, duel, dan 30 detik terakhir.
+Tiga lagu: menu, main sendiri, dan duel. Listening tanpa musik supaya kata jelas.
+Tombol Musik di menu awal dan di Jeda mematikannya.
 Created in collaboration with ElevenLabs.
 

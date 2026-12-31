@@ -320,9 +320,10 @@ async fn run(preview: bool) {
                 g.fullscreen = false
             }
             if let Some(ref mut a) = audio {
+                let song = g.song();
                 a.set(
-                    g.song(),
-                    g.music,
+                    song.unwrap_or(0),
+                    g.music && song.is_some(),
                     g.sound,
                     !active || g.page == Page::Pause || g.resume,
                 );
