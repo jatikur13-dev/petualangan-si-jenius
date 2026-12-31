@@ -196,7 +196,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 if g.resume {
                     "Sambungkan kembali stik"
                 } else {
-                    "Siapkan dua stik"
+                    "Pilih dua stik pemain"
                 },
             );
             a.label(
@@ -206,11 +206,36 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     COURSES[g.course].1
                 ),
                 640.,
-                139.,
+                121.,
                 1090.,
-                24.,
+                20.,
                 PAPER,
             );
+            let n = g.devices.len().max(1) as f32;
+            let w = ((1156. - 12. * n) / n).min(236.);
+            for (k, &(id, _)) in g.devices.iter().enumerate() {
+                let x = 640. + (k as f32 - (n - 1.) / 2.) * (w + 12.);
+                let seat = g.seats.iter().position(|s| *s == Some(id));
+                let press = g.ping.filter(|p| p.0 == id);
+                if press.is_some() {
+                    round(center(x, 154., w + 8., 42.), 21., col(SUN))
+                }
+                round(
+                    center(x, 154., w, 34.),
+                    17.,
+                    col(seat.map_or(PAPER, |i| [SKY, PINK][i])),
+                );
+                let state = seat.map_or("tidak ikut".into(), |i| format!("P{}", i + 1));
+                let key = press.map_or(String::new(), |p| format!("  ({:?})", p.1));
+                a.label(
+                    &format!("Stik {}  {state}{key}", k + 1),
+                    x,
+                    154.,
+                    w - 16.,
+                    19.,
+                    INK,
+                )
+            }
             for i in 0..2 {
                 let x = 342. + 596. * i as f32;
                 let id = g.seats[i];
@@ -222,13 +247,23 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 round(
                     center(x, 218., 221., 48.),
                     22.,
-                    col(if joined { MINT } else { SKY }),
+                    col(if g.sure[i] {
+                        MINT
+                    } else if joined {
+                        SUN
+                    } else {
+                        SKY
+                    }),
                 );
                 a.label(
                     &format!(
                         "P{}   {}",
                         i + 1,
-                        if joined { "SIAP" } else { "BELUM MASUK" }
+                        match (joined, g.sure[i]) {
+                            (true, true) => "TERKUNCI",
+                            (true, _) => "KUNCI DULU",
+                            _ => "BELUM MASUK",
+                        }
                     ),
                     x,
                     218.,
@@ -239,8 +274,9 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 let name = g
                     .devices
                     .iter()
-                    .find(|d| Some(d.0) == id)
-                    .map(|(id, name)| format!("{name}  #{id}"))
+                    .enumerate()
+                    .find(|(_, d)| Some(d.0) == id)
+                    .map(|(k, d)| format!("Stik {}   {}", k + 1, d.1))
                     .or((id == Some(KEYBOARD)).then(|| "Keyboard / Ally mode Desktop".into()))
                     .unwrap_or_else(|| {
                         if i == 1 && g.seats[0].is_none() {
@@ -263,9 +299,12 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     22.,
                 );
                 a.label(
-                    &g.last[i]
-                        .map(|k| format!("Tombol terakhir   {k:?}"))
-                        .unwrap_or("Coba tombol setelah masuk".into()),
+                    match (joined, g.sure[i]) {
+                        (true, true) if g.resume => "Terkunci",
+                        (true, true) => "Terkunci   /   B untuk mengubah",
+                        (true, _) => "A atau START untuk mengunci   /   B untuk keluar",
+                        _ => "Tekan A sekali untuk masuk, sekali lagi untuk mengunci",
+                    },
                     x,
                     465.,
                     478.,
@@ -278,7 +317,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             btn(
                 0,
                 center(698., 562., 367., 62.),
-                "START    Mulai duel",
+                "START    Kunci dan mulai",
                 if g.seats.contains(&None) { ICE } else { SUN },
                 29.,
             );
@@ -293,13 +332,19 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             } else if g.resume {
                 btn(10, center(1063., 562., 281., 53.), "Akhiri duel", PINK, 21.)
             }
+            let extra = g.ping.filter(|p| g.outsider(p.0));
+            let extra = extra.and_then(|p| g.devices.iter().position(|d| d.0 == p.0));
+            let full;
             tip(
                 a,
-                match g.seats {
-                    [None, _] => "P1, tekan A atau silang di stikmu untuk masuk.",
-                    [_, None] => "P1 sudah masuk. Sekarang P2 tekan A atau silang di stik kedua.",
-                    _ if g.resume => "Keduanya siap. Tekan START untuk melanjutkan.",
-                    _ => "Kiri kanan memilih kelas   /   Atas bawah memilih tombol   /   START atau A untuk mulai",
+                match (g.seats, extra) {
+                    ([None, _], _) => "P1, tekan A atau silang di stik yang mau dipakai.",
+                    ([_, None], _) => "P2, tekan A atau silang di stik lain.",
+                    (_, Some(k)) => {
+                        full = format!("Kursi penuh, Stik {}. Tekan B di stik yang tidak ikut, atau Y / segitiga di stikmu, lalu A.", k + 1);
+                        &full
+                    }
+                    _ => "Cocokkan nomor stik, lalu kedua pemain tekan A atau START. Stik lain tidak bisa ikut campur.",
                 },
             )
         }
@@ -309,10 +354,10 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             for (k,(head,desc)) in [
    ("Normal","Pilih A sampai D dengan arah stik. Tekan A Xbox atau silang PS untuk menjawab."),
    ("Alternate","Tekan langsung    A = A / silang       B = B / lingkaran       C = X / kotak       D = Y / segitiga"),
-   ("Duel","Masuk bergantian. P1 dulu, lalu P2. Pilih kelas dan tekan START. R2 / RT mengganti cara menjawab."),
+   ("Duel","Tekan A untuk masuk, pilih kelas, lalu A lagi untuk mengunci stikmu. Stik lain tidak bisa ikut campur."),
    ("Boss","Angka di samping mahkota adalah sisa jawaban benar menuju Boss 500 poin. Tiap 5 benar beruntun, bonus 250."),
    ("Bantuan","LB untuk petunjuk, RB menghapus dua pilihan, LT membekukan waktu sekali di luar Survival."),
-   ("Keyboard","P1 memakai A B C D, P2 memakai 1 2 3 4. Guru bisa menjeda dengan Esc. F11 untuk layar penuh."),
+   ("Keyboard","P1 memakai A B C D, P2 memakai 1 2 3 4. Guru bisa menjeda dengan Spasi. F11 untuk layar penuh."),
    ("Listening","Dengarkan kata yang diputar otomatis. Jika berdua, lihat tanda P1 atau P2 saat suara diputar.")
   ].iter().enumerate(){
    let y=183.+k as f32*59.;round(center(250.,y,195.,46.),19.,col([MINT,SKY,SUN][k%3]));a.label(head,250.,y,178.,24.,INK);

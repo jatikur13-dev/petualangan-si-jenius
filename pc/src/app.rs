@@ -125,6 +125,11 @@ pub struct Game {
     pub remaining: f32,
     pub hush: bool,
     pub last: [Option<Key>; 2],
+    /// A seat only plays once its own stick has confirmed it.
+    pub sure: [bool; 2],
+    /// The last stick that pressed something in the lobby, seated or not.
+    pub ping: Option<(u32, Key)>,
+    wait: [f32; 2],
     pub kb: bool,
     pub resume: bool,
     /// Seconds of confetti left on the result page.
@@ -159,6 +164,9 @@ impl Game {
             remaining: 0.,
             hush: false,
             last: [None; 2],
+            sure: [false; 2],
+            ping: None,
+            wait: [0.; 2],
             kb: false,
             resume: false,
             party: 0.,
@@ -202,9 +210,19 @@ impl Game {
         self.goto(Error)
     }
     pub fn reset_seats(&mut self) {
-        self.seats = [None; 2];
-        self.last = [None; 2];
+        self.leave(0);
+        self.leave(1);
+        self.ping = None;
         self.kb = false
+    }
+    fn leave(&mut self, i: usize) {
+        self.seats[i] = None;
+        self.last[i] = None;
+        self.sure[i] = false
+    }
+    /// Once a seat is taken, only seated sticks may touch the duel.
+    pub fn outsider(&self, id: u32) -> bool {
+        self.duel && self.seats.iter().any(Option::is_some) && !self.seats.contains(&Some(id))
     }
     fn home(&mut self) {
         self.reset_seats();
@@ -237,6 +255,7 @@ impl Game {
             self.goto(Lobby);
             return;
         }
+        self.sure = [true; 2];
         if self.resume {
             self.resume = false;
             self.goto(Play);
@@ -403,8 +422,7 @@ impl Game {
             if self.seats[i]
                 .is_some_and(|id| id != KEYBOARD && !self.devices.iter().any(|d| d.0 == id))
             {
-                self.seats[i] = None;
-                self.last[i] = None;
+                self.leave(i);
                 if self.duel && matches!(self.page, Play | Pause) {
                     self.resume = true;
                     self.interrupt(Lobby)
@@ -417,10 +435,18 @@ impl Game {
         self.pads(events);
         self.advance(dt)
     }
+    /// Lets a stick that found the lobby full free the seats nobody confirmed.
+    fn clear_unsure(&mut self) {
+        for i in 0..2 {
+            if !self.sure[i] {
+                self.leave(i)
+            }
+        }
+    }
     pub fn keyboard(&mut self, key: Key) {
         if self.page == Lobby || self.seats.contains(&Some(KEYBOARD)) {
             self.pads(vec![(KEYBOARD, key)])
-        } else if self.page != Play || !self.duel || self.kb {
+        } else if !self.outsider(KEYBOARD) {
             self.key(0, key)
         }
     }
@@ -436,13 +462,16 @@ impl Game {
             }
             let seat = self.seats.iter().position(|s| *s == Some(id));
             if initial == Lobby {
+                // A was just refused to this stick because the lobby is full.
+                let refused = seat.is_none() && self.ping == Some((id, Key::A));
+                self.ping = Some((id, key));
                 if let Some(i) = seat {
+                    let steered = matches!(self.last[i], Some(Key::Up | Key::Down));
                     self.last[i] = Some(key);
                     match key {
                         Key::Left => self.grade_step(i, false),
                         Key::Right => self.grade_step(i, true),
                         Key::Rt => self.alt[i] = !self.alt[i],
-                        Key::Start if !joined => self.start(),
                         Key::Up | Key::Down => {
                             // Buttons at the bottom, from left to right.
                             let row = [1, 2, 0, 10];
@@ -451,28 +480,42 @@ impl Game {
                             self.sel = row[(at + if key == Key::Up { n - 1 } else { 1 }) % n];
                             self.sfx.push("tick")
                         }
-                        // The first press after joining only highlights START.
-                        Key::A if !joined && self.sel == usize::MAX => self.sel = 0,
-                        Key::A if !joined => self.activate(self.sel),
-                        Key::View => self.seats[i] = None,
-                        // B is an answer key. It must not discard a paused duel.
-                        Key::B if !self.resume => self.back(),
+                        // Only the stick that moved the highlight presses that button.
+                        Key::A if steered && self.sel != 0 => self.activate(self.sel),
+                        // A double press on joining must not skip the choice of grade.
+                        Key::A | Key::Start
+                            if !self.sure[i] && (key == Key::Start || self.wait[i] <= 0.) =>
+                        {
+                            self.sure[i] = true;
+                            self.sel = 0;
+                            self.sfx.push("ok");
+                            if self.sure == [true; 2] {
+                                self.start()
+                            }
+                        }
+                        Key::B | Key::View if !self.sure[i] => self.leave(i),
+                        // B is an answer key. It must not disturb a paused duel.
+                        Key::B if !self.resume => self.sure[i] = false,
                         _ => (),
                     }
                 } else if !joined && key == Key::A {
                     if let Some(i) = self.seats.iter().position(Option::is_none) {
                         self.seats[i] = Some(id);
                         self.last[i] = Some(key);
-                        self.sel = usize::MAX;
+                        self.wait[i] = 0.5;
                         joined = true;
                         self.sfx.push("ok")
+                    } else {
+                        self.sfx.push("no")
                     }
+                } else if refused && key == Key::Y {
+                    self.clear_unsure()
                 } else if self.seats == [None; 2] && key == Key::B && !self.resume {
                     self.back()
                 }
                 continue;
             }
-            if self.duel && self.seats.iter().any(Option::is_some) && seat.is_none() {
+            if self.outsider(id) {
                 continue;
             }
             // START still pauses, so a stick can always reach the menu.
@@ -674,6 +717,7 @@ impl Game {
     pub fn advance(&mut self, dt: f32) {
         self.quiet = (self.quiet - dt).max(0.);
         self.party = (self.party - dt).max(0.);
+        self.wait = self.wait.map(|t| (t - dt).max(0.));
         if self.page != Play {
             return;
         }

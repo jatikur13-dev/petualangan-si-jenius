@@ -8,12 +8,15 @@ Pembaruan dilakukan manual. Pemasang tidak mengganti instalasi lama.
 
 DUEL DENGAN DUA STIK
 1. Pilih Duel 2 pemain, pelajaran, lalu mode bermain.
-2. Di lobi, tekan A atau silang pada stik P1. Lepas tombol. Tunggu tanda P1 SIAP.
-3. Tekan A atau silang di stik kedua untuk P2. Stik bawaan Ally bisa tetap menyala.
-4. Masing-masing coba arah. Periksa tulisan tombol terakhir di panel sendiri.
-   Kiri atau kanan memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
+2. Lobi menampilkan semua stik yang terbaca sebagai Stik 1, Stik 2, dan seterusnya.
+   Tekan tombol apa saja untuk melihat stikmu nomor berapa.
+3. P1 menekan A atau silang untuk masuk, lalu P2 di stik lain. Bebas stik nomor berapa.
+4. Kiri atau kanan memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
    Atas atau bawah memilih tombol di bawah panel, A menekannya.
-5. Setelah dua pemain siap, tekan START, Options, atau A. Waktu setiap pemain terpisah.
+5. Setiap pemain menekan A atau START sekali lagi di stiknya sampai muncul TERKUNCI.
+   Duel mulai setelah keduanya terkunci. Stik lain tidak bisa ikut campur.
+   Salah stik? Tekan B di stik itu untuk keluar. Jika kursi penuh, tekan A lalu Y
+   atau segitiga di stikmu untuk mengosongkan kursi yang belum terkunci, lalu A.
 
 ROG ALLY     Pilih Gamepad Mode di Command Center agar semua tombol terbaca sebagai stik.
              Dalam mode Desktop, Ally mengirim tombol keyboard. Ia tetap bisa masuk
@@ -26,9 +29,9 @@ ALTERNATE    Jawaban     A         B          C         D
              PS          silang    lingkaran   kotak     segitiga
              Jika pilihan digeser dulu, A atau silang mengirim pilihan yang disorot.
 BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 detik
-             sekali per pemain di luar Survival. START atau Esc untuk jeda.
+             sekali per pemain di luar Survival. START untuk jeda.
 
-Jika stik terputus, waktu berhenti. Masukkan stik pengganti lalu tekan START.
+Jika stik terputus, waktu berhenti. Tekan A di stik pengganti, lalu A lagi untuk mengunci.
 Untuk mengakhiri duel yang terputus, pilih Akhiri duel di lobi.
 Saat duel dijeda, terputus atau selesai, stik, panah dan Enter diabaikan satu detik.
 Salah memilih stik? Buka Jeda > Ganti stik. Masuk lagi tanpa mengulang nilai.
@@ -36,8 +39,9 @@ Jika satu stik hilang, cek nama dan pembaca di lobi. Gunakan SDL3 untuk stik cam
 Ganti pembaca mengosongkan kursi. XInput hanya melihat perangkat yang mendukungnya.
 
 GURU DAN KEYBOARD
-Klik Jeda atau tekan Esc untuk membantu, menyambungkan ulang atau melihat hasil.
-Saat duel stik, klik pilihan atau pakai A–D dan 1–4 untuk menunjuk jawaban.
+Klik Jeda atau tekan Spasi untuk membantu, menyambungkan ulang atau melihat hasil.
+Saat duel stik, klik pilihan untuk menunjuk jawaban. Tombol keyboard selain Spasi
+diabaikan karena ROG Ally mode Desktop mengirim tombolnya sebagai keyboard.
 Hanya stik yang terdaftar bisa mengirim jawaban. Kursor muncul saat mouse digerakkan.
 Tanpa stik, pilih Main pakai keyboard di lobi. P1 memakai A–D dan P2 memakai 1–4.
 Saat bermain sendiri, klik jawaban, tekan A–D, atau gunakan arah dan Enter.

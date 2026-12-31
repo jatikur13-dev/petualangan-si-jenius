@@ -54,9 +54,17 @@ fn keyboard(g: &mut Game) {
     if is_key_pressed(K::F11) {
         g.fullscreen = true
     }
+    // The buttons of a ROG Ally in Desktop Mode arrive as keys. Unless it is a
+    // confirmed player it may not touch a stick duel. Space stays for the teacher.
+    if g.page != Page::Lobby && g.outsider(KEYBOARD) {
+        if g.page == Page::Play && is_key_pressed(K::Space) {
+            g.back()
+        }
+        return;
+    }
     if is_key_pressed(K::Escape) {
         // B on a ROG Ally in Desktop Mode arrives as Esc.
-        if g.page == Page::Lobby && g.seats.contains(&Some(KEYBOARD)) {
+        if g.page == Page::Lobby {
             g.keyboard(Key::B)
         } else {
             g.back()
@@ -74,18 +82,11 @@ fn keyboard(g: &mut Game) {
         ]
         .iter()
         .enumerate()
-        .take(g.n())
+        .take(if g.duel && !g.kb { 0 } else { g.n() })
         {
             for (k, &key) in keys.iter().enumerate() {
                 if is_key_pressed(key) {
-                    if g.duel && !g.kb {
-                        if !g.player[i].hidden.contains(&k) {
-                            g.player[i].cursor = k;
-                            g.player[i].moved = true
-                        }
-                    } else {
-                        g.answer(i, Some(k))
-                    }
+                    g.answer(i, Some(k))
                 }
             }
         }

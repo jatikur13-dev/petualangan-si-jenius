@@ -563,6 +563,11 @@ enum Reader {
     Xbox,
 }
 
+/// XInput only sees Xbox sticks. On a tie go back to SDL, or a stick of another
+/// make that connects after P1 has joined is never read.
+fn better(other: Reader, seen: usize, now: usize) -> bool {
+    seen > now || other == Reader::Sdl && seen > 0 && seen == now
+}
 pub struct Pads {
     sdl: Option<Sdl>,
     xbox: Option<Xbox>,
@@ -644,7 +649,7 @@ impl Pads {
             self.probe = Some(now + Duration::from_millis(450));
             let other = self.other();
             let candidate = self.read(other, now);
-            if candidate.len() > reads.len() {
+            if better(other, candidate.len(), reads.len()) {
                 self.reader = other;
                 self.resync = true;
                 self.states.clear();
@@ -923,6 +928,13 @@ mod tests {
     #[test]
     fn sdl_duel() {
         Pads::new().virtual_test().unwrap();
+    }
+    #[test]
+    fn sdl_wins_a_tie() {
+        assert!(better(Reader::Sdl, 2, 2));
+        assert!(!better(Reader::Xbox, 2, 2));
+        assert!(better(Reader::Xbox, 3, 2));
+        assert!(!better(Reader::Sdl, 0, 0));
     }
     #[test]
     fn simultaneous_snapshots() {

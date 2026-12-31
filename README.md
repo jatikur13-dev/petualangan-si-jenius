@@ -8,7 +8,7 @@ Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kio
 
 ![Duel dua pemain kelas 4 dan 6 dengan peta regional](docs/30-Duel-Rust.png)
 
-Pilih **Duel 2 pemain**, pelajaran dan mode. Di lobi, P1 menekan A atau silang. Setelah panel P1 hijau, P2 menekan tombol yang sama pada stik kedua. Kiri dan kanan mengubah kelas. RT atau R2 memilih Normal atau Alternate. Atas dan bawah memilih tombol lobi. Tekan START atau A untuk mulai. Setiap pemain memiliki soal, waktu dan skor sendiri.
+Pilih **Duel 2 pemain**, pelajaran dan mode. Lobi memberi nomor pada semua stik yang terbaca. P1 menekan A atau silang untuk masuk, lalu P2 pada stik lain. Kiri dan kanan mengubah kelas. RT atau R2 memilih Normal atau Alternate. Atas dan bawah memilih tombol lobi. Setiap pemain menekan A atau START sekali lagi untuk mengunci stiknya, lalu duel mulai. Stik yang tidak dikunci tidak bisa ikut campur. Setiap pemain memiliki soal, waktu dan skor sendiri.
 
 Ada sepuluh bank per kelas, 128 rekaman Listening ElevenLabs, dan satu pilihan Campuran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
 

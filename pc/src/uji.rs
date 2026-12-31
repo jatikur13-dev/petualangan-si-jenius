@@ -1,7 +1,7 @@
 use crate::{
     app::*,
     bank::*,
-    pads::{Key::*, Pads},
+    pads::{Key, Key::*, Pads},
 };
 #[test]
 fn foto_geografi() {
@@ -32,6 +32,8 @@ pub fn duel() -> Result<(), String> {
     g.pads(vec![(43, A), (65, A)]);
     assert_eq!(g.seats, [Some(43), Some(65)]);
     g.pads(vec![(65, Left), (43, Start)]);
+    assert_eq!(g.page, Page::Lobby);
+    g.pads(vec![(65, Start)]);
     assert_eq!(g.grade, [4, 6]);
     assert_eq!(g.page, Page::Play);
     for _ in 0..100 {
@@ -60,7 +62,7 @@ pub fn duel() -> Result<(), String> {
     ]);
     g.advance(1.1);
     g.pads(vec![(88, A)]);
-    g.pads(vec![(88, Rt), (43, Start)]);
+    g.pads(vec![(88, Rt), (88, Start)]);
     assert_eq!(g.page, Page::Play);
     g.pads(vec![(65, A), (88, Y)]);
     assert_eq!(g.player[1].chosen, Some(3));
@@ -206,6 +208,8 @@ fn stik_lepas_tidak_membatalkan_duel() {
     g.device_update(vec![(1, "P1".into()), (3, "P2".into())]);
     g.pads(vec![(3, A)]);
     g.pads(vec![(1, Start)]);
+    assert_eq!(g.page, Page::Lobby);
+    g.pads(vec![(3, Start)]);
     assert_eq!(g.page, Page::Play);
     assert_eq!(g.player[0].score, 4200);
     // Both seats empty, then a deliberate exit from the keyboard or mouse.
@@ -351,7 +355,6 @@ fn semua_layar_dengan_stik() {
         }
         assert_eq!(g.page, Page::Lobby);
         press(&mut g, one, A);
-        press(&mut g, one, Start);
         assert_eq!((g.page, g.seats), (Page::Lobby, [Some(one), None]));
         press(&mut g, two, A);
         // A double press on joining must not skip the choice of grade.
@@ -359,7 +362,10 @@ fn semua_layar_dengan_stik() {
         assert_eq!((g.page, g.seats), (Page::Lobby, [Some(one), Some(two)]));
         press(&mut g, two, Right);
         assert_eq!(g.grade, [4, 5]);
+        g.advance(0.6);
         press(&mut g, one, A);
+        assert_eq!((g.page, g.sure), (Page::Lobby, [true, false]));
+        press(&mut g, two, A);
         assert_eq!(g.page, Page::Play);
         press(&mut g, one, Down);
         press(&mut g, two, Up);
@@ -392,4 +398,68 @@ fn semua_layar_dengan_stik() {
     g.start();
     g.pads(vec![(1, Start)]);
     assert_eq!(g.page, Page::Pause);
+}
+/// Any two of the connected sticks may play. The others cannot take part.
+#[test]
+fn hanya_stik_terkunci_yang_bermain() {
+    let list: Vec<_> = (1..=4).map(|id| (id, format!("Stik {id}"))).collect();
+    for (one, two) in [(2, 3), (2, 4), (4, 1)] {
+        let others: Vec<u32> = (0..=4).filter(|id| ![one, two].contains(id)).collect();
+        let all = |keys: &[Key]| -> Vec<_> {
+            let pairs = others
+                .iter()
+                .flat_map(|&id| keys.iter().map(move |&k| (id, k)));
+            pairs.collect()
+        };
+        let mut g = Game::new(root());
+        g.device_update(list.clone());
+        for key in [Down, A, Right, A, A] {
+            g.pads(vec![(others[1], key)])
+        }
+        // The stick that worked the menu takes P1 by accident.
+        g.pads(vec![(others[1], A)]);
+        g.pads(vec![(one, A)]);
+        g.step(vec![(one, A)], 0.6);
+        g.pads(vec![(one, A)]);
+        assert_eq!(g.seats, [Some(others[1]), Some(one)]);
+        assert_eq!(g.sure, [false, true]);
+        // The right one finds the lobby full, frees that seat and joins.
+        g.pads(vec![(two, A)]);
+        assert_eq!(g.seats, [Some(others[1]), Some(one)]);
+        g.pads(vec![(others[2], Y)]);
+        assert_eq!(g.seats, [Some(others[1]), Some(one)]);
+        g.pads(vec![(two, A)]);
+        g.pads(vec![(two, Y)]);
+        g.pads(vec![(two, A)]);
+        assert_eq!(g.seats, [Some(two), Some(one)]);
+        // Nobody else can start, leave or clear a confirmed seat.
+        g.pads(all(&[Y, B, Start, View, Down, A]));
+        assert_eq!((g.page, g.seats), (Page::Lobby, [Some(two), Some(one)]));
+        g.pads(vec![(two, Start)]);
+        assert_eq!(g.page, Page::Play);
+        for _ in 0..3 {
+            g.step(all(&[Down, A, B, X, Y, Start, View, Lb, Rb, Lt]), 0.016);
+            for key in [Down, A, B, Start] {
+                g.keyboard(key)
+            }
+        }
+        assert_eq!(g.page, Page::Play);
+        assert!(g
+            .player
+            .iter()
+            .all(|p| p.cursor == 0 && p.total == 0 && p.ice));
+        // Unplugging an outsider changes nothing, and it cannot end a pause.
+        let left = |id: &u32| *id != others[1];
+        g.device_update(list.iter().filter(|d| left(&d.0)).cloned().collect());
+        assert_eq!(g.page, Page::Play);
+        g.device_update(list.clone());
+        g.pads(vec![(one, Start)]);
+        g.advance(1.1);
+        g.pads(all(&[Start, B, Down, A]));
+        g.keyboard(A);
+        assert_eq!((g.page, g.sel), (Page::Pause, 0));
+        g.pads(vec![(two, A)]);
+        g.pads(vec![(two, A), (one, Down), (one, A)]);
+        assert_eq!([g.player[0].chosen, g.player[1].chosen], [Some(0), Some(1)]);
+    }
 }
