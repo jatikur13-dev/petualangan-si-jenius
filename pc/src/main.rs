@@ -91,7 +91,15 @@ fn keyboard(g: &mut Game) {
                 }
             }
         }
+        if g.kb {
+            for (k, key) in [K::Key5, K::Key6, K::Key7].into_iter().enumerate() {
+                if is_key_pressed(key) {
+                    g.help(1, k)
+                }
+            }
+        }
     }
+    let shift = is_key_down(K::LeftShift);
     for (k, event) in [
         (K::Up, Key::Up),
         (K::Down, Key::Down),
@@ -103,6 +111,8 @@ fn keyboard(g: &mut Game) {
         (K::H, Key::Lb),
         (K::F, Key::Rb),
         (K::T, Key::Lt),
+        // LB and LT of a ROG Ally in Desktop Mode. Its RB is a mouse click.
+        (K::Tab, if shift { Key::Lt } else { Key::Lb }),
     ] {
         if is_key_pressed(k) {
             g.keyboard(event);

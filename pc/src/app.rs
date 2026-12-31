@@ -55,6 +55,8 @@ pub struct Player {
     pub freeze: f32,
     /// Hint, 50:50 and freeze still unused. Each works once per game.
     pub aid: [bool; 3],
+    /// Help button under the cursor. Steering reaches it below the last answer.
+    pub aim: Option<usize>,
     pub delay: f32,
     pub moved: bool,
     pub boss: bool,
@@ -90,6 +92,7 @@ impl Player {
         self.boss = self.hits % 10 == 0 && self.chosen == Some(self.q.correct);
         self.q = q;
         self.cursor = 0;
+        self.aim = None;
         self.hidden.clear();
         self.hint = 0;
         self.chosen = None;
@@ -594,17 +597,37 @@ impl Game {
             if self.count > 0. || i >= self.n() || !self.player[i].ready() {
                 return;
             }
+            // Some sticks never send LB, RB or LT. Direction and A must be enough.
+            if let (A, Some(k)) = (key, self.player[i].aim) {
+                self.help(i, k);
+                return;
+            }
             match key {
                 Left | Up | Right | Down => {
+                    let row = self.offers(i);
                     let p = &mut self.player[i];
                     p.moved = true;
+                    self.sfx.push("tick");
+                    let last = (0..4).rfind(|k| !p.hidden.contains(k));
+                    if let Some(at) = row.iter().position(|&k| p.aim == Some(k)) {
+                        // Left and right walk along the help, up and down leave it.
+                        let step = if key == Left { row.len() - 1 } else { 1 };
+                        if matches!(key, Left | Right) {
+                            p.aim = Some(row[(at + step) % row.len()]);
+                            return;
+                        }
+                        p.aim = None;
+                        p.cursor = if key == Up { 0 } else { 3 }
+                    } else if key == Down && last == Some(p.cursor) && !row.is_empty() {
+                        p.aim = Some(row[0]);
+                        return;
+                    }
                     for _ in 0..4 {
                         p.cursor = (p.cursor + if matches!(key, Left | Up) { 3 } else { 1 }) % 4;
                         if !p.hidden.contains(&p.cursor) {
                             break;
                         }
                     }
-                    self.sfx.push("tick")
                 }
                 // After steering, A confirms the highlighted choice.
                 A | B | X | Y if self.alt[i] && !(key == A && self.player[i].moved) => self.answer(
@@ -688,9 +711,33 @@ impl Game {
             self.sfx.push("tick")
         }
     }
+    /// Help buttons on screen. An open hint shows only its own.
+    pub fn offers(&self, i: usize) -> Vec<usize> {
+        let p = &self.player[i];
+        let count = if self.mode == ModeKind::Survival {
+            2
+        } else {
+            3
+        };
+        if p.hint > 0 {
+            vec![0]
+        } else {
+            (0..count).filter(|&k| p.aid[k]).collect()
+        }
+    }
+    /// Names of the three help keys on whatever the player holds.
+    pub fn aid_keys(&self, i: usize) -> [&'static str; 3] {
+        if self.kb && i == 1 {
+            ["5", "6", "7"]
+        } else if self.kb || self.seats[i] == Some(KEYBOARD) {
+            ["H", "F", "T"]
+        } else {
+            ["LB", "RB", "LT"]
+        }
+    }
     pub fn help(&mut self, i: usize, k: usize) {
         let p = &mut self.player[i];
-        if !p.ready() {
+        if self.count > 0. || !p.ready() {
             return;
         }
         match k {
@@ -713,6 +760,7 @@ impl Game {
             }
             _ => (),
         }
+        p.aim = p.aim.filter(|&a| a == 0 && p.hint > 0)
     }
     pub fn answer(&mut self, i: usize, ans: Option<usize>) {
         if self.page != Play || self.count > 0. || i >= self.n() {

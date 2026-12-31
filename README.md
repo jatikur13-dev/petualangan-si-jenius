@@ -2,13 +2,13 @@
 
 Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kios, atau bedakan bunyi *listen* dan *lesson*. Main sendiri atau berlomba di satu PC dengan dua stik. Kedua pemain bisa memilih kelas berbeda.
 
-## Versi terbaru: 5.1.1
+## Versi terbaru: 5.1.2
 
-**[Pasang di Windows x64 (5.1.1)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.1.1/Petualangan-Si-Jenius-5.1.1-Setup.exe) · [ZIP portabel (5.1.1)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.1.1/Petualangan-Si-Jenius-5.1.1-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
+**[Pasang di Windows x64 (5.1.2)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.1.2/Petualangan-Si-Jenius-5.1.2-Setup.exe) · [ZIP portabel (5.1.2)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.1.2/Petualangan-Si-Jenius-5.1.2-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
 
-Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.1.1, unduh lagi dari sini.
+Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.1.2, unduh lagi dari sini.
 
-## Windows 5.1.1 dalam Rust
+## Windows 5.1.2 dalam Rust
 
 ![Duel dua pemain kelas 4 dan 6 dengan peta regional](docs/30-Duel-Rust.png)
 
@@ -26,7 +26,7 @@ Di Bahasa Jawa bab **Aksara Jawa**, contekan aksara, pasangan dan sandhangan sel
 
 Ada sepuluh bank per kelas, 128 rekaman Listening ElevenLabs, tiga lagu ElevenLabs Music, dan satu pilihan Campuran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
 
-[Panduan PC 5.1.1](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
+[Panduan PC 5.1.2](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
 
 <details>
 <summary>Versi terdahulu, panduan Windows 4.9 dan Android 4.1</summary>

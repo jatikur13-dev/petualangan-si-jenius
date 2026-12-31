@@ -1,4 +1,4 @@
-PETUALANGAN SI JENIUS 5.1.1    |    PC WINDOWS x64
+PETUALANGAN SI JENIUS 5.1.2    |    PC WINDOWS x64
 
 MULAI
 Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.
@@ -25,6 +25,7 @@ Selama belum ada yang memilih sisi, atas atau bawah memilih tombol di bawah daft
 ROG ALLY     Pilih Gamepad Mode di Command Center agar semua tombol terbaca sebagai stik.
              Dalam mode Desktop, Ally mengirim tombol keyboard. Ia tetap bisa masuk
              sebagai P1 atau P2, tetapi hanya untuk gaya Normal. B berfungsi sebagai Esc.
+             RB-nya menjadi klik tetikus, jadi pakai arah dan A untuk bantuan.
 
 NORMAL       Naik atau kiri untuk pilihan sebelumnya, turun atau kanan untuk pilihan berikut.
              Tekan A Xbox atau silang PS untuk mengunci jawaban. Lepaskan tuas setelah bergeser.
@@ -33,6 +34,9 @@ ALTERNATE    Jawaban     A         B          C         D
              PS          silang    lingkaran   kotak     segitiga
              Jika pilihan digeser dulu, A atau silang mengirim pilihan yang disorot.
 BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 detik.
+             Semua stik juga bisa memakai arah: turun melewati pilihan D sampai tombol
+             bantuan menyala, kiri atau kanan memilih, lalu tekan A.
+             Keyboard: H, F, T. Pemain kedua saat main berdua di keyboard: 5, 6, 7.
              Setiap bantuan hanya sekali per pemain dalam satu permainan, lalu hilang.
              LT tidak ada di Survival. START untuk jeda.
 

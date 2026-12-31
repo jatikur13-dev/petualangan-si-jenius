@@ -11,12 +11,12 @@ static COAST: OnceLock<Vec<Poly>> = OnceLock::new();
 static SCULTA: OnceLock<Vec<Part>> = OnceLock::new();
 const COUNTRY: Bounds = [94.65, -11.25, 141.5, 6.25];
 const JAVA: Bounds = [105.0, -9.18, 115.78, -5.62];
-const NAVY: Color = Color::new(0.035, 0.212, 0.338, 1.0);
+const NAVY: Color = Color::new(0.239, 0.310, 0.486, 1.0);
 const PIN: [Color; 4] = [
-    Color::new(0.02, 0.52, 0.33, 1.0),
-    Color::new(0.82, 0.16, 0.25, 1.0),
-    Color::new(0.04, 0.4, 0.74, 1.0),
-    Color::new(0.68, 0.45, 0.0, 1.0),
+    Color::new(0.227, 0.604, 0.439, 1.0),
+    Color::new(0.878, 0.400, 0.478, 1.0),
+    Color::new(0.290, 0.561, 0.839, 1.0),
+    Color::new(0.741, 0.502, 0.125, 1.0),
 ];
 
 fn single(i: u64) -> Bounds {
@@ -153,7 +153,7 @@ fn coast_mesh(f: Frame) -> Vec<Mesh> {
                 &mut batches,
                 f.rect,
                 &[a + normal, b + normal, b - normal, a - normal],
-                Color::from_rgba(255, 250, 192, 255),
+                Color::from_rgba(255, 251, 224, 255),
             )
         }
         for &[i, j, k] in tris {
@@ -161,7 +161,7 @@ fn coast_mesh(f: Frame) -> Vec<Mesh> {
                 &mut batches,
                 f.rect,
                 &[points[i], points[j], points[k]],
-                Color::from_rgba(159, 222, 99, 255),
+                Color::from_rgba(189, 232, 164, 255),
             )
         }
     }
@@ -175,7 +175,7 @@ thread_local! {
 
 fn ocean(f: Frame) {
     let r = f.rect;
-    draw_rectangle(r.x, r.y, r.w, r.h, Color::from_rgba(129, 219, 243, 255));
+    draw_rectangle(r.x, r.y, r.w, r.h, Color::from_rgba(194, 234, 252, 255));
     let gap = (69. * f.scale).max(8.);
     let grid = Color::from_rgba(254, 255, 255, 63);
     for j in 1..(r.w / gap).ceil() as usize {
@@ -359,7 +359,7 @@ fn compass(f: Frame, font: &Font, time: f32, mouse: Option<Vec2>) {
         center.x,
         center.y + 6. * f.scale,
         59. * f.scale,
-        Color::from_rgba(0, 50, 87, 70),
+        Color::from_rgba(61, 79, 124, 45),
     );
     draw_mesh(&mesh);
     for (letter, dx, dy) in [
@@ -494,22 +494,22 @@ pub fn draw(
         let marked = idx.is_some() && selected == idx && correct.is_none() && !muted;
         let right = idx.is_some() && correct == idx;
         let edge = if marked {
-            Color::from_rgba(255, 220, 37, 255)
+            Color::from_rgba(255, 217, 125, 255)
         } else if right {
-            Color::from_rgba(153, 255, 146, 255)
+            Color::from_rgba(200, 247, 212, 255)
         } else {
             WHITE
         };
         let color = if muted {
             GRAY
         } else if right {
-            Color::from_rgba(6, 127, 58, 255)
+            Color::from_rgba(58, 154, 112, 255)
         } else if let Some(j) = idx {
             PIN[j]
         } else if route && i == 0 {
             PIN[0]
         } else {
-            Color::from_rgba(227, 42, 38, 255)
+            Color::from_rgba(224, 102, 122, 255)
         };
         let radius = if idx.is_some() { 43. } else { 34. } * f.scale;
         draw_line(dot.x, dot.y, label.x, label.y, 9. * f.scale, NAVY);

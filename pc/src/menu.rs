@@ -3,12 +3,12 @@ use crate::{app::*, bank::*, pads::Key, paint::*};
 use macroquad::prelude::*;
 use Page::*;
 fn banner(a: &Art, s: &str) {
-    a.label(s, 640., 84., 960., 54., INK);
-    a.label(s, 640., 79., 960., 54., SNOW)
+    a.label(s, 640., 82., 960., 54., SNOW);
+    a.label(s, 640., 79., 960., 54., INK)
 }
 fn tip(a: &Art, s: &str) {
-    round(center(640., 655., 1080., 48.), 24., col(INK));
-    a.label(s, 640., 654., 1044., 22., PAPER)
+    round(center(640., 655., 1080., 48.), 24., col(PAPER));
+    a.label(s, 640., 654., 1044., 22., INK)
 }
 pub const SIDES: [u32; 2] = [SKY, PINK];
 /// Card of one player, with the stick that is held.
@@ -58,11 +58,11 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             for (x, y, r) in [(196., 376., 23.), (570., 459., 31.), (246., 534., 15.)] {
                 star(x, y + 8. * a.t.cos(), r, a.t, col(SUN))
             }
-            panel(rect(747., 95., 436., 488.), 0x1b497a);
-            a.label("Ayo bermain!", 965., 145., 370., 38., SNOW);
+            panel(rect(747., 95., 436., 488.), PAPER);
+            a.label("Ayo bermain!", 965., 145., 370., 38., INK);
             btn(0, center(965., 222., 350., 76.), "Main sendiri", SUN, 35.);
             btn(1, center(965., 323., 350., 76.), "Duel 2 pemain", MINT, 35.);
-            btn(2, center(965., 412., 350., 57.), "Cara main", PAPER, 25.);
+            btn(2, center(965., 412., 350., 57.), "Cara main", ICE, 25.);
             for (k, x, label, on) in [(3, 872., "Musik", g.music), (4, 1057., "Efek", g.sound)] {
                 btn(
                     k,
@@ -222,16 +222,16 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     k,
                     center(x, y, 322., 112.),
                     "",
-                    [0xffedc4, 0xf9ca62][k % 2],
+                    [0xfff0cf, 0xffe0a0][k % 2],
                     26.,
                 );
                 // A Javanese letter marks each chapter. The third one has a long tail.
-                draw_circle(x - 108., y, 40., col(0x4c240e));
+                draw_circle(x - 108., y, 40., col(0xa8744c));
                 a.text(
                     ["ꦲ", "ꦗ", "ꦈ", "ꦮ", "ꦏ", "ꦱ", "ꦥ"][k],
                     center(x - 108., y, 90., 100.),
                     if k == 2 { 36. } else { 54. },
-                    0xffd98a,
+                    0xfff6df,
                     true,
                 );
                 a.label(name, x + 44., y, 202., 30., INK)
@@ -308,7 +308,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 121.,
                 460.,
                 22.,
-                PAPER,
+                INK,
             );
             let beat = 0.5 + 0.5 * (a.t * 5.).sin();
             let rows = g.rows();
@@ -318,9 +318,9 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 let h = (step - 14.).min(58.);
                 let seat = g.seats.iter().position(|s| *s == Some(id));
                 let sure = seat.is_some_and(|i| g.sure[i]);
-                veil(center(640., y, 456., h), 29., clear(INK, 0.42));
+                veil(center(640., y, 456., h), 29., clear(SNOW, 0.55));
                 for x in [492., 640., 788.] {
-                    draw_circle(x, y, 5., clear(SNOW, 0.5))
+                    draw_circle(x, y, 5., clear(INK, 0.3))
                 }
                 let x = 640. + 148. * g.spot.get(&id).copied().unwrap_or(0.);
                 let token = center(x, y, 146., h);
@@ -346,7 +346,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                         continue;
                     }
                     let free = seat.is_some() || g.seats[to].is_none();
-                    let c = if free { col(SUN) } else { clear(SNOW, 0.25) };
+                    let c = clear(INK, if free { 0.7 } else { 0.15 });
                     arrow(x + dx * (92. + 5. * beat), y, 11., turn, c)
                 }
             }
@@ -354,8 +354,8 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 let x = 205. + 870. * i as f32;
                 let r = center(x, 372., 336., 460.);
                 let Some(id) = g.seats[i] else {
-                    veil(r, 28., clear(INK, 0.88));
-                    a.figure(["P1", "P2"][i], x, 300., 130., SIDES[i]);
+                    veil(r, 28., clear(PAPER, 0.8));
+                    a.figure(["P1", "P2"][i], x, 300., 130., mix(SIDES[i], INK, 0.35));
                     let dx = [-1., 1.][i];
                     arrow(x + dx * (10. + 14. * beat), 420., 30., [2, 0][i], col(SUN));
                     a.label(
@@ -364,7 +364,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                         500.,
                         300.,
                         32.,
-                        PAPER,
+                        INK,
                     );
                     continue;
                 };
@@ -457,7 +457,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
    ("Alternate","Tekan langsung    A = A / silang       B = B / lingkaran       C = X / kotak       D = Y / segitiga"),
    ("Duel","Geser stik ke kiri untuk jadi P1 atau ke kanan untuk jadi P2, lalu tekan A kalau siap. Stik lain tidak bisa ikut campur."),
    ("Boss","Angka di samping mahkota adalah sisa jawaban benar menuju Boss 500 poin. Tiap 5 benar beruntun, bonus 250."),
-   ("Bantuan","LB petunjuk, RB menghapus dua pilihan, LT membekukan waktu. Masing-masing hanya sekali per permainan. LT tidak ada di Survival."),
+   ("Bantuan","LB petunjuk, RB hapus dua pilihan, LT bekukan waktu, atau geser ke bawah pilihan D lalu tekan A. Masing-masing sekali per permainan."),
    ("Keyboard","P1 memakai A B C D, P2 memakai 1 2 3 4. Guru bisa menjeda dengan Spasi. F11 untuk layar penuh."),
    ("Listening","Dengarkan kata yang diputar otomatis. Jika berdua, lihat tanda P1 atau P2 saat suara diputar.")
   ].iter().enumerate(){
@@ -597,7 +597,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     round(
                         center(x, 310., 481., 119.),
                         20.,
-                        col(if i == 0 { 0xffd1cd } else { MINT }),
+                        col(if i == 0 { 0xffdcd8 } else { MINT }),
                     );
                     a.label(title, x, 278., 434., 20., INK);
                     a.text(v, center(x, 329., 452., 73.), 29., INK, true)

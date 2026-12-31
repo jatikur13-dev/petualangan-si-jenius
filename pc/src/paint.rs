@@ -17,15 +17,15 @@ pub fn grow(r: Rect, d: f32) -> Rect {
 pub fn mv(r: Rect, x: f32, y: f32) -> Rect {
     rect(r.x + x, r.y + y, r.w, r.h)
 }
-pub const INK: u32 = 0x13355c;
-pub const BLUE: u32 = 0x164880;
-pub const SUN: u32 = 0xffdd57;
-pub const MINT: u32 = 0x6cebc1;
-pub const PAPER: u32 = 0xfffcf0;
-pub const ICE: u32 = 0xe2f6ff;
-pub const ROSE: u32 = 0xff8791;
-pub const PINK: u32 = 0xffadcc;
-pub const SKY: u32 = 0x99e1ff;
+pub const INK: u32 = 0x3d4f7c;
+pub const BLUE: u32 = 0x4a74b5;
+pub const SUN: u32 = 0xffd97d;
+pub const MINT: u32 = 0x9fe6c6;
+pub const PAPER: u32 = 0xfffdf7;
+pub const ICE: u32 = 0xe8f6ff;
+pub const ROSE: u32 = 0xffa9a6;
+pub const PINK: u32 = 0xffc4d8;
+pub const SKY: u32 = 0xaee0fc;
 pub const SNOW: u32 = 0xffffff;
 pub fn round(r: Rect, a: f32, c: Color) {
     if r.w <= 0. || r.h <= 0. {
@@ -56,8 +56,9 @@ pub fn veil(r: Rect, a: f32, c: Color) {
 }
 pub fn panel(r: Rect, c: u32) {
     let a = (r.h * 0.4).min(25.);
-    round(grow(mv(r, 0., 5.), 3.), a + 3., col(INK));
-    round(grow(r, 3.), a + 3., col(INK));
+    let edge = col(mix(c, INK, 0.3));
+    round(grow(mv(r, 0., 3.), 2.), a + 2., edge);
+    round(grow(r, 2.), a + 2., edge);
     round(r, a, col(c));
 }
 pub fn star(x: f32, y: f32, s: f32, rot: f32, color: Color) {
@@ -71,7 +72,7 @@ pub fn star(x: f32, y: f32, s: f32, rot: f32, color: Color) {
     }
 }
 /// A, B, C and D wear the colours of the buttons that answer them.
-pub const KEYS: [u32; 4] = [0x4fdc9a, 0xff7f8c, 0x62c4ff, 0xffd23f];
+pub const KEYS: [u32; 4] = [0x92e2b3, 0xffabab, 0x9ad5ff, 0xffdf87];
 /// Every subject has its own island, sky, far hills, near hills and floating shape.
 struct World {
     top: u32,
@@ -90,24 +91,24 @@ const fn world(top: u32, low: u32, far: u32, near: u32, shape: &'static str) -> 
     }
 }
 const WORLDS: [World; 12] = [
-    world(0x1f8fe0, 0xd8f4ff, 0x86cfa0, 0x2a8f55, "<path d='M4 28A8 8 0 0 1 9 14 11 11 0 0 1 30 13 8 8 0 0 1 35 28Z'/>"),
-    world(0x5a3ed4, 0xd3c6ff, 0x9a84f0, 0x43309f, "<path d='M15 4H25V15H36V25H25V36H15V25H4V15H15Z'/>"),
-    world(0x0f9a74, 0xdcf8ba, 0x74d28e, 0x12694a, "<path d='M5 36Q2 8 35 4 38 34 13 32L26 17 5 36Z'/>"),
-    world(0x0a86b4, 0xb4f3e8, 0x45c4cc, 0x0a6289, "<path d='M20 2L25 15 38 20 25 25 20 38 15 25 2 20 15 15Z'/>"),
-    world(0xe9573a, 0xffe6ad, 0xffa674, 0xa83426, "<path d='M2 19L38 3 28 36 18 25 33 9 13 22Z'/>"),
-    world(0x2a4cb8, 0xffcbbb, 0x7f93e0, 0x22377d, "<path d='M4 4H36V27H19L10 37V27H4Z'/>"),
-    world(0xa9308f, 0xffcbe4, 0xe486c4, 0x6b2272, "<path d='M14 6L35 2V27A6 5 0 1 1 30 22V10L19 12V32A6 5 0 1 1 14 27Z'/>"),
-    world(0x7a3f1a, 0xf7cd7a, 0xbd7a36, 0x4c240e, "<path d='M19 19Q4 17 6 6 17 4 19 19ZM21 19Q36 17 34 6 23 4 21 19ZM19 21Q4 23 6 34 17 36 19 21ZM21 21Q36 23 34 34 23 36 21 21Z'/>"),
-    world(0x7d3f74, 0xffc592, 0xc67c8c, 0x54294f, "<path d='M19 2H21V10Q33 14 33 29H7Q7 14 19 10ZM3 31H37V37H3Z'/>"),
-    world(0x141850, 0x7a62d6, 0x40399c, 0x100f3d, "<path d='M20 1Q21 19 39 20 21 21 20 39 19 21 1 20 19 19 20 1Z'/>"),
-    world(0x27acdd, 0xfff3c4, 0xa6dc72, 0x4f8c2a, "<path d='M20 1L34 15 20 31 6 15ZM19 31H21Q27 35 22 40L19 39Q23 35 19 31Z'/>"),
-    world(0xe8397a, 0xffdc75, 0xff9468, 0x9a2257, "<path d='M20 2A13 14 0 0 1 24 30L27 35H13L16 30A13 14 0 0 1 20 2Z'/>"),
+    world(0x8fd3ff, 0xeaf9ff, 0xc4f0c8, 0x8fdba2, "<path d='M4 28A8 8 0 0 1 9 14 11 11 0 0 1 30 13 8 8 0 0 1 35 28Z'/>"),
+    world(0xc6bcff, 0xf5f1ff, 0xddd5ff, 0xb9adf7, "<path d='M15 4H25V15H36V25H25V36H15V25H4V15H15Z'/>"),
+    world(0xa2ead2, 0xf2fee8, 0xc2f3c6, 0x8adcab, "<path d='M5 36Q2 8 35 4 38 34 13 32L26 17 5 36Z'/>"),
+    world(0x93e4ee, 0xedfdfc, 0xb0eee2, 0x78d3d6, "<path d='M20 2L25 15 38 20 25 25 20 38 15 25 2 20 15 15Z'/>"),
+    world(0xffc6a6, 0xfff5de, 0xffdab4, 0xffb592, "<path d='M2 19L38 3 28 36 18 25 33 9 13 22Z'/>"),
+    world(0xaec8ff, 0xfff1ea, 0xccd9ff, 0x9db3f5, "<path d='M4 4H36V27H19L10 37V27H4Z'/>"),
+    world(0xffbfde, 0xfff1f8, 0xffd6e9, 0xf5a9cd, "<path d='M14 6L35 2V27A6 5 0 1 1 30 22V10L19 12V32A6 5 0 1 1 14 27Z'/>"),
+    world(0xffdc9f, 0xfff8de, 0xfae0a8, 0xe8bd80, "<path d='M19 19Q4 17 6 6 17 4 19 19ZM21 19Q36 17 34 6 23 4 21 19ZM19 21Q4 23 6 34 17 36 19 21ZM21 21Q36 23 34 34 23 36 21 21Z'/>"),
+    world(0xf8c1cd, 0xfff0d9, 0xfad6c0, 0xe6abb8, "<path d='M19 2H21V10Q33 14 33 29H7Q7 14 19 10ZM3 31H37V37H3Z'/>"),
+    world(0xa9b2f5, 0xebe2ff, 0xc6c1f8, 0x9b9ee8, "<path d='M20 1Q21 19 39 20 21 21 20 39 19 21 1 20 19 19 20 1Z'/>"),
+    world(0xa5e3f9, 0xfffae0, 0xd4f2ac, 0xa7dd89, "<path d='M20 1L34 15 20 31 6 15ZM19 31H21Q27 35 22 40L19 39Q23 35 19 31Z'/>"),
+    world(0xffb8c6, 0xfff3cb, 0xffd6b0, 0xfba6b9, "<path d='M20 2A13 14 0 0 1 24 30L27 35H13L16 30A13 14 0 0 1 20 2Z'/>"),
 ];
 /// Morning keeps a world's own colours. Later stages lay these skies over it.
 const HOURS: [(u32, u32); 3] = [
-    (0x5942b3, 0xff98be),
-    (0x9c244b, 0xffad61),
-    (0x141d55, 0xa464db),
+    (0xcfc0ff, 0xffe3ee),
+    (0xffbfa3, 0xffedc4),
+    (0x9aa8f0, 0xe2d8ff),
 ];
 const ISLANDS: &str = include_str!("../assets/pulau.txt");
 pub const ICONS: [&str; 8] = [
@@ -156,7 +157,7 @@ fn land(i: usize, stage: usize) -> String {
     let [_, low, far, near] = WORLDS[i].colours(stage);
     let mark = group(ISLANDS, i);
     let haze = mix(far, low, 0.45);
-    let deep = mix(near, INK, 0.3);
+    let deep = mix(near, INK, 0.1);
     let sun = if stage == 3 || i == 9 {
         0xfff6d8
     } else {
@@ -164,8 +165,9 @@ fn land(i: usize, stage: usize) -> String {
     };
     format!("<circle cx='610' cy='345' r='92' fill='#{sun:06x}' opacity='.55'/><circle cx='610' cy='345' r='66' fill='#{sun:06x}' opacity='.8'/><path fill='#{haze:06x}' d='M0 430Q90 340 190 400T400 390 610 400 900 360V600H0Z'/><path fill='#{far:06x}' d='M0 480Q150 410 330 465T640 450 900 440V600H0Z'/><g transform='translate(18 322) scale(1.02)'><g id={mark}</g><g transform='translate(640 300) scale(1.22)'><g id={mark}</g><path fill='#{near:06x}' d='M0 470Q120 452 260 494T560 520 900 474V600H0Z'/><path fill='#{deep:06x}' d='M0 552Q220 520 460 556T900 540V600H0Z'/>")
 }
-const FLAME: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56"><path d="M25 3Q28 14 37 22Q45 30 44 38Q42 53 24 53Q6 53 4 38Q3 29 11 21Q12 28 17 29Q15 14 25 3Z" fill="#ff6b35" stroke="#13355c" stroke-width="4" stroke-linejoin="round"/><path d="M25 27Q34 35 33 41Q32 49 24 49Q15 49 15 41Q15 37 19 34Q21 38 23 37Q22 32 25 27Z" fill="#ffdd57"/></svg>"##;
-const CROWN: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48"><path d="M8 42L4 14L18 25L30 5L42 25L56 14L52 42Z" fill="#ffdd57" stroke="#13355c" stroke-width="4" stroke-linejoin="round"/><circle cx="30" cy="32" r="5" fill="#ff6b8e"/></svg>"##;
+const WING: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 0 264 204"><path d="M73 117Q19 97 10 67Q-4 121 51 153Z" fill="#4f93c4" stroke="#3d4f7c" stroke-width="6" stroke-linejoin="round"/></svg>"##;
+const FLAME: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56"><path d="M25 3Q28 14 37 22Q45 30 44 38Q42 53 24 53Q6 53 4 38Q3 29 11 21Q12 28 17 29Q15 14 25 3Z" fill="#ffa37a" stroke="#3d4f7c" stroke-width="4" stroke-linejoin="round"/><path d="M25 27Q34 35 33 41Q32 49 24 49Q15 49 15 41Q15 37 19 34Q21 38 23 37Q22 32 25 27Z" fill="#ffe08a"/></svg>"##;
+const CROWN: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48"><path d="M8 42L4 14L18 25L30 5L42 25L56 14L52 42Z" fill="#ffe08a" stroke="#3d4f7c" stroke-width="4" stroke-linejoin="round"/><circle cx="30" cy="32" r="5" fill="#ff9db4"/></svg>"##;
 /// Hanacaraka order, as children recite it.
 const LETTERS: [(char, &str); 20] = [
     ('ꦲ', "ha"),
@@ -335,7 +337,7 @@ impl Art {
     }
     /// Crib for the Javanese script chapter: letters, stacked letters and marks.
     pub fn crib(&self, r: Rect) {
-        let mut s = String::from("<svg xmlns='http://www.w3.org/2000/svg' width='1224' height='216' text-anchor='middle' font-family='Noto Sans Javanese' fill='#17375e'>");
+        let mut s = String::from("<svg xmlns='http://www.w3.org/2000/svg' width='1224' height='216' text-anchor='middle' font-family='Noto Sans Javanese' fill='#3d4f7c'>");
         // One tint per five letters, the way hanacaraka is recited.
         for (k, c) in ["dff1ff", "ffeec4", "d9f6e6", "ffe1e6"].iter().enumerate() {
             let x = 124 + k * 273;
@@ -345,7 +347,7 @@ impl Art {
             let font = if latin {
                 "font-family='Lilita One'"
             } else {
-                "stroke='#17375e' stroke-width='.5'"
+                "stroke='#3d4f7c' stroke-width='.5'"
             };
             s += &format!("<text x='{x}' y='{y}' font-size='{size}' {font}>{text}</text>")
         };
@@ -400,7 +402,7 @@ impl Art {
     pub fn island(&self, i: usize, r: Rect) {
         let near = WORLDS[i].near;
         let grass = mix(near, KEYS[0], 0.45);
-        let src = format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 210'><ellipse cx='120' cy='180' rx='118' ry='27' fill='#fff' opacity='.38'/><path fill='#e8bd72' d='M18 170Q20 200 120 200T222 170Z'/><ellipse cx='120' cy='171' rx='102' ry='22' fill='#ffe3a3'/><ellipse cx='120' cy='166' rx='88' ry='16' fill='#{grass:06x}'/><g transform='translate(30 34) scale(.9)'><g id={}</g></svg>", group(ISLANDS, i));
+        let src = format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 210'><ellipse cx='120' cy='180' rx='118' ry='27' fill='#fff' opacity='.38'/><path fill='#f5dcae' d='M18 170Q20 200 120 200T222 170Z'/><ellipse cx='120' cy='171' rx='102' ry='22' fill='#fff2d2'/><ellipse cx='120' cy='166' rx='88' ry='16' fill='#{grass:06x}'/><g transform='translate(30 34) scale(.9)'><g id={}</g></svg>", group(ISLANDS, i));
         self.svg(&format!("@pulau{i}"), &src, 480, 420, r, false)
     }
     /// Only the landmark, for headings.
@@ -433,10 +435,6 @@ impl Art {
             },
         );
     }
-    /// The dark colour of a world, for bars that carry text.
-    pub fn deep(i: usize) -> u32 {
-        mix(WORLDS[i].near, INK, 0.5)
-    }
     /// Falling strips for the result page. `t` counts from the end of the round.
     pub fn confetti(&self, t: f32) {
         let b = self.bounds;
@@ -453,39 +451,113 @@ impl Art {
                     DrawRectangleParams {
                         offset: vec2(0.5, 0.5),
                         rotation: s * 11.3,
-                        color: col([0xffd92b, 0x04dac8, 0xff593d, 0xe68aff][n % 4]),
+                        color: col([SUN, MINT, ROSE, SKY][n % 4]),
                     },
                 )
             }
         }
     }
+    /// The owl picks a new act every few seconds. Two owls on a screen differ.
     pub fn buddy(&self, r: Rect) {
-        // Wings beat in five steps. The eyes close briefly every four seconds.
-        let wing = 4 + 5 * ((self.t * 5.).sin() * 2.).round() as i32;
-        let blink = self.t % 4. > 3.86;
-        let mut art = include_str!("../assets/buddy.svg")
-            .replace(
-                "class=\"wing leftwing\"",
-                &format!("transform=\"rotate({wing} 73 117)\""),
+        let t = self.t / 3.2 + r.x * 0.0137;
+        let act = (t.floor() * 12.9898 + r.x).sin().abs() * 4375.;
+        self.pose(r, act as usize % 6, t.fract())
+    }
+    /// Rest, wave, hop, look around, dance or nap. `s` runs from 0 to 1.
+    pub fn pose(&self, r: Rect, act: usize, s: f32) {
+        use std::f32::consts::{PI, TAU};
+        let ease = (s * PI).sin();
+        let beat = (s * TAU * 3.).sin();
+        let calm = 9. + 9. * (self.t * 2.).sin();
+        let mut eyes = if self.t % 4. > 3.86 { 3 } else { 0 };
+        // How far each wing is up, turn of the body, height above the ground and stretch.
+        let (left, right, turn, lift, tall) = match act {
+            1 => (calm, (58. + 20. * beat) * ease, 0.07 * ease, 0., 1.),
+            2 => {
+                let k = (s * 2.).fract();
+                let up = 4. * k * (1. - k);
+                let flat = 0.12 * (1. - up).powi(4);
+                (76. * up, 76. * up, 0., 0.17 * up, 1. - flat)
+            }
+            3 => {
+                if eyes == 0 {
+                    eyes = [0, 1, 1, 0, 2, 2, 0][(s * 7.) as usize % 7]
+                }
+                (calm, calm, 0.06 * (s * TAU).sin() * ease, 0., 1.)
+            }
+            4 => (
+                (38. + 38. * beat) * ease,
+                (38. - 38. * beat) * ease,
+                0.15 * beat * ease,
+                0.05 * (beat * ease).abs(),
+                1.,
+            ),
+            5 => {
+                if (0.12..0.86).contains(&s) {
+                    eyes = 3
+                }
+                (
+                    0.,
+                    0.,
+                    0.05 * ease,
+                    0.,
+                    1. - 0.05 * ease * (1. + 0.4 * beat),
+                )
+            }
+            _ => (calm, calm, 0., 0., 1. + 0.015 * (self.t * 2.4).sin()),
+        };
+        // One wing serves both sides, so the whole owl needs five pictures.
+        let look = ["", "translate(-8 2)", "translate(8 2)", "scale(0)"][eyes];
+        let lids = if eyes == 3 {
+            "<path d='M64 80Q84 100 104 80M136 80Q156 100 176 80' fill='none' stroke='#3d4f7c' stroke-width='7' stroke-linecap='round'/></svg>"
+        } else {
+            "</svg>"
+        };
+        let body = include_str!("../assets/buddy.svg")
+            .replace("class=\"eyes\"", &format!("transform=\"{look}\""))
+            .replace("</svg>", lids);
+        let key = format!("@buddy{eyes}");
+        for (key, art) in [(key.as_str(), body.as_str()), ("@sayap", WING)] {
+            if !self.cache.borrow().contains_key(key) {
+                self.svg(key, art, 660, 510, center(-999., 0., 1., 1.), false)
+            }
+        }
+        let w = r.w.min(r.h * 600. / 510.) * 1.1;
+        let size = vec2(w * (2. - tall), w * 0.773 * tall);
+        let at = vec2(
+            r.center().x - size.x * 0.5,
+            r.center().y + w * 0.386 - size.y - w * lift,
+        );
+        let mid = at + size * 0.5;
+        let part = |key: &str, at: Vec2, rotation: f32, pivot: Vec2, flip_x: bool| {
+            draw_texture_ex(
+                &self.cache.borrow()[key],
+                at.x,
+                at.y,
+                WHITE,
+                DrawTextureParams {
+                    dest_size: Some(size),
+                    rotation,
+                    pivot: Some(pivot),
+                    flip_x,
+                    ..Default::default()
+                },
             )
-            .replace(
-                "class=\"wing rightwing\"",
-                &format!("transform=\"rotate({} 167 117)\"", -wing),
-            );
-        if blink {
-            art = art.replace(
-                "class=\"eyes\"",
-                "transform=\"translate(0 77) scale(1 .06)\"",
+        };
+        for (side, up) in [(-1., left), (1., right)] {
+            // The shoulder follows the body before the wing swings around it.
+            let arm = vec2(size.x * 0.178 * side, size.y * 0.0735);
+            let shoulder = Vec2::from_angle(turn).rotate(arm);
+            let swing = turn + side * (70. - up).to_radians();
+            part(
+                "@sayap",
+                at + shoulder - arm,
+                swing,
+                mid + shoulder,
+                side > 0.,
             )
         }
-        self.svg(
-            &format!("@buddy{wing}{blink}"),
-            &art,
-            600,
-            510,
-            mv(r, 0., (self.t * 2.6).sin() * 5.),
-            false,
-        )
+        part(&key, at, turn, mid, false)
     }
     /// `None` is the beach of the title page, `Some(12)` the sea with all islands.
     pub fn bg(&self, place: Option<usize>, stage: usize) {
@@ -496,8 +568,8 @@ impl Art {
                 let c = w.colours(stage);
                 (c[0], c[1])
             }
-            (_, Some(_)) => (0x35cfe0, 0x0a78b4),
-            _ => (0x087cc8, 0x89edf1),
+            (_, Some(_)) => (0xb6f0f4, 0x86cdf0),
+            _ => (0x86cff8, 0xe6f9ff),
         };
         clear_background(col(top));
         for n in 0..96 {
@@ -562,7 +634,7 @@ impl Art {
                 &self.cache.borrow()[&key],
                 x - s * 0.5,
                 y - s * 0.5,
-                Color::new(1., 1., 1., 0.2 + 0.12 * (self.t * 0.9 + f).sin()),
+                Color::new(1., 1., 1., 0.5 + 0.2 * (self.t * 0.9 + f).sin()),
                 DrawTextureParams {
                     dest_size: Some(vec2(s, s)),
                     rotation: 0.35 * (self.t * 0.5 + f).sin(),

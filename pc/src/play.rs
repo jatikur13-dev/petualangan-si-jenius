@@ -1,4 +1,4 @@
-use crate::paint::{BLUE, PINK};
+use crate::paint::BLUE;
 use crate::{
     app::*,
     atlas,
@@ -7,15 +7,17 @@ use crate::{
     paint::*,
 };
 use macroquad::prelude::*;
-const BOSS: u32 = 0x7f287a;
+const BOSS: u32 = 0x7454a6;
+/// Sun yellow, dark enough for words on white.
+const HONEY: u32 = 0x9c6410;
 fn heart(x: f32, y: f32, full: bool) {
     for k in 0..=usize::from(!full) {
         let s = 1. - 0.28 * k as f32;
         let c = col(if k == 0 {
             if full {
-                0xf04c6a
+                0xff8296
             } else {
-                0x6e86a4
+                0xb4c0da
             }
         } else {
             SNOW
@@ -31,26 +33,37 @@ fn heart(x: f32, y: f32, full: bool) {
     }
 }
 /// A written question on the current sky, with the owl beside or below it.
-fn story(a: &Art, g: &Game, course: usize, prompt: &str, r: Rect) {
-    a.scene(r, course, g.stage());
+fn story(a: &Art, g: &Game, i: usize, prompt: &str, r: Rect) {
+    let p = &g.player[i];
+    a.scene(r, p.q.course, g.stage());
+    // The owl visits every other question and reacts to the answer.
+    let owl = (p.total + usize::from(p.feedback <= 0.) + i) % 2 == 0;
+    let buddy = |r: Rect| {
+        if p.feedback > 0. {
+            let win = p.chosen == Some(p.q.correct);
+            a.pose(r, if win { 2 } else { 5 }, 1. - p.feedback / 0.62)
+        } else {
+            a.buddy(r)
+        }
+    };
     let jawa = prompt.chars().any(|c| c >= '\u{a980}');
     // Long text keeps the whole width in a duel. Reading comes first.
     let rows: usize = prompt.lines().map(|s| s.chars().count().div_ceil(29)).sum();
-    let bubble = if g.crib() {
+    let bubble = if g.crib() || !owl {
         grow(r, -13.)
     } else if !g.duel {
-        a.buddy(center(r.center().x, r.y + r.h - 82., 158., 134.));
+        buddy(center(r.center().x, r.y + r.h - 82., 158., 134.));
         rect(r.x + 26., r.y + 24., r.w - 52., r.h - 182.)
     } else if rows > 5 || jawa {
         grow(r, -13.)
     } else {
-        a.buddy(center(r.x + 76., r.y + r.h - 74., 126., 107.));
+        buddy(center(r.x + 76., r.y + r.h - 74., 126., 107.));
         rect(r.x + 152., r.y + 15., r.w - 168., r.h - 36.)
     };
     let sum = prompt
         .chars()
         .all(|c| c.is_ascii_digit() || " .,()+-−–×÷:=?/·%".contains(c));
-    panel(bubble, if sum { 0x2a6065 } else { SNOW });
+    panel(bubble, if sum { 0x4f9d8e } else { SNOW });
     a.text(
         prompt,
         grow(bubble, -9.),
@@ -106,7 +119,7 @@ fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
             round(
                 center(x + (f - 15.) * 11., y - 20., 7., h),
                 3.5,
-                col(if speaking { INK } else { 0x5691bb }),
+                col(if speaking { INK } else { 0x86bdea }),
             )
         }
         a.label(
@@ -152,7 +165,7 @@ fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
             INK,
         );
     } else if let Some(prompt) = v["prompt"].as_str() {
-        story(a, g, q.course, prompt, r)
+        story(a, g, i, prompt, r)
     } else {
         a.scene(r, q.course, g.stage());
         a.buddy(grow(r, -11.))
@@ -251,13 +264,13 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         27.,
         INK,
     );
-    draw_rectangle(left, 153. + dy, w, 9., col(0xd3dee9));
+    draw_rectangle(left, 153. + dy, w, 9., col(0xe8eef8));
     draw_rectangle(
         left,
         153. + dy,
         w * (p.time / g.seconds()).min(1.),
         9.,
-        col(if p.time < 6. { 0xf0405a } else { 0x03b79a }),
+        col(if p.time < 6. { 0xff8296 } else { 0x7fd8b4 }),
     );
     if p.done {
         let s = if g.crib() { 0.6 } else { 1. };
@@ -313,30 +326,30 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         let y = ay + k as f32 * gap;
         let b = center(ax + jiggle, y, aw, ah);
         let hidden = p.hidden.contains(&k);
-        let cursor = k == p.cursor && (!g.alt[i] || p.moved) && !fb;
+        let cursor = k == p.cursor && p.aim.is_none() && (!g.alt[i] || p.moved) && !fb;
         let right = fb && q.correct == k;
         let wrong = fb && !win && p.chosen == Some(k);
         // During the result only the right and the chosen answer keep a colour.
         let key = match (hidden, fb) {
-            (true, _) => 0xe3eaf2,
+            (true, _) => 0xf0f2f8,
             (_, false) => KEYS[k],
-            _ if right => 0x25c98d,
-            _ if wrong => 0xff6474,
-            _ => 0xd5dde8,
+            _ if right => 0x7fdda8,
+            _ if wrong => 0xff9c9c,
+            _ => 0xe4e8f2,
         };
         let over = b.contains(a.mouse);
         if cursor || right {
-            let edge = if right { 0x02a57e } else { SUN };
+            let edge = if right { 0x46b98a } else { SUN };
             round(grow(mv(b, 0., 1.5), 8.), 21., col(edge));
             round(grow(mv(b, 0., 1.5), 4.), 17., col(INK))
         } else if !hidden {
-            round(grow(mv(b, 0., 3.), 2.), 15., col(mix(key, INK, 0.6)))
+            round(grow(mv(b, 0., 2.), 1.5), 15., col(mix(key, INK, 0.25)))
         }
         let pale = match (cursor || right || wrong, over) {
-            _ if hidden => 0.7,
-            (true, _) => 0.35,
-            (_, true) => 0.6,
-            _ => 0.8,
+            _ if hidden => 0.8,
+            (true, _) => 0.3,
+            (_, true) => 0.65,
+            _ => 0.88,
         };
         round(b, 14., col(mix(key, SNOW, pale)));
         if hidden {
@@ -398,6 +411,7 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         }
     }
     let count = if g.mode == ModeKind::Survival { 2 } else { 3 };
+    let keys = g.aid_keys(i);
     if fb || p.cheer > 0. && p.hint == 0 {
         let win = win || !fb;
         let status = if win {
@@ -432,7 +446,7 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         }
     } else if p.hint > 0 {
         let box0 = center(r.center().x, r.center().y, r.w - 6., r.h - 6.);
-        panel(box0, 0xffefbf);
+        panel(box0, 0xfff3cc);
         a.text(&q.hints[p.hint - 1], grow(box0, -15.), 27., INK, false);
         if a.down && box0.contains(a.mouse) {
             help = Some(0);
@@ -440,18 +454,20 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         }
         if a.button(
             center(x, 691., 345., 35.),
-            "LB   Petunjuk berikut / tutup",
+            &format!("{}   Petunjuk berikut / tutup", keys[0]),
             SUN,
-            false,
+            p.aim.is_some(),
             20.,
         ) {
             help = Some(0)
         }
     } else {
-        for k in (0..count).filter(|&k| p.aid[k]) {
+        for k in g.offers(i) {
             let bx = x + (k as f32 - (count - 1) as f32 / 2.) * 178.;
-            let title = ["LB  Petunjuk", "RB  50 : 50", "LT  Beku 5 dtk"][k];
-            if a.button(center(bx, 691., 161., 35.), title, ICE, false, 18.) {
+            let title = format!("{}  {}", keys[k], ["Petunjuk", "50 : 50", "Beku 5 dtk"][k]);
+            let aim = p.aim == Some(k);
+            let fill = if aim { SUN } else { ICE };
+            if a.button(center(bx, 691., 161., 35.), &title, fill, aim, 18.) {
                 help = Some(k)
             }
         }
@@ -478,7 +494,7 @@ fn ahead(a: &Art, p: &Player, x: f32) {
     } else {
         format!("{} lagi", 10 - p.hits % 10)
     };
-    a.label(&s, x + 46., 50., 58., 20., SUN)
+    a.label(&s, x + 46., 50., 58., 20., HONEY)
 }
 /// Five seconds to put both thumbs in place. The question comes after "1".
 fn countdown(g: &Game, a: &Art) {
@@ -535,14 +551,14 @@ fn countdown(g: &Game, a: &Art) {
     if !g.duel {
         a.buddy(center(1062., 384., 330., 281.))
     }
-    round(center(640., 655., 820., 48.), 24., col(INK));
+    round(center(640., 655., 820., 48.), 24., col(PAPER));
     a.label(
         "Siapkan jempolmu! Tombol belum menjawab selama hitungan.",
         640.,
         654.,
         780.,
         23.,
-        PAPER,
+        INK,
     )
 }
 pub fn draw(g: &mut Game, a: &Art) {
@@ -551,7 +567,7 @@ pub fn draw(g: &mut Game, a: &Art) {
         Some(id) => format!("SOLO {}", g.stick(id)),
         None => "SOLO".into(),
     };
-    panel(center(573., 51., 1086., 58.), Art::deep(g.course));
+    panel(center(573., 51., 1086., 58.), PAPER);
     a.mark(g.course, center(76., 46., 76., 60.));
     let play = g.mode as usize;
     a.label(
@@ -563,7 +579,7 @@ pub fn draw(g: &mut Game, a: &Art) {
         50.,
         500.,
         25.,
-        PAPER,
+        INK,
     );
     if g.duel {
         for i in 0..2 {
@@ -586,7 +602,7 @@ pub fn draw(g: &mut Game, a: &Art) {
                 50.,
                 220.,
                 22.,
-                if i == 0 { SKY } else { PINK },
+                if i == 0 { BLUE } else { 0xb9476f },
             )
         }
     } else {
@@ -597,7 +613,7 @@ pub fn draw(g: &mut Game, a: &Art) {
             50.,
             370.,
             23.,
-            SUN,
+            HONEY,
         );
         ahead(a, p, 1026.)
     }

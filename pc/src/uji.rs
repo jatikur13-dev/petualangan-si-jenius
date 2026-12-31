@@ -677,6 +677,40 @@ fn bantuan_sekali_tiap_permainan() {
     g.start();
     assert_eq!(g.player[0].aid, [true; 3]);
 }
+/// Whoever can answer can use every help, on both sides and on any device.
+#[test]
+fn bantuan_cukup_dengan_arah_dan_a() {
+    for seats in [[1, 2], [1, KEYBOARD], [KEYBOARD, 2]] {
+        let mut g = duel_stik(ModeKind::Learn);
+        g.seats = seats.map(Some);
+        for (i, id) in seats.into_iter().enumerate() {
+            let press = |g: &mut Game, keys: &[crate::pads::Key]| {
+                g.pads(keys.iter().map(|&k| (id, k)).collect());
+                let p = &g.player[i];
+                assert_eq!(p.total, 0);
+                (p.aim, p.cursor)
+            };
+            assert_eq!(press(&mut g, &[Down; 3]), (None, 3));
+            assert_eq!(press(&mut g, &[Down]).0, Some(0));
+            assert_eq!(press(&mut g, &[Up]), (None, 3));
+            assert_eq!(press(&mut g, &[Down, Down]), (None, 0));
+            assert_eq!(press(&mut g, &[Up, Down, Left]).0, Some(2));
+            assert_eq!(press(&mut g, &[A]), (None, 3));
+            assert!(g.player[i].freeze > 0.);
+            assert_eq!(press(&mut g, &[Down, Right]).0, Some(1));
+            assert_eq!(press(&mut g, &[A]).0, None);
+            assert_eq!(g.player[i].hidden.len(), 2);
+            while press(&mut g, &[Down]).0.is_none() {}
+            for page in 1..=g.player[i].q.hints.len() {
+                assert_eq!(press(&mut g, &[A]).0, Some(0));
+                assert_eq!(g.player[i].hint, page)
+            }
+            assert_eq!(press(&mut g, &[A]).0, None);
+            assert_eq!((g.player[i].hint, g.player[i].aid), (0, [false; 3]));
+            assert_eq!(press(&mut g, &[Down; 8]).0, None)
+        }
+    }
+}
 /// Presses left over from the lobby must never answer the first question.
 #[test]
 fn hitungan_mundur_menahan_tombol() {
@@ -692,6 +726,7 @@ fn hitungan_mundur_menahan_tombol() {
                 g.pads(vec![(1, key), (2, key)])
             }
             g.answer(0, Some(0));
+            (0..3).for_each(|k| g.help(0, k));
             assert!(g.cue().is_none());
             let p = &g.player[0];
             assert_eq!((p.total, p.cursor, p.aid), (0, 0, [true; 3]));
