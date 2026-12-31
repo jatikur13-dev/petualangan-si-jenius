@@ -1,4 +1,4 @@
-PETUALANGAN SI JENIUS 5.0.3    |    PC WINDOWS x64
+PETUALANGAN SI JENIUS 5.0.4    |    PC WINDOWS x64
 
 MULAI
 Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.
@@ -30,8 +30,9 @@ ALTERNATE    Jawaban     A         B          C         D
              Xbox        A         B          X         Y
              PS          silang    lingkaran   kotak     segitiga
              Jika pilihan digeser dulu, A atau silang mengirim pilihan yang disorot.
-BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 detik
-             sekali per pemain di luar Survival. START untuk jeda.
+BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 detik.
+             Setiap bantuan hanya sekali per pemain dalam satu permainan, lalu hilang.
+             LT tidak ada di Survival. START untuk jeda.
 
 Jika stik terputus, waktu berhenti. Tekan A di stik pengganti, lalu A lagi untuk mengunci.
 Untuk mengakhiri duel yang terputus, pilih Akhiri duel di lobi.

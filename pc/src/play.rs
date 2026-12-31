@@ -413,17 +413,9 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
             help = Some(0)
         }
     } else {
-        for k in 0..count {
+        for k in (0..count).filter(|&k| p.aid[k]) {
             let bx = x + (k as f32 - (count - 1) as f32 / 2.) * 178.;
-            let title = [
-                "LB  Petunjuk",
-                "RB  50 : 50",
-                if p.ice {
-                    "LT  Beku 5 dtk"
-                } else {
-                    "Beku terpakai"
-                },
-            ][k];
+            let title = ["LB  Petunjuk", "RB  50 : 50", "LT  Beku 5 dtk"][k];
             if a.button(center(bx, 691., 161., 35.), title, ICE, false, 18.) {
                 help = Some(k)
             }

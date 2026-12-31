@@ -53,7 +53,8 @@ pub struct Player {
     pub done: bool,
     pub mistakes: Vec<(Question, Option<usize>)>,
     pub freeze: f32,
-    pub ice: bool,
+    /// Hint, 50:50 and freeze still unused. Each works once per game.
+    pub aid: [bool; 3],
     pub delay: f32,
     pub moved: bool,
     pub boss: bool,
@@ -286,7 +287,7 @@ impl Game {
             self.player[i] = Player {
                 lives: 3,
                 time: self.seconds(),
-                ice: true,
+                aid: [true; 3],
                 ..Default::default()
             };
             self.next(i);
@@ -661,16 +662,21 @@ impl Game {
             return;
         }
         match k {
-            0 => p.hint = (p.hint + 1) % (p.q.hints.len() + 1),
-            1 if p.hidden.is_empty() => {
+            // An open hint may still turn its page or close.
+            0 if p.aid[0] || p.hint > 0 => {
+                p.aid[0] = false;
+                p.hint = (p.hint + 1) % (p.q.hints.len() + 1)
+            }
+            1 if p.aid[1] => {
+                p.aid[1] = false;
                 let keep = (p.q.correct + macroquad::rand::gen_range(1, 4)) % 4;
                 p.hidden = (0..4).filter(|&a| a != p.q.correct && a != keep).collect();
                 if p.hidden.contains(&p.cursor) {
                     p.cursor = (0..4).find(|a| !p.hidden.contains(a)).unwrap()
                 }
             }
-            2 if self.mode != ModeKind::Survival && p.ice => {
-                p.ice = false;
+            2 if self.mode != ModeKind::Survival && p.aid[2] => {
+                p.aid[2] = false;
                 p.freeze = 5.
             }
             _ => (),

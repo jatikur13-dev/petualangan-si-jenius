@@ -367,7 +367,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
    ("Alternate","Tekan langsung    A = A / silang       B = B / lingkaran       C = X / kotak       D = Y / segitiga"),
    ("Duel","Tekan A untuk masuk, pilih kelas, lalu A lagi untuk mengunci stikmu. Stik lain tidak bisa ikut campur."),
    ("Boss","Angka di samping mahkota adalah sisa jawaban benar menuju Boss 500 poin. Tiap 5 benar beruntun, bonus 250."),
-   ("Bantuan","LB untuk petunjuk, RB menghapus dua pilihan, LT membekukan waktu sekali di luar Survival."),
+   ("Bantuan","LB petunjuk, RB menghapus dua pilihan, LT membekukan waktu. Masing-masing hanya sekali per permainan. LT tidak ada di Survival."),
    ("Keyboard","P1 memakai A B C D, P2 memakai 1 2 3 4. Guru bisa menjeda dengan Spasi. F11 untuk layar penuh."),
    ("Listening","Dengarkan kata yang diputar otomatis. Jika berdua, lihat tanda P1 atau P2 saat suara diputar.")
   ].iter().enumerate(){

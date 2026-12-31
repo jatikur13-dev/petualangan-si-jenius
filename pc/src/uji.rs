@@ -451,7 +451,7 @@ fn hanya_stik_terkunci_yang_bermain() {
         assert!(g
             .player
             .iter()
-            .all(|p| p.cursor == 0 && p.total == 0 && p.ice));
+            .all(|p| p.cursor == 0 && p.total == 0 && p.aid == [true; 3]));
         // Unplugging an outsider changes nothing, and it cannot end a pause.
         let left = |id: &u32| *id != others[1];
         g.device_update(list.iter().filter(|d| left(&d.0)).cloned().collect());
@@ -565,4 +565,45 @@ fn halaman_depan_menawarkan_versi_ini() {
     assert!(read("Cara-Main.txt")
         .unwrap()
         .contains(&format!("JENIUS {v} ")));
+}
+#[test]
+fn bantuan_sekali_tiap_permainan() {
+    let mut g = duel_stik(ModeKind::Learn);
+    let ids = g.seats.map(Option::unwrap);
+    let next = |g: &mut Game| {
+        g.answer(0, Some(g.player[0].q.correct));
+        g.advance(0.8);
+        assert!(g.player[0].ready())
+    };
+    g.pads(vec![(ids[0], Lb)]);
+    assert_eq!(
+        (g.player[0].hint, g.player[0].aid),
+        (1, [false, true, true])
+    );
+    // The open hint can be read to the end, but not opened again.
+    for _ in 0..g.player[0].q.hints.len() {
+        g.pads(vec![(ids[0], Lb)])
+    }
+    g.pads(vec![(ids[0], Lb), (ids[0], Rb), (ids[0], Lt)]);
+    let p = &g.player[0];
+    assert_eq!((p.hint, p.hidden.len(), p.aid), (0, 2, [false; 3]));
+    assert!(p.freeze > 0.);
+    for _ in 0..12 {
+        next(&mut g);
+        g.player[0].freeze = 0.;
+        g.pads(vec![(ids[0], Lb), (ids[0], Rb), (ids[0], Lt)]);
+        for k in 0..3 {
+            g.help(0, k)
+        }
+        let p = &g.player[0];
+        assert_eq!((p.hint, p.hidden.len(), p.freeze), (0, 0, 0.));
+    }
+    // The other player keeps theirs, and a pause gives nothing back.
+    assert_eq!(g.player[1].aid, [true; 3]);
+    g.back();
+    g.back();
+    assert_eq!((g.page, g.player[0].aid), (Page::Play, [false; 3]));
+    g.finish();
+    g.start();
+    assert_eq!(g.player[0].aid, [true; 3]);
 }
