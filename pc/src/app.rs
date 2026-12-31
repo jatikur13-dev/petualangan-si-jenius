@@ -1,5 +1,5 @@
 use crate::{bank::*, pads::Key};
-use std::path::PathBuf;
+use std::{collections::HashMap, path::PathBuf};
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum Page {
     Home,
@@ -132,9 +132,13 @@ pub struct Game {
     pub sure: [bool; 2],
     /// The last stick that pressed something in the lobby, seated or not.
     pub ping: Option<(u32, Key)>,
-    wait: [f32; 2],
+    /// Where every row of the lobby is drawn, from -1 for P1 to 1 for P2.
+    pub spot: HashMap<u32, f32>,
     pub kb: bool,
     pub resume: bool,
+    /// Countdown before a round starts or goes on. Questions stay hidden and
+    /// answer keys do nothing, so leftover presses cannot answer.
+    pub count: f32,
     /// Seconds of confetti left on the result page.
     pub party: f32,
     quiet: f32,
@@ -169,12 +173,17 @@ impl Game {
             last: [None; 2],
             sure: [false; 2],
             ping: None,
-            wait: [0.; 2],
+            spot: HashMap::new(),
             kb: false,
             resume: false,
+            count: 0.,
             party: 0.,
             quiet: 0.,
         }
+    }
+    /// The Javanese script chapter keeps its crib above the questions.
+    pub fn crib(&self) -> bool {
+        self.course == JAWA && self.chapter == 1
     }
     pub fn n(&self) -> usize {
         if self.duel {
@@ -195,6 +204,19 @@ impl Game {
             self.player.iter().map(Player::stage).max().unwrap_or(0)
         } else {
             0
+        }
+    }
+    /// Song for the audio mixer. The last one plays while every clock runs out.
+    pub fn song(&self) -> usize {
+        let mut left = self.player[..self.n()].iter().filter(|p| !p.done);
+        if !matches!(self.page, Play | Pause) {
+            0
+        } else if self.mode != ModeKind::Survival && left.all(|p| p.time <= 30.) {
+            3
+        } else if self.duel || self.stage() > 1 {
+            2
+        } else {
+            1
         }
     }
     pub fn goto(&mut self, page: Page) {
@@ -234,6 +256,10 @@ impl Game {
         if !self.duel && self.page == Play {
             self.seats = [Some(id), None]
         }
+    }
+    /// Everything that can take a side in the lobby.
+    pub fn rows(&self) -> Vec<u32> {
+        self.devices.iter().map(|d| d.0).chain([KEYBOARD]).collect()
     }
     pub fn stick(&self, id: u32) -> String {
         match self.devices.iter().position(|d| d.0 == id) {
@@ -275,7 +301,7 @@ impl Game {
         self.sure = [true; 2];
         if self.resume {
             self.resume = false;
-            self.goto(Play);
+            self.play_on();
             return;
         }
         self.goto(Play);
@@ -295,7 +321,14 @@ impl Game {
                 return;
             }
         }
-        self.sfx.push("go");
+        self.count = 5.;
+        self.sfx.push("count");
+    }
+    /// Back into a running round, with a short countdown.
+    fn play_on(&mut self) {
+        self.goto(Play);
+        self.count = self.count.max(3.);
+        self.sfx.push("count")
     }
     fn ready(&mut self) {
         if self.duel {
@@ -338,7 +371,7 @@ impl Game {
             }
             Play if self.duel => self.interrupt(Pause),
             Play => self.goto(Pause),
-            Pause => self.goto(Play),
+            Pause => self.play_on(),
             Review => self.goto(Result),
         }
     }
@@ -388,8 +421,6 @@ impl Game {
                 self.ready()
             }
             Lobby => match k {
-                0 => self.start(),
-                1 => self.reset_seats(),
                 2 => {
                     self.reset_seats();
                     self.switch = true
@@ -399,13 +430,14 @@ impl Game {
                     self.start()
                 }
                 4..=7 => self.grade_step((k - 4) / 2, k % 2 == 1),
+                11 | 12 if self.seats[k - 11].is_some() => self.confirm(k - 11),
                 8 | 9 => self.alt[k - 8] = !self.alt[k - 8],
                 10 => self.home(),
                 _ => (),
             },
             Play => (),
             Pause => match k {
-                0 => self.goto(Play),
+                0 => self.play_on(),
                 1 => self.music = !self.music,
                 2 => self.sound = !self.sound,
                 3 if self.duel => {
@@ -426,6 +458,13 @@ impl Game {
             },
             Review => self.sel = k.min(self.player[self.review].mistakes.len().saturating_sub(1)),
             Help | Error => self.back(),
+        }
+    }
+    fn confirm(&mut self, i: usize) {
+        self.sure[i] = true;
+        self.sfx.push("ok");
+        if self.sure == [true; 2] {
+            self.start()
         }
     }
     fn grade_step(&mut self, i: usize, right: bool) {
@@ -452,14 +491,6 @@ impl Game {
         self.pads(events);
         self.advance(dt)
     }
-    /// Lets a stick that found the lobby full free the seats nobody confirmed.
-    fn clear_unsure(&mut self) {
-        for i in 0..2 {
-            if !self.sure[i] {
-                self.leave(i)
-            }
-        }
-    }
     pub fn keyboard(&mut self, key: Key) {
         if self.page == Lobby || self.seats.contains(&Some(KEYBOARD)) {
             self.pads(vec![(KEYBOARD, key)])
@@ -473,64 +504,68 @@ impl Game {
             return;
         }
         let initial = self.page;
-        let mut joined = false;
         for (id, key) in events {
             if initial != self.page {
                 break;
             }
             let seat = self.seats.iter().position(|s| *s == Some(id));
             if initial == Lobby {
-                // This stick was just refused because the lobby is full.
-                let refused = seat.is_none()
-                    && matches!(self.ping, Some((p, Key::A | Key::Start)) if p == id);
-                self.ping = Some((id, key));
-                if let Some(i) = seat {
-                    let steered = matches!(self.last[i], Some(Key::Up | Key::Down));
-                    self.last[i] = Some(key);
-                    match key {
-                        Key::Left => self.grade_step(i, false),
-                        Key::Right => self.grade_step(i, true),
-                        Key::Rt => self.alt[i] = !self.alt[i],
-                        Key::Up | Key::Down => {
-                            // Buttons at the bottom, from left to right.
-                            let row = [1, 2, 0, 10];
-                            let n = if self.resume { 4 } else { 3 };
-                            let at = row.iter().position(|&k| k == self.sel).unwrap_or(1);
-                            self.sel = row[(at + if key == Key::Up { n - 1 } else { 1 }) % n];
-                            self.sfx.push("tick")
+                let before = self.ping.replace((id, key));
+                let last = before.filter(|p| p.0 == id).map(|p| p.1);
+                let side = |key| match key {
+                    Key::Left | Key::Lb => Some(0),
+                    Key::Right | Key::Rb => Some(1),
+                    _ => None,
+                };
+                // The buttons below only serve an empty lobby or a stopped duel.
+                let steers = self.seats == [None; 2] || self.resume && seat.is_some();
+                if let Some(to) = side(key) {
+                    // One step at a time, from one side over the middle to the other.
+                    match seat {
+                        Some(i) if self.sure[i] || i == to => continue,
+                        Some(i) => self.leave(i),
+                        None if self.seats[to].is_none() => self.seats[to] = Some(id),
+                        None => {
+                            self.sfx.push("no");
+                            continue;
                         }
-                        // Only the stick that moved the highlight presses that button.
-                        Key::A if steered && self.sel != 0 => self.activate(self.sel),
-                        // A double press on joining must not skip the choice of grade.
-                        Key::A | Key::Start
-                            if !self.sure[i] && (key == Key::Start || self.wait[i] <= 0.) =>
-                        {
-                            self.sure[i] = true;
-                            self.sel = 0;
-                            self.sfx.push("ok");
-                            if self.sure == [true; 2] {
-                                self.start()
-                            }
+                    }
+                    self.sel = 0;
+                    self.sfx.push("tick");
+                    continue;
+                }
+                match (seat, key) {
+                    (_, Key::Up | Key::Down) if steers => {
+                        let row = [0, if self.resume { 10 } else { 3 }, 2];
+                        let at = row.iter().position(|&k| k == self.sel).unwrap_or(0);
+                        self.sel = row[(at + if key == Key::Up { 2 } else { 1 }) % 3];
+                        self.sfx.push("tick")
+                    }
+                    (_, Key::A)
+                        if steers && self.sel != 0 && matches!(last, Some(Key::Up | Key::Down)) =>
+                    {
+                        self.activate(self.sel)
+                    }
+                    (Some(i), Key::Up | Key::Down) if !self.sure[i] => {
+                        self.grade_step(i, key == Key::Up);
+                        self.sfx.push("tick")
+                    }
+                    (Some(i), Key::Rt) if !self.sure[i] => self.alt[i] = !self.alt[i],
+                    (Some(i), Key::A | Key::Start) if !self.sure[i] => self.confirm(i),
+                    (Some(i), Key::B | Key::View) if !self.sure[i] => self.leave(i),
+                    // B is an answer key. It must not disturb a paused duel.
+                    (Some(i), Key::B) if !self.resume => self.sure[i] = false,
+                    (None, Key::A | Key::Start) => self.sfx.push("no"),
+                    // A stick that found a side taken may free it until it is confirmed.
+                    (None, Key::Y) => {
+                        if let Some(i) = last.and_then(side).filter(|&i| !self.sure[i]) {
+                            self.leave(i)
                         }
-                        Key::B | Key::View if !self.sure[i] => self.leave(i),
-                        // B is an answer key. It must not disturb a paused duel.
-                        Key::B if !self.resume => self.sure[i] = false,
-                        _ => (),
                     }
-                } else if !joined && matches!(key, Key::A | Key::Start) {
-                    if let Some(i) = self.seats.iter().position(Option::is_none) {
-                        self.seats[i] = Some(id);
-                        self.last[i] = Some(key);
-                        self.wait[i] = 0.5;
-                        joined = true;
-                        self.sfx.push("ok")
-                    } else {
-                        self.sfx.push("no")
+                    (None, Key::B | Key::View) if self.seats == [None; 2] && !self.resume => {
+                        self.back()
                     }
-                } else if refused && key == Key::Y {
-                    self.clear_unsure()
-                } else if self.seats == [None; 2] && key == Key::B && !self.resume {
-                    self.back()
+                    _ => (),
                 }
                 continue;
             }
@@ -557,7 +592,7 @@ impl Game {
                 self.back();
                 return;
             }
-            if i >= self.n() || !self.player[i].ready() {
+            if self.count > 0. || i >= self.n() || !self.player[i].ready() {
                 return;
             }
             match key {
@@ -599,9 +634,7 @@ impl Game {
             return;
         }
         if matches!(key, A | Start) {
-            if self.page == Lobby {
-                self.start()
-            } else if matches!(self.page, Review | Book) {
+            if matches!(self.page, Review | Book) {
                 self.back()
             } else {
                 self.activate(self.sel)
@@ -683,7 +716,7 @@ impl Game {
         }
     }
     pub fn answer(&mut self, i: usize, ans: Option<usize>) {
-        if self.page != Play || i >= self.n() {
+        if self.page != Play || self.count > 0. || i >= self.n() {
             return;
         }
         let p = &mut self.player[i];
@@ -742,8 +775,25 @@ impl Game {
     pub fn advance(&mut self, dt: f32) {
         self.quiet = (self.quiet - dt).max(0.);
         self.party = (self.party - dt).max(0.);
-        self.wait = self.wait.map(|t| (t - dt).max(0.));
+        if self.page == Lobby {
+            for id in self.rows() {
+                let to = match self.seats.iter().position(|s| *s == Some(id)) {
+                    Some(i) => i as f32 * 2. - 1.,
+                    None => 0.,
+                };
+                let at = self.spot.entry(id).or_insert(0.);
+                *at += (to - *at) * (dt * 14.).min(1.)
+            }
+        }
         if self.page != Play {
+            return;
+        }
+        if self.count > 0. {
+            let shown = self.count.ceil();
+            self.count = (self.count - dt).max(0.);
+            if self.count.ceil() < shown {
+                self.sfx.push(if self.count > 0. { "count" } else { "go" })
+            }
             return;
         }
         self.remaining -= dt;
@@ -794,7 +844,7 @@ impl Game {
         }
     }
     pub fn cue(&mut self) -> Option<(usize, PathBuf)> {
-        if self.page != Play || self.remaining > 0. {
+        if self.page != Play || self.count > 0. || self.remaining > 0. {
             return None;
         }
         let i = (0..self.n())

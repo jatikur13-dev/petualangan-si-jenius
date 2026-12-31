@@ -1,5 +1,11 @@
 use crate::paint::{BLUE, PINK};
-use crate::{app::*, atlas, bank::*, paint::*};
+use crate::{
+    app::*,
+    atlas,
+    bank::*,
+    menu::{player, SIDES},
+    paint::*,
+};
 use macroquad::prelude::*;
 const BOSS: u32 = 0x7f287a;
 fn heart(x: f32, y: f32, full: bool) {
@@ -25,12 +31,14 @@ fn heart(x: f32, y: f32, full: bool) {
     }
 }
 /// A written question on the current sky, with the owl beside or below it.
-fn story(a: &Art, g: &Game, prompt: &str, r: Rect) {
-    a.scene(r, g.stage());
+fn story(a: &Art, g: &Game, course: usize, prompt: &str, r: Rect) {
+    a.scene(r, course, g.stage());
     let jawa = prompt.chars().any(|c| c >= '\u{a980}');
     // Long text keeps the whole width in a duel. Reading comes first.
     let rows: usize = prompt.lines().map(|s| s.chars().count().div_ceil(29)).sum();
-    let bubble = if !g.duel {
+    let bubble = if g.crib() {
+        grow(r, -13.)
+    } else if !g.duel {
         a.buddy(center(r.center().x, r.y + r.h - 82., 158., 134.));
         rect(r.x + 26., r.y + 24., r.w - 52., r.h - 182.)
     } else if rows > 5 || jawa {
@@ -46,7 +54,7 @@ fn story(a: &Art, g: &Game, prompt: &str, r: Rect) {
     a.text(
         prompt,
         grow(bubble, -9.),
-        if prompt.chars().count() < 14 {
+        if prompt.chars().count() < 14 || g.crib() {
             62.
         } else {
             32.
@@ -144,9 +152,9 @@ fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
             INK,
         );
     } else if let Some(prompt) = v["prompt"].as_str() {
-        story(a, g, prompt, r)
+        story(a, g, q.course, prompt, r)
     } else {
-        a.scene(r, g.stage());
+        a.scene(r, q.course, g.stage());
         a.buddy(grow(r, -11.))
     }
     None
@@ -157,7 +165,7 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
     let duel = g.duel;
     let x = if duel { 328. + 624. * i as f32 } else { 640. };
     let w = if duel { 600. } else { 1184. };
-    let fill = if i == 0 { SKY } else { PINK };
+    let fill = SIDES[i];
     let left = x - w / 2.;
     let fb = p.feedback > 0.;
     let win = p.chosen == Some(q.correct);
@@ -166,7 +174,9 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
     } else {
         0.
     };
-    let card = center(x, 380., w, 556.);
+    // The crib takes the space above, so the card starts lower.
+    let dy = if g.crib() { 226. } else { 0. };
+    let card = rect(left, 102. + dy, w, 556. - dy);
     if fb {
         round(grow(card, 10.), 33., col(if win { MINT } else { ROSE }))
     } else if p.boss {
@@ -174,38 +184,40 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         round(grow(card, 6.), 30., col(BOSS))
     }
     panel(card, PAPER);
+    round(rect(left, card.y, w, 60.), 25., col(fill));
+    draw_rectangle(left, card.y + 25., w, 27., col(fill));
     if p.boss {
         // The top edge keeps map pins and answers free.
         let s = 1. + 0.03 * (a.t * 6.).sin();
-        let b = center(x, 99., 246. * s, 25. * s);
+        let b = center(x, 99. + dy, 246. * s, 25. * s);
         round(grow(b, 3.), 15., col(SUN));
         round(b, 12., col(BOSS));
         for k in [-1., 1.] {
-            a.crown(center(x + k * 101., 98., 24., 19.))
+            a.crown(center(x + k * 101., 98. + dy, 24., 19.))
         }
-        a.label("BOSS   500 poin", x, 99., 170., 20. * s, SUN)
+        a.label("BOSS   500 poin", x, 99. + dy, 170., 20. * s, SUN)
     }
-    round(center(left + 82., 131., 130., 41.), 19., col(fill));
+    round(center(left + 82., 130. + dy, 130., 37.), 18., col(INK));
     a.label(
         &format!("P{}   Kelas {}", i + 1, g.grade[i]),
         left + 82.,
-        130.,
+        129. + dy,
         124.,
         20.,
-        INK,
+        fill,
     );
     a.label(
         &format!("{} poin", p.score),
         left + 223.,
-        130.,
+        130. + dy,
         145.,
         24.,
         INK,
     );
     if p.streak > 0 {
         let s = 27. + 2. * (a.t * 8.).sin();
-        a.flame(center(left + 312., 129., s, s));
-        a.label(&p.streak.to_string(), left + 338., 130., 27., 23., INK)
+        a.flame(center(left + 312., 129. + dy, s, s));
+        a.label(&p.streak.to_string(), left + 338., 130. + dy, 27., 23., INK)
     }
     let mode = match g.mode {
         ModeKind::Survival => "".into(),
@@ -214,19 +226,19 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
     };
     if g.mode == ModeKind::Survival {
         for j in 0..3 {
-            heart(x + w / 2. - 225. + j as f32 * 27., 130., p.lives > j)
+            heart(x + w / 2. - 225. + j as f32 * 27., 130. + dy, p.lives > j)
         }
     } else {
-        a.label(&mode, x + w / 2. - 198., 130., 106., 22., BLUE)
+        a.label(&mode, x + w / 2. - 198., 130. + dy, 106., 22., BLUE)
     }
     let clock = p.time.ceil() as u32;
     round(
-        center(x + w / 2. - 79., 130., 128., 41.),
+        center(x + w / 2. - 79., 130. + dy, 128., 41.),
         19.,
         col(if p.time < 6. {
             ROSE
         } else if p.freeze > 0. {
-            SKY
+            SNOW
         } else {
             SUN
         }),
@@ -234,29 +246,46 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
     a.label(
         &format!("{:02}:{:02}", clock / 60, clock % 60),
         x + w / 2. - 79.,
-        130.,
+        130. + dy,
         120.,
         27.,
         INK,
     );
-    round(center(x, 161., w - 31., 7.), 4., col(0xd3dee9));
-    round(
-        rect(
-            left + 15.5,
-            157.5,
-            (w - 31.) * (p.time / g.seconds()).min(1.),
-            7.,
-        ),
-        4.,
-        col(if p.time < 6. { ROSE } else { 0x03b79a }),
+    draw_rectangle(left, 153. + dy, w, 9., col(0xd3dee9));
+    draw_rectangle(
+        left,
+        153. + dy,
+        w * (p.time / g.seconds()).min(1.),
+        9.,
+        col(if p.time < 6. { 0xf0405a } else { 0x03b79a }),
     );
     if p.done {
-        a.buddy(center(x, 339., 252., 218.));
-        a.label("Selesai!", x, 523., w - 45., 47., INK);
-        a.label("Tunggu temanmu sebentar.", x, 577., w - 42., 25., BLUE);
+        let s = if g.crib() { 0.6 } else { 1. };
+        a.buddy(center(x, 339. + dy * 0.6, 252. * s, 218. * s));
+        a.label("Selesai!", x, 523. + dy * 0.22, w - 45., 47., INK);
+        a.label(
+            "Tunggu temanmu sebentar.",
+            x,
+            577. + dy * 0.18,
+            w - 42.,
+            25.,
+            BLUE,
+        );
         return;
     }
-    let (r, ask, ax, ay, aw, ah, gap) = if duel {
+    let (r, ask, ax, ay, aw, ah, gap) = if g.crib() {
+        let split = left + if duel { 238. } else { 530. };
+        let right = left + w - 22.;
+        (
+            rect(left + 22., 440., split - left - 22., 206.),
+            center(x, 412., w - 40., 38.),
+            (split + 28. + right) / 2.,
+            465.,
+            right - split - 28.,
+            43.,
+            52.,
+        )
+    } else if duel {
         (
             center(x, 317., 555., 174.),
             center(x, 197., 561., 61.),
@@ -270,11 +299,11 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         (
             center(368., 424., 577., 376.),
             center(x, 198., 1116., 63.),
-            917.,
-            286.,
-            500.,
-            64.,
-            94.,
+            925.,
+            285.,
+            506.,
+            74.,
+            93.,
         )
     };
     a.text(&q.text, ask, if duel { 27. } else { 33. }, INK, true);
@@ -287,59 +316,65 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         let cursor = k == p.cursor && (!g.alt[i] || p.moved) && !fb;
         let right = fb && q.correct == k;
         let wrong = fb && !win && p.chosen == Some(k);
-        if cursor || right {
-            round(
-                grow(mv(b, 0., 1.), 6.),
-                19.,
-                col(if right { 0x02a57e } else { SUN }),
-            )
-        }
+        // During the result only the right and the chosen answer keep a colour.
+        let key = match (hidden, fb) {
+            (true, _) => 0xe3eaf2,
+            (_, false) => KEYS[k],
+            _ if right => 0x25c98d,
+            _ if wrong => 0xff6474,
+            _ => 0xd5dde8,
+        };
         let over = b.contains(a.mouse);
-        round(
-            grow(mv(b, 0., 1.5), 2.5),
-            16.,
-            col(if hidden { 0xe3eaf2 } else { INK }),
-        );
-        round(
-            b,
-            14.,
-            col(if hidden {
-                0xf4f5fa
-            } else if right {
-                MINT
-            } else if wrong {
-                ROSE
-            } else if cursor {
-                0xffedac
-            } else if over {
-                ICE
-            } else {
-                SNOW
-            }),
-        );
+        if cursor || right {
+            let edge = if right { 0x02a57e } else { SUN };
+            round(grow(mv(b, 0., 1.5), 8.), 21., col(edge));
+            round(grow(mv(b, 0., 1.5), 4.), 17., col(INK))
+        } else if !hidden {
+            round(grow(mv(b, 0., 3.), 2.), 15., col(mix(key, INK, 0.6)))
+        }
+        let pale = match (cursor || right || wrong, over) {
+            _ if hidden => 0.7,
+            (true, _) => 0.35,
+            (_, true) => 0.6,
+            _ => 0.8,
+        };
+        round(b, 14., col(mix(key, SNOW, pale)));
         if hidden {
             continue;
         }
-        let badge = if g.alt[i] {
-            [MINT, ROSE, SKY, SUN][k]
-        } else {
-            fill
-        };
-        let bx = b.x + 26.;
-        round(center(bx, y, 36., ah.min(41.) - 6.), 14., col(badge));
-        a.label(["A", "B", "C", "D"][k], bx, y, 31., 24., INK);
+        // The letter sits on a block like the button that answers it.
+        let kw = ah + 6.;
+        round(rect(b.x, b.y, kw, ah), 14., col(key));
+        draw_rectangle(b.x + kw - 14., b.y, 14., ah, col(key));
+        a.label(
+            ["A", "B", "C", "D"][k],
+            b.x + kw / 2.,
+            y - 1.,
+            kw,
+            ah * 0.66,
+            INK,
+        );
+        if cursor {
+            arrow(b.x - 17., y, 10., 0, col(INK))
+        }
         let answer = if q.pins() && !fb {
             format!("Pin {}", ["A", "B", "C", "D"][k])
         } else {
             q.options[k].clone()
         };
-        let ww = if g.alt[i] { aw - 161. } else { aw - 74. };
+        let ww = aw - kw - 22. - if g.alt[i] { 96. } else { 0. };
+        let jawa = answer.chars().any(|c| c >= '\u{a980}');
         a.text(
             &answer,
-            center(b.x + 54. + ww / 2., y, ww, ah - 2.),
-            if duel { 25. } else { 30. },
+            center(
+                b.x + kw + 11. + ww / 2.,
+                y,
+                ww,
+                ah + if jawa { 4. } else { -2. },
+            ),
+            if duel && !jawa { 25. } else { 32. },
             INK,
-            !answer.chars().any(|c| c >= '\u{a980}'),
+            !jawa,
         );
         if g.alt[i] {
             let steered = p.moved && !fb;
@@ -353,9 +388,9 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
                 },
                 b.x + aw - 54.,
                 y,
-                101.,
+                96.,
                 18.,
-                BLUE,
+                INK,
             )
         }
         if over && a.down {
@@ -445,22 +480,88 @@ fn ahead(a: &Art, p: &Player, x: f32) {
     };
     a.label(&s, x + 46., 50., 58., 20., SUN)
 }
+/// Five seconds to put both thumbs in place. The question comes after "1".
+fn countdown(g: &Game, a: &Art) {
+    let n = g.count.ceil();
+    let pop = (1. - (n - g.count) * 3.5).max(0.);
+    let o = vec2(640., 374.);
+    let at = |d: f32, r: f32| {
+        let d = (d + a.t * 14.).to_radians();
+        o + vec2(d.cos(), d.sin()) * r
+    };
+    for k in 0..12 {
+        let d = k as f32 * 30.;
+        draw_triangle(o, at(d - 7.5, 262.), at(d + 7.5, 262.), clear(SNOW, 0.2))
+    }
+    for (r, c) in [(176., INK), (166., SNOW), (150., KEYS[n as usize % 4])] {
+        draw_poly(o.x, o.y, 64, r + 22. * pop * pop, 0., col(c))
+    }
+    a.figure(&n.to_string(), o.x, o.y, 210. + 90. * pop * pop, INK);
+    for i in 0..g.n() {
+        let x = 205. + 870. * i as f32;
+        let r = center(x, 372., 336., 330.);
+        player(a, g, i, r);
+        a.label(&format!("Kelas {}", g.grade[i]), x, 327., 300., 42., INK);
+        let keys = match (g.kb && i == 1, g.kb, g.alt[i]) {
+            (true, ..) => "1234",
+            (_, true, _) => "ABCD",
+            (.., true) => "ABXY",
+            _ => "",
+        };
+        a.label(
+            if keys.is_empty() {
+                "Pilih dengan arah,"
+            } else {
+                "Jawab langsung dengan"
+            },
+            x,
+            400.,
+            300.,
+            26.,
+            BLUE,
+        );
+        for (k, c) in keys.chars().enumerate() {
+            let x = x + (k as f32 - 1.5) * 66.;
+            round(center(x, 467., 58., 58.), 17., col(mix(KEYS[k], INK, 0.6)));
+            round(center(x, 464., 58., 58.), 17., col(KEYS[k]));
+            a.label(&c.to_string(), x, 463., 50., 36., INK)
+        }
+        if keys.is_empty() {
+            a.label("lalu tekan A / silang", x, 436., 300., 26., BLUE);
+            round(center(x, 492., 52., 52.), 26., col(KEYS[0]));
+            a.label("A", x, 491., 50., 32., INK)
+        }
+    }
+    if !g.duel {
+        a.buddy(center(1062., 384., 330., 281.))
+    }
+    round(center(640., 655., 820., 48.), 24., col(INK));
+    a.label(
+        "Siapkan jempolmu! Tombol belum menjawab selama hitungan.",
+        640.,
+        654.,
+        780.,
+        23.,
+        PAPER,
+    )
+}
 pub fn draw(g: &mut Game, a: &Art) {
     let title = match g.seats[0] {
         _ if g.duel => "DUEL".into(),
         Some(id) => format!("SOLO {}", g.stick(id)),
         None => "SOLO".into(),
     };
-    panel(center(573., 51., 1086., 58.), INK);
+    panel(center(573., 51., 1086., 58.), Art::deep(g.course));
+    a.mark(g.course, center(76., 46., 76., 60.));
     let play = g.mode as usize;
     a.label(
         &format!(
             "{title}    /    {}    /    {}",
             COURSES[g.course].1, MODE_NAMES[play]
         ),
-        333.,
+        364.,
         50.,
-        578.,
+        500.,
         25.,
         PAPER,
     );
@@ -503,6 +604,13 @@ pub fn draw(g: &mut Game, a: &Art) {
     if a.button(center(1195., 50., 115., 51.), "Jeda", SUN, false, 23.) {
         g.back();
         return;
+    }
+    if g.count > 0. {
+        countdown(g, a);
+        return;
+    }
+    if g.crib() {
+        a.crib(rect(28., 92., 1224., 216.))
     }
     for i in 0..g.n() {
         slot(g, a, i)

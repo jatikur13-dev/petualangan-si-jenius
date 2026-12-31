@@ -12,11 +12,15 @@ use std::{
     thread::{self, JoinHandle},
     time::Duration,
 };
-const RATE: u32 = 22050;
-const FRAMES: usize = 441; // 20 ms
+const RATE: u32 = 44100;
+const VOICE: u32 = RATE / 2; // Listening clips
+const FRAMES: usize = 882; // 20 ms
 const BLOCKS: usize = 3;
 const BPM: [f64; 4] = [100., 110., 120., 130.];
 type Clip = Arc<[i16]>;
+/// Menu, solo, duel and the last thirty seconds. The release packages carry the
+/// files. A build without them plays the synthesized tunes below.
+const SONGS: [&str; 4] = ["menu", "jelajah", "kejar", "final"];
 
 #[derive(Clone, Copy, PartialEq)]
 struct Settings {
@@ -29,6 +33,7 @@ enum Message {
     Set(Settings),
     Effect(Effect),
     Word(Clip, usize),
+    Song(usize, Clip),
     Hush,
     Stop,
 }
@@ -40,6 +45,7 @@ enum Effect {
     Boss,
     End,
     Tick,
+    Count,
     Clap,
 }
 
@@ -50,8 +56,10 @@ pub struct Audio {
     clips: HashMap<PathBuf, Clip>,
 }
 impl Audio {
-    pub fn new() -> Self {
+    pub fn new(root: &Path) -> Self {
         let (tx, rx) = mpsc::channel();
+        let files = SONGS.map(|s| root.join(format!("musik/{s}.ogg")));
+        let synth = !files.iter().all(|f| f.exists());
         let settings = Settings {
             level: 0,
             music: false,
@@ -60,8 +68,18 @@ impl Audio {
         };
         let worker = thread::Builder::new()
             .name("Suara".into())
-            .spawn(move || run(rx, settings))
+            .spawn(move || run(rx, settings, synth))
             .ok();
+        if !synth {
+            let tx = tx.clone();
+            thread::spawn(move || {
+                for (k, file) in files.iter().enumerate() {
+                    if let Some(clip) = song(file) {
+                        let _ = tx.send(Message::Song(k, clip));
+                    }
+                }
+            });
+        }
         Self {
             tx,
             worker,
@@ -92,6 +110,7 @@ impl Audio {
             "boss" => Effect::Boss,
             "end" => Effect::End,
             "tick" => Effect::Tick,
+            "count" => Effect::Count,
             "clap" => Effect::Clap,
             _ => return,
         };
@@ -118,7 +137,7 @@ impl Audio {
             self.clips.insert(path.to_path_buf(), clip.clone());
             clip
         };
-        let duration = clip.len() as f32 / RATE as f32;
+        let duration = clip.len() as f32 / VOICE as f32;
         if self.tx.send(Message::Word(clip, seat)).is_err() {
             0.
         } else {
@@ -129,11 +148,6 @@ impl Audio {
         let _ = self.tx.send(Message::Hush);
     }
 }
-impl Default for Audio {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 impl Drop for Audio {
     fn drop(&mut self) {
         let _ = self.tx.send(Message::Stop);
@@ -141,6 +155,20 @@ impl Drop for Audio {
             let _ = worker.join();
         }
     }
+}
+/// Interleaved stereo at RATE. Anything else would play at the wrong speed.
+fn song(path: &Path) -> Option<Clip> {
+    let file = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+    let mut ogg = lewton::inside_ogg::OggStreamReader::new(file).ok()?;
+    let head = &ogg.ident_hdr;
+    if (head.audio_sample_rate, head.audio_channels) != (RATE, 2) {
+        return None;
+    }
+    let mut all = vec![];
+    while let Some(packet) = ogg.read_dec_packet_itl().ok()? {
+        all.extend(packet)
+    }
+    (!all.is_empty()).then(|| all.into())
 }
 fn wav(bytes: &[u8]) -> Option<Clip> {
     fn u32le(b: &[u8]) -> u32 {
@@ -167,7 +195,7 @@ fn wav(bytes: &[u8]) -> Option<Clip> {
         if kind == b"fmt " {
             pcm = size >= 16
                 && p[..4] == [1, 0, 1, 0]
-                && u32le(&p[4..]) == RATE
+                && u32le(&p[4..]) == VOICE
                 && p[12..16] == [2, 0, 16, 0];
         } else if kind == b"data" && size > 0 && size % 2 == 0 {
             data = Some(p)
@@ -240,7 +268,7 @@ impl Note {
         }
         let x = self.phase;
         let rest = (self.len - self.age) as f32 / self.len as f32;
-        let attack = (self.age as f32 / 85.).min(1.);
+        let attack = (self.age as f32 / 170.).min(1.);
         self.phase += self.step
             * if matches!(self.sound, Kick) {
                 1. + rest.powi(8) * 2.2
@@ -284,9 +312,14 @@ struct Mixer {
     sfx: Vec<Note>,
     words: VecDeque<Speech>,
     gap: usize,
+    synth: bool,
+    songs: [Option<Clip>; 4],
+    song: usize,
+    at: usize,
+    fade: f32,
 }
 impl Mixer {
-    fn new(cfg: Settings) -> Self {
+    fn new(cfg: Settings, synth: bool) -> Self {
         Self {
             cfg,
             step: 0,
@@ -297,7 +330,30 @@ impl Mixer {
             sfx: vec![],
             words: VecDeque::new(),
             gap: 0,
+            synth,
+            songs: [const { None }; 4],
+            song: cfg.level,
+            at: 0,
+            fade: 1.,
         }
+    }
+    /// The next stereo sample of the current song. A new song waits for a short fade.
+    fn play(&mut self) -> [f32; 2] {
+        if self.song != self.cfg.level {
+            self.fade -= 1. / (0.35 * RATE as f32);
+            if self.fade <= 0. {
+                (self.song, self.at, self.fade) = (self.cfg.level, 0, 1.)
+            }
+        } else {
+            self.fade = (self.fade + 1. / (0.35 * RATE as f32)).min(1.)
+        }
+        let Some(clip) = &self.songs[self.song] else {
+            return [0.; 2];
+        };
+        let gain = 0.34 * self.fade / 32768.;
+        let out = [clip[self.at], clip[self.at + 1]].map(|s| s as f32 * gain);
+        self.at = (self.at + 2) % clip.len();
+        out
     }
     fn apply(&mut self, msg: Message) {
         match msg {
@@ -315,6 +371,7 @@ impl Mixer {
                 self.gap = 0
             }
             Message::Word(clip, seat) => self.words.push_back(Speech { clip, seat, i: 0 }),
+            Message::Song(k, clip) => self.songs[k] = Some(clip),
             Message::Effect(Effect::Clap) if self.cfg.effects && !self.cfg.paused => {
                 // Forty uneven claps over 1.3 seconds.
                 self.sfx.extend((0..40).map(|i| {
@@ -329,6 +386,7 @@ impl Mixer {
                     Effect::Boss => (Pluck, &[48, 60, 55, 67, 72], 338, 87, 0.123),
                     Effect::End => (Bell, &[67, 64, 72, 76, 79, 84], 430, 111, 0.106),
                     Effect::Tick => (Wood, &[79], 74, 0, 0.062),
+                    Effect::Count => (Pluck, &[67, 79], 260, 0, 0.11),
                     Effect::Clap => return,
                 };
                 if self.sfx.len() > 24 {
@@ -385,7 +443,10 @@ impl Mixer {
         for pair in dst.chunks_exact_mut(2) {
             let target = BPM[self.cfg.level];
             self.bpm += (target - self.bpm).clamp(-20. / RATE as f64, 20. / RATE as f64);
-            if self.cfg.music {
+            let mut tune = [0.; 2];
+            if self.cfg.music && !self.synth {
+                tune = self.play()
+            } else if self.cfg.music {
                 if self.beat >= 1. {
                     self.beat -= 1.;
                     self.score()
@@ -393,19 +454,21 @@ impl Mixer {
                 self.beat += self.bpm / (30. * RATE as f64);
             }
             let duck = if self.words.is_empty() { 1.0 } else { 0.20 };
-            self.duck += (duck - self.duck) * if duck < self.duck { 0.004 } else { 0.00032 };
+            self.duck += (duck - self.duck) * if duck < self.duck { 0.004 } else { 0.00016 };
             let common = mix_notes(&mut self.band) * self.duck
                 + mix_notes(&mut self.sfx) * (0.4 + 0.6 * self.duck);
-            let mut lr = [common; 2];
+            let mut lr = tune.map(|s| s * self.duck + common);
             if self.gap > 0 {
                 self.gap -= 1
             } else if let Some(word) = self.words.front_mut() {
-                let sample = word.clip[word.i] as f32 / 32768.;
+                // Two output frames for each recorded sample.
+                let next = word.clip[(word.i + 1).div_ceil(2).min(word.clip.len() - 1)];
+                let sample = (word.clip[word.i / 2] as f32 + next as f32) / 65536.;
                 let side = word.seat.min(1);
                 lr[side] += sample * 0.74;
                 lr[1 - side] += sample * 0.57;
                 word.i += 1;
-                if word.i == word.clip.len() {
+                if word.i == word.clip.len() * 2 {
                     self.words.pop_front();
                     self.gap = (RATE / 6) as usize
                 }
@@ -571,11 +634,11 @@ impl Drop for Output {
         }
     }
 }
-fn run(rx: Receiver<Message>, cfg: Settings) {
+fn run(rx: Receiver<Message>, cfg: Settings, synth: bool) {
     let Some(mut device) = Output::open() else {
         return;
     };
-    let mut mixer = Mixer::new(cfg);
+    let mut mixer = Mixer::new(cfg, synth);
     loop {
         let timeout = Duration::from_millis(if mixer.cfg.paused { 150 } else { 4 });
         match rx.recv_timeout(timeout) {
@@ -608,7 +671,7 @@ mod tests {
     }
     #[test]
     fn score_changes_without_clipping() {
-        let mut m = Mixer::new(cfg());
+        let mut m = Mixer::new(cfg(), true);
         let mut buf = vec![0; RATE as usize * 4];
         for i in 0..4 {
             m.apply(Message::Set(Settings { level: i, ..cfg() }));
@@ -620,7 +683,7 @@ mod tests {
     }
     #[test]
     fn speech_mixing_and_pause() {
-        let mut m = Mixer::new(cfg());
+        let mut m = Mixer::new(cfg(), true);
         let mut samples = [0; 1024];
         let clip: Clip = vec![12000; 2048].into();
         m.apply(Message::Word(clip.clone(), 0));
@@ -643,7 +706,7 @@ mod tests {
         }));
         m.mix(&mut samples);
         assert!(samples[0] > samples[1] && samples[1] > 0);
-        m.mix(&mut vec![0; (1024 + (RATE / 6) as usize) * 2]);
+        m.mix(&mut vec![0; (3072 + (RATE / 6) as usize) * 2]);
         m.mix(&mut samples);
         assert!(samples[1] > samples[0] && samples[0] > 0);
         m.apply(Message::Hush);
@@ -660,18 +723,58 @@ mod tests {
             Effect::Boss,
             Effect::End,
             Effect::Tick,
+            Effect::Count,
             Effect::Clap,
         ] {
-            let mut m = Mixer::new(Settings {
-                music: false,
-                ..cfg()
-            });
+            let mut m = Mixer::new(
+                Settings {
+                    music: false,
+                    ..cfg()
+                },
+                true,
+            );
             let mut samples = vec![0; RATE as usize * 2];
             m.apply(Message::Effect(effect));
             m.mix(&mut samples);
             assert!(samples.iter().any(|x| *x != 0));
             assert!(!signatures.contains(&samples));
             signatures.push(samples);
+        }
+    }
+    #[test]
+    fn songs_loop_and_change() {
+        let mut m = Mixer::new(cfg(), false);
+        let mut buf = vec![0; 2000];
+        m.mix(&mut buf);
+        assert!(buf.iter().all(|x| *x == 0), "silent until a song is ready");
+        for k in 0..2 {
+            m.apply(Message::Song(k, vec![9000 + 9000 * k as i16; 600].into()))
+        }
+        m.mix(&mut buf);
+        assert!(
+            buf.iter().all(|x| (3000..3120).contains(x)),
+            "no gap in the loop"
+        );
+        m.apply(Message::Word(vec![0; 90000].into(), 0));
+        m.mix(&mut buf);
+        assert!(buf[1999] < 800, "speech stays in front");
+        m.apply(Message::Hush);
+        m.apply(Message::Set(Settings { level: 1, ..cfg() }));
+        m.mix(&mut vec![0; RATE as usize * 2]);
+        m.mix(&mut buf);
+        assert_eq!(m.song, 1);
+        assert!(buf.iter().all(|x| (6000..6240).contains(x)));
+    }
+    #[test]
+    fn song_files() {
+        // The songs ship in the release packages, not in the repository.
+        for name in SONGS {
+            let file = crate::bank::root().join(format!("musik/{name}.ogg"));
+            if file.exists() {
+                let clip = song(&file).unwrap();
+                assert!(clip.len() as u32 > RATE * 2 * 15, "{name}");
+                assert!(clip[clip.len() - 2000..].iter().any(|x| *x != 0));
+            }
         }
     }
     #[test]
@@ -692,11 +795,14 @@ mod tests {
     #[ignore = "explicit Windows output test using only zero samples"]
     fn windows_silence() {
         let mut device = Output::open().expect("perangkat audio");
-        let mut m = Mixer::new(Settings {
-            music: false,
-            effects: false,
-            ..cfg()
-        });
+        let mut m = Mixer::new(
+            Settings {
+                music: false,
+                effects: false,
+                ..cfg()
+            },
+            true,
+        );
         let mut count = 0;
         for j in 0..35 {
             let before = device.next;

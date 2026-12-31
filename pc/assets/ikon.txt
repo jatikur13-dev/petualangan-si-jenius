@@ -1,0 +1,40 @@
+Gambar kecil untuk kartu mode, kartu kecepatan, dan lobi. Kanvas 120 x 104, urut seperti ICONS di paint.rs.
+
+<g id="jam">
+<rect x="50" y="0" width="20" height="14" rx="4" fill="#164880"/><path fill="#164880" d="M92 14L104 26 96 34 84 22Z"/>
+<circle cx="60" cy="58" r="46" fill="#164880"/><circle cx="60" cy="58" r="36" fill="#fff"/><path fill="#6cebc1" d="M60 58V22A36 36 0 1 1 24 58Z"/>
+<path fill="none" stroke="#13355c" stroke-width="7" stroke-linecap="round" d="M60 34V58L76 68"/><circle cx="60" cy="58" r="6" fill="#ff6256"/>
+</g>
+
+<g id="kilat">
+<path fill="#e8590c" d="M76 4L20 62H52L40 104 106 40H70Z"/><path fill="#fff" d="M70 0L16 58H50L38 96 100 36H64Z"/><path fill="#ffdd57" d="M64 12L30 53H57L50 80 86 41H56Z"/>
+</g>
+
+<g id="hati">
+<path fill="#c92a4b" d="M60 104C2 66-2 18 32 12C48 9 58 22 60 32C62 22 72 9 88 12C122 18 118 66 60 104Z"/><path fill="#ff5d7a" d="M60 96C10 62 4 24 34 18C50 15 58 28 60 38C62 28 70 15 86 18C116 24 110 62 60 96Z"/><path fill="#fff" d="M24 44Q22 30 36 28Q42 28 40 33Q32 35 31 45Q26 50 24 44Z"/>
+</g>
+
+<g id="kura">
+<g fill="#8fdc6a"><path d="M20 80H40V96Q30 102 20 96ZM72 80H92V96Q82 102 72 96Z"/><circle cx="104" cy="56" r="15"/><path d="M84 62H104V74H84Z"/><path d="M12 76L2 84 16 84Z"/></g>
+<path fill="#1f7d46" d="M8 82Q8 26 55 26T102 82Q55 92 8 82Z"/><path fill="#43cf7c" d="M42 34H68L78 56 66 78H44L32 56Z"/><path fill="none" stroke="#43cf7c" stroke-width="6" d="M32 56H12M78 56H97M44 78L38 86M66 78L72 86"/>
+<circle cx="109" cy="52" r="4" fill="#13355c"/><path fill="none" stroke="#13355c" stroke-width="3" stroke-linecap="round" d="M106 62Q111 65 115 60"/>
+</g>
+
+<g id="kelinci">
+<g fill="#fff"><path d="M38 52Q18 4 36 0Q54 2 54 46ZM82 52Q102 4 84 0Q66 2 66 46Z"/><path d="M60 38Q100 38 100 72Q100 104 60 104Q20 104 20 72Q20 38 60 38Z"/></g>
+<path fill="#ff9fb8" d="M41 42Q30 12 37 9Q46 12 48 40ZM79 42Q90 12 83 9Q74 12 72 40Z"/><g fill="#13355c"><circle cx="44" cy="66" r="6"/><circle cx="76" cy="66" r="6"/></g><g fill="#ffc2d2"><circle cx="34" cy="80" r="8"/><circle cx="86" cy="80" r="8"/></g>
+<path fill="#ff6b8e" d="M53 74H67L60 82Z"/><path fill="none" stroke="#13355c" stroke-width="4" stroke-linecap="round" d="M60 82V86M50 86Q55 92 60 86Q65 92 70 86"/>
+</g>
+
+<g id="roket">
+<g transform="rotate(38 60 52)"><path fill="#ffb225" d="M46 84H74L60 116Z"/><path fill="#fff0a8" d="M53 84H67L60 100Z"/><path fill="#c92a4b" d="M42 54L20 82V96L46 82ZM78 54L100 82V96L74 82Z"/><path fill="#fff" d="M60-6Q92 30 78 86H42Q28 30 60-6Z"/><path fill="#d3dff0" d="M63-3Q92 30 78 86H67Q76 36 63-3Z"/><path fill="#ff5d7a" d="M60-6Q75 10 80 32H40Q45 10 60-6Z"/><circle cx="60" cy="52" r="11" fill="#4fc6e6" stroke="#164880" stroke-width="5"/></g>
+</g>
+
+<g id="stik">
+<path fill="#13355c" d="M34 18H86Q106 18 113 58Q119 92 101 94Q91 94 80 76H40Q29 94 19 94Q1 92 7 58Q14 18 34 18Z"/>
+<path fill="#fff" d="M29 34H37V42H45V50H37V58H29V50H21V42H29Z"/><g><circle cx="86" cy="34" r="6" fill="#ffd23f"/><circle cx="86" cy="58" r="6" fill="#4fdc9a"/><circle cx="74" cy="46" r="6" fill="#62c4ff"/><circle cx="98" cy="46" r="6" fill="#ff7f8c"/></g>
+</g>
+
+<g id="ketik">
+<rect x="2" y="24" width="116" height="62" rx="13" fill="#13355c"/><g fill="#fff"><rect x="13" y="34" width="14" height="12" rx="3"/><rect x="33" y="34" width="14" height="12" rx="3"/><rect x="53" y="34" width="14" height="12" rx="3"/><rect x="73" y="34" width="14" height="12" rx="3"/><rect x="93" y="34" width="14" height="12" rx="3"/><rect x="13" y="52" width="14" height="12" rx="3"/><rect x="93" y="52" width="14" height="12" rx="3"/><rect x="33" y="52" width="54" height="12" rx="3"/></g><rect x="33" y="70" width="54" height="8" rx="3" fill="#6cebc1"/>
+</g>

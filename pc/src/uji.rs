@@ -1,7 +1,7 @@
 use crate::{
     app::*,
     bank::*,
-    pads::{Key, Key::*, Pads},
+    pads::{Key::*, Pads},
 };
 #[test]
 fn foto_geografi() {
@@ -27,15 +27,16 @@ pub fn duel() -> Result<(), String> {
         (43, "Dongle".into()),
         (65, "BT".into()),
     ]);
-    g.pads(vec![(43, A), (1, A)]);
+    g.pads(vec![(1, A), (43, Left), (1, Left)]);
     assert_eq!(g.seats, [Some(43), None]);
-    g.pads(vec![(43, A), (65, A)]);
+    g.pads(vec![(65, Right)]);
     assert_eq!(g.seats, [Some(43), Some(65)]);
-    g.pads(vec![(65, Left), (43, Start)]);
+    g.pads(vec![(65, Down), (43, Start)]);
     assert_eq!(g.page, Page::Lobby);
     g.pads(vec![(65, Start)]);
     assert_eq!(g.grade, [4, 6]);
     assert_eq!(g.page, Page::Play);
+    g.advance(5.);
     for _ in 0..100 {
         assert_ne!(g.player[0].q.id, g.player[1].q.id);
         g.pads(vec![(1, A), (43, Right), (65, Down), (65, Right)]);
@@ -61,9 +62,10 @@ pub fn duel() -> Result<(), String> {
         (88, "BT".into()),
     ]);
     g.advance(1.1);
-    g.pads(vec![(88, A)]);
+    g.pads(vec![(88, Left), (88, Right)]);
     g.pads(vec![(88, Rt), (88, Start)]);
     assert_eq!(g.page, Page::Play);
+    g.advance(5.);
     g.pads(vec![(65, A), (88, Y)]);
     assert_eq!(g.player[1].chosen, Some(3));
     let total = g.player[0].total;
@@ -98,6 +100,7 @@ fn listening_duel() {
     g.kb = true;
     g.course = LISTEN;
     g.start();
+    g.advance(5.);
     assert_eq!(g.page, Page::Play);
     assert!(g.cue().is_none());
     g.advance(0.55);
@@ -128,6 +131,7 @@ fn shuffle_restart() {
     let mut seen = std::collections::HashSet::new();
     for _ in 0..5 {
         g.start();
+        g.advance(5.);
         for _ in 0..50 {
             assert!(seen.insert(g.player[0].q.id.clone()));
             g.answer(0, Some(0));
@@ -141,6 +145,7 @@ fn waktu() {
     g.course = 1;
     g.mode = ModeKind::Challenge;
     g.start();
+    g.advance(5.);
     for _ in 0..15 {
         g.answer(0, Some(g.player[0].q.correct));
         g.advance(0.4)
@@ -152,6 +157,7 @@ fn waktu() {
     assert_eq!(g.player[0].time, 179.);
     g.mode = ModeKind::Survival;
     g.start();
+    g.advance(5.);
     for l in (0..3).rev() {
         g.advance(19.9);
         assert_eq!(g.player[0].lives, l + 1);
@@ -172,6 +178,7 @@ fn duel_stik(mode: ModeKind) -> Game {
     g.seats = [Some(1), Some(2)];
     g.start();
     assert_eq!(g.page, Page::Play);
+    g.advance(5.);
     g
 }
 #[test]
@@ -206,8 +213,8 @@ fn stik_lepas_tidak_membatalkan_duel() {
         assert!(g.resume);
     }
     g.device_update(vec![(1, "P1".into()), (3, "P2".into())]);
-    g.pads(vec![(3, A)]);
-    g.pads(vec![(1, Start)]);
+    g.pads(vec![(3, Right)]);
+    g.pads(vec![(1, Start), (1, Right), (1, Up)]);
     assert_eq!(g.page, Page::Lobby);
     g.pads(vec![(3, Start)]);
     assert_eq!(g.page, Page::Play);
@@ -232,6 +239,7 @@ fn jeda_menahan_tombol_lawan() {
     assert_eq!(g.seats, [Some(1), Some(2)]);
     // Resuming by mouse must not leave the answer keys dead.
     g.activate(0);
+    g.advance(3.);
     g.pads(vec![(1, A)]);
     assert_eq!(g.player[0].chosen, Some(0));
     g.step(vec![(2, Start)], 0.016);
@@ -355,18 +363,17 @@ fn semua_layar_dengan_stik() {
         }
         assert_eq!(g.page, Page::Lobby);
         press(&mut g, one, A);
+        press(&mut g, one, Left);
         assert_eq!((g.page, g.seats), (Page::Lobby, [Some(one), None]));
-        press(&mut g, two, A);
-        // A double press on joining must not skip the choice of grade.
-        press(&mut g, two, A);
-        assert_eq!((g.page, g.seats), (Page::Lobby, [Some(one), Some(two)]));
         press(&mut g, two, Right);
+        assert_eq!((g.page, g.seats), (Page::Lobby, [Some(one), Some(two)]));
+        press(&mut g, two, Up);
         assert_eq!(g.grade, [4, 5]);
-        g.advance(0.6);
         press(&mut g, one, A);
         assert_eq!((g.page, g.sure), (Page::Lobby, [true, false]));
         press(&mut g, two, A);
         assert_eq!(g.page, Page::Play);
+        g.advance(5.);
         press(&mut g, one, Down);
         press(&mut g, two, Up);
         press(&mut g, one, A);
@@ -405,7 +412,7 @@ fn hanya_stik_terkunci_yang_bermain() {
     let list: Vec<_> = (1..=4).map(|id| (id, format!("Stik {id}"))).collect();
     for (one, two) in [(2, 3), (2, 4), (4, 1)] {
         let others: Vec<u32> = (0..=4).filter(|id| ![one, two].contains(id)).collect();
-        let all = |keys: &[Key]| -> Vec<_> {
+        let all = |keys: &[crate::pads::Key]| -> Vec<_> {
             let pairs = others
                 .iter()
                 .flat_map(|&id| keys.iter().map(move |&k| (id, k)));
@@ -416,31 +423,32 @@ fn hanya_stik_terkunci_yang_bermain() {
         for key in [Down, A, Right, A, A] {
             g.pads(vec![(others[1], key)])
         }
-        // The stick that worked the menu takes P1 by accident.
-        g.pads(vec![(others[1], A)]);
-        g.pads(vec![(one, A)]);
-        g.step(vec![(one, A)], 0.6);
-        g.pads(vec![(one, A)]);
+        // The stick that worked the menu cannot join by pressing A too often.
+        g.pads(vec![(others[1], A), (others[1], Start)]);
+        assert_eq!((g.page, g.seats), (Page::Lobby, [None; 2]));
+        g.pads(vec![(others[1], Left)]);
+        g.pads(vec![(one, Right), (one, A)]);
         assert_eq!(g.seats, [Some(others[1]), Some(one)]);
         assert_eq!(g.sure, [false, true]);
-        // The right one finds the lobby full, frees that seat and joins.
-        g.pads(vec![(two, A)]);
+        // The right one finds that side taken, frees it and joins.
+        g.pads(vec![(two, Left)]);
         assert_eq!(g.seats, [Some(others[1]), Some(one)]);
         g.pads(vec![(others[2], Y)]);
         assert_eq!(g.seats, [Some(others[1]), Some(one)]);
-        g.pads(vec![(two, A)]);
-        g.pads(vec![(two, Y)]);
-        g.pads(vec![(two, A)]);
+        g.pads(vec![(two, Right), (two, Y)]);
+        assert_eq!(g.seats, [Some(others[1]), Some(one)]);
+        g.pads(vec![(two, Left), (two, Y), (two, Left)]);
         assert_eq!(g.seats, [Some(two), Some(one)]);
         // A refused keyboard has no Y, and mashing A then B must not evict anyone.
         for key in [A, B, A, B] {
             g.keyboard(key)
         }
         // Nobody else can start, leave or clear a confirmed seat.
-        g.pads(all(&[Y, B, Start, View, Down, A]));
+        g.pads(all(&[Y, B, Start, View, Down, A, Right, Y]));
         assert_eq!((g.page, g.seats), (Page::Lobby, [Some(two), Some(one)]));
         g.pads(vec![(two, Start)]);
         assert_eq!(g.page, Page::Play);
+        g.advance(5.);
         for _ in 0..3 {
             g.step(all(&[Down, A, B, X, Y, Start, View, Lb, Rb, Lt]), 0.016);
             for key in [Down, A, B, Start] {
@@ -463,10 +471,12 @@ fn hanya_stik_terkunci_yang_bermain() {
         g.keyboard(A);
         assert_eq!((g.page, g.sel), (Page::Pause, 0));
         g.pads(vec![(two, A)]);
+        g.advance(3.);
         g.pads(vec![(two, A), (one, Down), (one, A)]);
         assert_eq!([g.player[0].chosen, g.player[1].chosen], [Some(0), Some(1)]);
     }
 }
+#[cfg(test)]
 fn solo(id: u32) -> Game {
     let mut g = Game::new(root());
     g.device_update(vec![
@@ -485,12 +495,13 @@ fn solo(id: u32) -> Game {
         }
     }
     assert_eq!((g.page, g.seats), (Page::Play, [Some(id), None]));
+    g.advance(5.);
     g
 }
 #[test]
 fn main_sendiri_hanya_stik_pemulai() {
     for (own, other) in [(8, 7), (7, 8), (7, KEYBOARD), (KEYBOARD, 7)] {
-        let press = |g: &mut Game, id: u32, key: Key| {
+        let press = |g: &mut Game, id: u32, key: crate::pads::Key| {
             if id == KEYBOARD {
                 g.keyboard(key)
             } else {
@@ -507,6 +518,7 @@ fn main_sendiri_hanya_stik_pemulai() {
         press(&mut g, other, A);
         assert_eq!(g.page, Page::Pause);
         press(&mut g, own, A);
+        g.advance(3.);
         press(&mut g, own, A);
         assert_eq!((g.page, g.player[0].total), (Page::Play, 1));
         // Off the question any stick may start the next round, and then owns it.
@@ -530,25 +542,70 @@ fn stik_mode_keyboard_bisa_duel() {
         g.activate(1);
         g.activate(1);
         g.activate(0);
-        let press = |g: &mut Game, id: u32, key: Key| match id {
+        let press = |g: &mut Game, id: u32, key: crate::pads::Key| match id {
             KEYBOARD => g.keyboard(key),
             _ => g.pads(vec![(id, key)]),
         };
         let second = KEYBOARD + 7 - first;
-        for id in [first, second] {
-            press(&mut g, id, A)
-        }
+        press(&mut g, first, Left);
+        press(&mut g, second, Right);
         assert_eq!(g.seats, [Some(first), Some(second)]);
-        g.advance(0.6);
         for id in [first, second] {
             press(&mut g, id, A)
         }
         assert_eq!(g.page, Page::Play);
+        g.advance(5.);
         g.pads(vec![(5, Down), (5, A), (5, Start)]);
         press(&mut g, KEYBOARD, A);
         let at = |id| g.seats.iter().position(|s| *s == Some(id)).unwrap();
         assert_eq!(g.player[at(KEYBOARD)].total, 1);
         assert_eq!((g.page, g.player[at(7)].total), (Page::Play, 0));
+    }
+}
+/// A sign without a shape in the game fonts would reach children as an empty box.
+#[test]
+fn semua_huruf_bank_punya_bentuk() {
+    let face = |f| ttf_parser::Face::parse(f, 0).unwrap();
+    let faces = [
+        face(include_bytes!("../assets/LilitaOne0.ttf").as_slice()),
+        face(include_bytes!("../assets/Nunito0.ttf")),
+    ];
+    let jawa = face(include_bytes!("../assets/NotoSansJavanese.ttf"));
+    let mut seen = std::collections::BTreeSet::new();
+    for folder in std::fs::read_dir(root().join("bank")).unwrap() {
+        let folder = folder.unwrap().path();
+        if folder.is_dir() {
+            for file in std::fs::read_dir(folder).unwrap() {
+                seen.extend(
+                    std::fs::read_to_string(file.unwrap().path())
+                        .unwrap()
+                        .chars(),
+                )
+            }
+        }
+    }
+    assert!(seen.len() > 90);
+    for c in seen.into_iter().filter(|c| !c.is_control()) {
+        // Art::line draws the arrow itself.
+        let ok = match c {
+            '→' => true,
+            '\u{a980}'..='\u{a9df}' => jawa.glyph_index(c).is_some(),
+            _ => faces.iter().all(|f| f.glyph_index(c).is_some()),
+        };
+        assert!(ok, "{c} U+{:04X}", c as u32)
+    }
+}
+#[test]
+fn contekan_hanya_di_bab_aksara() {
+    let mut g = solo(1);
+    for (course, chapter, crib) in [
+        (JAWA, 1, true),
+        (JAWA, 0, false),
+        (JAWA, 2, false),
+        (1, 1, false),
+    ] {
+        (g.course, g.chapter) = (course, chapter);
+        assert_eq!(g.crib(), crib)
     }
 }
 /// People download from the front page. It must offer the version being built.
@@ -606,4 +663,96 @@ fn bantuan_sekali_tiap_permainan() {
     g.finish();
     g.start();
     assert_eq!(g.player[0].aid, [true; 3]);
+}
+/// Presses left over from the lobby must never answer the first question.
+#[test]
+fn hitungan_mundur_menahan_tombol() {
+    for duel in [false, true] {
+        let mut g = Game::new(root());
+        (g.duel, g.course) = (duel, LISTEN);
+        g.device_update(vec![(1, "P1".into()), (2, "P2".into())]);
+        g.seats = [Some(1), Some(2)];
+        g.alt = [true, false];
+        g.start();
+        let mash = |g: &mut Game| {
+            for key in [A, B, X, Y, Down, Lb, Rb, Lt] {
+                g.pads(vec![(1, key), (2, key)])
+            }
+            g.answer(0, Some(0));
+            assert!(g.cue().is_none());
+            let p = &g.player[0];
+            assert_eq!((p.total, p.cursor, p.aid), (0, 0, [true; 3]));
+            assert_eq!(p.time, g.seconds());
+        };
+        let mut seen = vec![];
+        g.sfx.clear();
+        while g.count > 0. {
+            mash(&mut g);
+            seen.push(g.count.ceil() as u32);
+            g.advance(0.1)
+        }
+        seen.dedup();
+        assert_eq!(seen, [5, 4, 3, 2, 1]);
+        assert_eq!(g.sfx, ["count", "count", "count", "count", "go"]);
+        // Going on after a pause counts from three, and START still pauses.
+        g.pads(vec![(1, Start)]);
+        g.advance(1.1);
+        g.pads(vec![(1, A)]);
+        assert_eq!((g.page, g.count), (Page::Play, 3.));
+        mash(&mut g);
+        g.pads(vec![(1, Start)]);
+        assert_eq!(g.page, Page::Pause);
+        g.back();
+        g.advance(3.);
+        g.pads(vec![(1, A)]);
+        assert_eq!(g.player[0].chosen, Some(0));
+    }
+}
+/// Any stick picks either side. Two confirmed players start the countdown.
+#[test]
+fn pilih_sisi() {
+    for (one, two) in [(1, 2), (2, 1), (4, 3), (KEYBOARD, 3), (3, KEYBOARD)] {
+        let mut g = Game::new(root());
+        (g.duel, g.course) = (true, 1);
+        g.device_update((1..=4).map(|id| (id, format!("Stik {id}"))).collect());
+        g.goto(Page::Lobby);
+        let mut press = |id, key| {
+            g.pads(vec![(id, key)]);
+            (g.page, g.seats, g.sure, g.grade)
+        };
+        press(two, Right);
+        // Over the middle to the other side, and back again.
+        press(one, Left);
+        assert_eq!(press(two, Left).1, [Some(one), None]);
+        assert_eq!(press(two, Left).1, [Some(one), None]);
+        press(one, Right);
+        press(one, Right);
+        press(two, Left);
+        assert_eq!(press(two, Left).1, [Some(two), Some(one)]);
+        press(one, Left);
+        press(two, Right);
+        press(two, Right);
+        assert_eq!(press(one, Left).1, [Some(one), Some(two)]);
+        // Confirming fixes the side and the grade until B opens them again.
+        press(two, A);
+        press(two, Up);
+        assert_eq!(press(two, Left).3, [4, 4]);
+        press(two, B);
+        assert_eq!(press(two, Up).3, [4, 5]);
+        press(two, A);
+        let end = press(one, A);
+        assert_eq!(end.0, Page::Play);
+        assert_eq!((end.1, end.2), ([Some(one), Some(two)], [true; 2]));
+        assert_eq!(g.count, 5.);
+    }
+    // An empty lobby still offers its buttons to any stick.
+    let mut g = Game::new(root());
+    g.duel = true;
+    g.goto(Page::Lobby);
+    g.pads(vec![(1, Down), (1, A)]);
+    assert!(g.kb && g.page == Page::Play);
+    g.goto(Page::Lobby);
+    g.reset_seats();
+    g.pads(vec![(1, Up), (1, A)]);
+    assert!(g.switch);
 }

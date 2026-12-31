@@ -1,24 +1,26 @@
-PETUALANGAN SI JENIUS 5.0.4    |    PC WINDOWS x64
+PETUALANGAN SI JENIUS 5.1.0    |    PC WINDOWS x64
 
 MULAI
 Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.
 Jika memilih ZIP portabel, ekstrak seluruh folder lalu buka Petualangan-Si-Jenius.exe.
-Biarkan SDL3.dll, assets, audio, dan bank bersama EXE. Game bisa dimainkan luring.
+Biarkan SDL3.dll, assets, audio, musik, dan bank bersama EXE. Game bisa dimainkan luring.
 Pembaruan dilakukan manual. Pemasang tidak mengganti instalasi lama.
 Nomor versi tampil di pojok kiri atas menu. Pastikan yang dibuka versi terbaru.
 
 DUEL DENGAN DUA STIK
 1. Pilih Duel 2 pemain, pelajaran, lalu mode bermain.
-2. Lobi menampilkan semua stik yang terbaca sebagai Stik 1, Stik 2, dan seterusnya.
-   Tekan tombol apa saja untuk melihat stikmu nomor berapa.
-3. P1 menekan A atau START untuk masuk, lalu P2 di stik lain. Bebas stik nomor berapa.
+2. Layar Pilih sisi memberi satu baris untuk setiap stik yang terbaca.
+   Baris stik yang terakhir ditekan menyala kuning, jadi stikmu mudah dicari.
    Stik yang mengirim tombol keyboard tampil sebagai Keyboard dan tetap bisa ikut.
-4. Kiri atau kanan memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
-   Atas atau bawah memilih tombol di bawah panel, A menekannya.
-5. Setiap pemain menekan A atau START sekali lagi di stiknya sampai muncul TERKUNCI.
-   Duel mulai setelah keduanya terkunci. Stik lain tidak bisa ikut campur.
-   Salah stik? Tekan B di stik itu untuk keluar. Jika kursi penuh, tekan A lalu Y
-   atau segitiga di stikmu untuk mengosongkan kursi yang belum terkunci, lalu A.
+3. Geser stik ke kiri untuk menjadi P1 atau ke kanan untuk menjadi P2.
+   Bebas stik nomor berapa. Geser balik untuk kembali ke tengah atau pindah sisi.
+4. Atas atau bawah memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
+5. Tekan A atau START sampai muncul SIAP. B membatalkannya.
+   Begitu kedua pemain siap, hitungan 5, 4, 3, 2, 1 langsung berjalan.
+   Tombol tidak menjawab apa pun selama hitungan. Stik lain tidak bisa ikut campur.
+   Sisi dipakai stik yang salah? Geser ke sisi itu, lalu tekan Y atau segitiga
+   untuk mengosongkannya selama belum SIAP.
+Selama belum ada yang memilih sisi, atas atau bawah memilih tombol di bawah daftar.
 
 ROG ALLY     Pilih Gamepad Mode di Command Center agar semua tombol terbaca sebagai stik.
              Dalam mode Desktop, Ally mengirim tombol keyboard. Ia tetap bisa masuk
@@ -34,12 +36,13 @@ BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 d
              Setiap bantuan hanya sekali per pemain dalam satu permainan, lalu hilang.
              LT tidak ada di Survival. START untuk jeda.
 
-Jika stik terputus, waktu berhenti. Tekan A di stik pengganti, lalu A lagi untuk mengunci.
+Jika stik terputus, waktu berhenti. Geser stik pengganti ke sisi yang kosong, lalu tekan A.
 Untuk mengakhiri duel yang terputus, pilih Akhiri duel di lobi.
 Saat duel dijeda, terputus atau selesai, stik, panah dan Enter diabaikan satu detik.
-Salah memilih stik? Buka Jeda > Ganti stik. Masuk lagi tanpa mengulang nilai.
+Mau bertukar stik atau sisi? Buka Jeda > Ganti stik. Nilai tidak terulang dari nol.
+Setelah jeda, permainan berlanjut dengan hitungan 3, 2, 1.
 Jika satu stik hilang, cek nama dan pembaca di lobi. Gunakan SDL3 untuk stik campuran.
-Ganti pembaca mengosongkan kursi. XInput hanya melihat perangkat yang mendukungnya.
+Tombol Pembaca menggantinya dan mengosongkan kedua sisi. XInput hanya melihat perangkat yang mendukungnya.
 
 GURU DAN KEYBOARD
 Klik Jeda atau tekan Spasi untuk membantu, menyambungkan ulang atau melihat hasil.
@@ -47,7 +50,7 @@ Saat duel stik, klik pilihan untuk menunjuk jawaban. Tombol keyboard selain Spas
 diabaikan karena ROG Ally mode Desktop mengirim tombolnya sebagai keyboard.
 Hanya stik yang terdaftar bisa mengirim jawaban. Kursor muncul saat mouse digerakkan.
 Saat main sendiri, hanya stik atau keyboard yang memulai permainan yang berfungsi.
-Tanpa stik, pilih Main pakai keyboard di lobi. P1 memakai A–D dan P2 memakai 1–4.
+Tanpa stik, pilih Main di keyboard di layar Pilih sisi. P1 memakai A–D dan P2 memakai 1–4.
 Saat bermain sendiri, klik jawaban, tekan A–D, atau gunakan arah dan Enter.
 F11 mengubah layar penuh. F2 di menu mengubah gaya stik P1.
 
@@ -61,10 +64,16 @@ Listening    Kata bahasa Inggris diputar dan diulang otomatis. Saat duel,
              perhatikan tanda P1 atau P2 di panel hijau. Suara bergantian.
 Peta Buta    Pilih huruf sesuai titik kecil di ujung garis. Kompas menunjukkan utara.
 Bahasa Jawa  Buka Pepak dari pilihan bab untuk membaca contoh aksara dan pasangan.
+             Di bab Aksara Jawa, contekan aksara, pasangan dan sandhangan selalu tampil
+             di atas soal. Lingkaran putus-putus adalah tempat huruf sebelumnya.
 
 Jawaban benar mendapat 100 poin. Setiap 5 jawaban benar beruntun mendapat bonus 250.
 Setiap 10 jawaban benar, soal berikutnya adalah Boss bernilai 500 poin. Angka di
 samping mahkota menunjukkan berapa jawaban benar lagi menuju Boss.
 Dari hasil akhir, buka Pembahasan masing-masing pemain.
 Tombol arah menampilkan kesalahan berikutnya dan penjelasannya.
+
+MUSIK
+Empat lagu: menu, main sendiri, duel, dan 30 detik terakhir.
+Created in collaboration with ElevenLabs.
 

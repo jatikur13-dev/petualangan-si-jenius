@@ -1,5 +1,5 @@
 use crate::paint::{BLUE, PINK};
-use crate::{app::*, bank::*, paint::*};
+use crate::{app::*, bank::*, pads::Key, paint::*};
 use macroquad::prelude::*;
 use Page::*;
 fn banner(a: &Art, s: &str) {
@@ -9,6 +9,21 @@ fn banner(a: &Art, s: &str) {
 fn tip(a: &Art, s: &str) {
     round(center(640., 655., 1080., 48.), 24., col(INK));
     a.label(s, 640., 654., 1044., 22., PAPER)
+}
+pub const SIDES: [u32; 2] = [SKY, PINK];
+/// Card of one player, with the stick that is held.
+pub fn player(a: &Art, g: &Game, i: usize, r: Rect) {
+    panel(r, PAPER);
+    round(rect(r.x, r.y, r.w, 80.), 25., col(SIDES[i]));
+    draw_rectangle(r.x, r.y + 40., r.w, 40., col(SIDES[i]));
+    let y = r.y + 40.;
+    a.label(["P1", "P2"][i], r.x + 62., y, 100., 54., INK);
+    let id = g.seats[i].unwrap_or(KEYBOARD);
+    a.icon(
+        if id == KEYBOARD { "ketik" } else { "stik" },
+        center(r.x + 146., y, 62., 56.),
+    );
+    a.label(&g.stick(id), r.x + 246., y, 146., 30., INK)
 }
 pub fn menu(g: &mut Game, a: &Art, reader: &str) {
     let mut click = None;
@@ -29,6 +44,15 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                     a.label(s, x + dx, y + dy + h, 626., size, INK)
                 }
                 a.label(s, x, y + dy, 626., size, c)
+            }
+            // The islands of the game drift past behind the owl.
+            for k in 0..12 {
+                let far = 12. * 330.;
+                let at = (k as f32 * 330. - a.t * 16.).rem_euclid(far) + a.bounds.x - 200.;
+                if at < a.bounds.x + a.bounds.w + 200. {
+                    let y = 536. + 5. * (a.t + k as f32).sin();
+                    a.island(k, center(at, y, 190., 166.))
+                }
             }
             a.buddy(center(x, 451., 365., 311.));
             for (x, y, r) in [(196., 376., 23.), (570., 459., 31.), (246., 534., 15.)] {
@@ -61,44 +85,51 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             tip(a,&format!("{} stik terdeteksi    /    A atau Enter untuk pilih    /    RT atau R2    •    {}",g.devices.len(),style(g.alt[0])));
         }
         Grade | Mode | Level => {
-            let (name, labels, desc) = match g.page {
+            let (name, labels, desc, icons) = match g.page {
                 Grade => (
                     "Kamu kelas berapa?",
-                    ["Kelas 4", "Kelas 5", "Kelas 6"],
+                    ["4", "5", "6"],
                     ["Mulai menjelajah", "Siap naik tingkat", "Uji kemampuanmu"],
+                    [""; 3],
                 ),
                 Mode => (
-                    "Pilih mode bermain",
+                    "Mau main yang mana?",
                     MODE_NAMES,
                     [
                         "5 menit tanpa batas soal",
                         "Benar +1 dtk, salah -3 dtk",
                         "3 nyawa, 20 dtk tiap soal",
                     ],
+                    ["jam", "kilat", "hati"],
                 ),
                 _ => (
                     "Seberapa cepat kamu?",
                     LEVELS,
                     ["3 menit", "2 menit", "1 menit"],
+                    ["kura", "kelinci", "roket"],
                 ),
             };
             banner(a, name);
-            a.buddy(center(640., 211., 176., 149.));
             for k in 0..3 {
                 let x = 255. + 385. * k as f32;
-                let c = [MINT, SUN, PINK][k];
-                let r = center(x, 408., 339., 188.);
-                btn(k, r, "", c, 32.);
-                a.label(labels[k], x, 389., 315., 43., INK);
-                a.label(desc[k], x, 451., 310., 23., BLUE);
-                for i in 0..=k {
-                    star(
-                        x + (i as f32 - k as f32 / 2.) * 36.,
-                        341.,
-                        18.,
-                        a.t * 0.6,
-                        col(INK),
-                    )
+                // The three grades climb like stairs.
+                let h = if g.page == Grade {
+                    210. + 44. * k as f32
+                } else {
+                    254.
+                };
+                let top = 596. - h;
+                btn(k, rect(x - 168., top, 336., h), "", KEYS[[0, 3, 1][k]], 32.);
+                if g.page == Grade {
+                    a.figure(labels[k], x, top + h * 0.5 - 24., 150., INK)
+                } else {
+                    a.icon(icons[k], center(x, top + 82., 150., 128.));
+                    a.label(labels[k], x, top + 172., 315., 42., INK)
+                }
+                a.label(desc[k], x, 566., 310., 23., INK);
+                // The owl waits on the card that A would open.
+                if g.sel == k {
+                    a.buddy(center(x, top - 58., 160., 136.))
                 }
             }
             tip(
@@ -110,43 +141,104 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 },
             )
         }
-        Course | Chapter => {
-            let jawa = g.page == Chapter;
-            banner(
-                a,
-                if jawa {
-                    "Pepak Bahasa Jawa"
+        Course => {
+            banner(a, "Mau berlayar ke mana?");
+            let spot = |k: usize| {
+                let (row, line) = (k % 4, k / 4);
+                vec2(
+                    640. + (row as f32 - 1.5) * 300.,
+                    194. + line as f32 * 160. + [0., -12., 8., -5.][(row + line) % 4],
+                )
+            };
+            // A dotted route winds past every island.
+            let route = [0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11];
+            for pair in route.windows(2) {
+                let (from, to) = (spot(pair[0]), spot(pair[1]));
+                let n = (from.distance(to) / 19.) as usize;
+                for k in 0..n {
+                    let p = from.lerp(to, k as f32 / n as f32);
+                    draw_circle(p.x, p.y + 50., 3.6, clear(SNOW, 0.75))
+                }
+            }
+            for k in 0..12 {
+                let p = spot(k);
+                let sel = g.sel == k;
+                let over = center(p.x, p.y, 220., 150.).contains(a.mouse);
+                let bob = 3. * (a.t * 1.6 + k as f32).sin();
+                let s = if sel {
+                    1.2
+                } else if over {
+                    1.08
                 } else {
-                    "Mau belajar apa?"
-                },
-            );
-            let count = if jawa { 7 } else { 12 };
-            let cols = if jawa { 3 } else { 4 };
-            for k in 0..count {
-                let row = k / cols;
-                let col0 = k % cols;
-                let x = if jawa && k == 6 {
-                    640.
-                } else {
-                    640. + (col0 as f32 - (cols - 1) as f32 / 2.) * 289.
+                    1.
                 };
-                let y = 221. + row as f32 * 140.;
-                let c = [MINT, SUN, SKY, PINK, LILAC, PAPER][(k + row) % 6];
-                let label = if jawa { CHAPTERS[k] } else { COURSES[k].1 };
-                btn(k, center(x, y, 261., 105.), "", c, 26.);
-                round(center(x, y - 30., 49., 29.), 14., col(INK));
-                a.label(&format!("{:02}", k + 1), x, y - 31., 42., 19., SNOW);
-                a.label(label, x, y + 12., 238., 29., INK)
+                if sel {
+                    for (d, c) in [(0., 0.35), (22., 0.5)] {
+                        veil(
+                            center(p.x, p.y + 52., 258. - d, 62. - d),
+                            31.,
+                            clear(SUN, c),
+                        )
+                    }
+                }
+                a.island(
+                    k,
+                    center(p.x, p.y + bob - 10. * (s - 1.) * 5., 186. * s, 163. * s),
+                );
+                if sel {
+                    a.buddy(center(p.x + 92., p.y - 26., 84., 71.))
+                }
+                let w = 40. + COURSES[k].1.chars().count() as f32 * 12.5;
+                round(center(p.x, p.y + 78., w + 5., 37.), 18., col(INK));
+                round(
+                    center(p.x, p.y + 77., w, 32.),
+                    16.,
+                    col(if sel { SUN } else { PAPER }),
+                );
+                a.label(COURSES[k].1, p.x, p.y + 76., w - 14., 23., INK);
+                if over && a.down {
+                    click = Some(k)
+                }
             }
             tip(
                 a,
-                if jawa {
-                    "Buka Pepak untuk membaca contoh aksara, pasangan, dan kosakata."
-                } else if g.duel {
-                    "Kelas P1 dan P2 bisa berbeda. Pilih kelas di lobi stik."
+                if g.duel {
+                    "Pilih satu pulau untuk berdua. Sisi dan kelas masing-masing dipilih nanti."
                 } else {
-                    "Gunakan arah stik untuk memilih. Tekan A untuk masuk."
+                    "Gunakan arah stik untuk memilih pulau. Tekan A untuk berlabuh."
                 },
+            );
+        }
+        Chapter => {
+            banner(a, "Pepak Bahasa Jawa");
+            for (k, name) in CHAPTERS.iter().enumerate() {
+                let x = if k == 6 {
+                    640.
+                } else {
+                    290. + (k % 3) as f32 * 350.
+                };
+                let y = 218. + (k / 3) as f32 * 146.;
+                btn(
+                    k,
+                    center(x, y, 322., 112.),
+                    "",
+                    [0xffedc4, 0xf9ca62][k % 2],
+                    26.,
+                );
+                // A Javanese letter marks each chapter. The third one has a long tail.
+                draw_circle(x - 108., y, 40., col(0x4c240e));
+                a.text(
+                    ["ꦲ", "ꦗ", "ꦈ", "ꦮ", "ꦏ", "ꦱ", "ꦥ"][k],
+                    center(x - 108., y, 90., 100.),
+                    if k == 2 { 36. } else { 54. },
+                    0xffd98a,
+                    true,
+                );
+                a.label(name, x + 44., y, 202., 30., INK)
+            }
+            tip(
+                a,
+                "Buka Pepak untuk membaca contoh aksara, pasangan, dan kosakata.",
             );
         }
         Book => {
@@ -202,160 +294,158 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             banner(
                 a,
                 if g.resume {
-                    "Sambungkan kembali stik"
+                    "Pilih sisi lagi"
                 } else {
-                    "Pilih dua stik pemain"
+                    "Pilih sisi"
                 },
             );
             a.label(
                 &format!(
-                    "Versi {}    /    {reader}    /    {} stik terdeteksi    /    {}",
-                    env!("CARGO_PKG_VERSION"),
-                    g.devices.len(),
-                    COURSES[g.course].1
+                    "{} di Pulau {}",
+                    MODE_NAMES[g.mode as usize], COURSES[g.course].1
                 ),
                 640.,
                 121.,
-                1090.,
-                20.,
+                460.,
+                22.,
                 PAPER,
             );
-            let mut sticks: Vec<_> = g.devices.iter().map(|d| d.0).collect();
-            sticks.push(KEYBOARD);
-            let n = sticks.len() as f32;
-            let w = ((1156. - 12. * n) / n).min(236.);
-            for (k, &id) in sticks.iter().enumerate() {
-                let x = 640. + (k as f32 - (n - 1.) / 2.) * (w + 12.);
+            let beat = 0.5 + 0.5 * (a.t * 5.).sin();
+            let rows = g.rows();
+            let step = (396. / rows.len() as f32).min(82.);
+            for (k, &id) in rows.iter().enumerate() {
+                let y = 352. + (k as f32 - (rows.len() as f32 - 1.) / 2.) * step;
+                let h = (step - 14.).min(58.);
                 let seat = g.seats.iter().position(|s| *s == Some(id));
-                let press = g.ping.filter(|p| p.0 == id);
-                if press.is_some() {
-                    round(center(x, 154., w + 8., 42.), 21., col(SUN))
+                let sure = seat.is_some_and(|i| g.sure[i]);
+                veil(center(640., y, 456., h), 29., clear(INK, 0.42));
+                for x in [492., 640., 788.] {
+                    draw_circle(x, y, 5., clear(SNOW, 0.5))
                 }
-                round(
-                    center(x, 154., w, 34.),
-                    17.,
-                    col(seat.map_or(PAPER, |i| [SKY, PINK][i])),
+                let x = 640. + 148. * g.spot.get(&id).copied().unwrap_or(0.);
+                let token = center(x, y, 146., h);
+                // The stick that pressed last glows, so everyone finds their own.
+                if g.ping.is_some_and(|p| p.0 == id) {
+                    round(grow(token, 7.), 34., col(SUN))
+                }
+                panel(
+                    token,
+                    if sure {
+                        MINT
+                    } else {
+                        seat.map_or(PAPER, |i| SIDES[i])
+                    },
                 );
-                let state = seat.map_or("tidak ikut".into(), |i| format!("P{}", i + 1));
-                let key = press.map_or(String::new(), |p| format!("  ({:?})", p.1));
-                a.label(
-                    &format!("{}  {state}{key}", g.stick(id)),
-                    x,
-                    154.,
-                    w - 16.,
-                    19.,
-                    INK,
-                )
+                a.icon(
+                    if id == KEYBOARD { "ketik" } else { "stik" },
+                    center(x - 45., y, 50., h - 8.),
+                );
+                a.label(&g.stick(id), x + 25., y - 1., 86., 23., INK);
+                for (to, turn, dx) in [(0, 2, -1.), (1, 0, 1.)] {
+                    if sure || seat == Some(to) {
+                        continue;
+                    }
+                    let free = seat.is_some() || g.seats[to].is_none();
+                    let c = if free { col(SUN) } else { clear(SNOW, 0.25) };
+                    arrow(x + dx * (92. + 5. * beat), y, 11., turn, c)
+                }
             }
             for i in 0..2 {
-                let x = 342. + 596. * i as f32;
-                let id = g.seats[i];
-                let joined = id.is_some();
-                panel(
-                    center(x, 341., 548., 323.),
-                    if joined { 0xe5fff4 } else { PAPER },
-                );
-                round(
-                    center(x, 218., 221., 48.),
-                    22.,
-                    col(if g.sure[i] {
-                        MINT
-                    } else if joined {
-                        SUN
-                    } else {
-                        SKY
-                    }),
-                );
+                let x = 205. + 870. * i as f32;
+                let r = center(x, 372., 336., 460.);
+                let Some(id) = g.seats[i] else {
+                    veil(r, 28., clear(INK, 0.88));
+                    a.figure(["P1", "P2"][i], x, 300., 130., SIDES[i]);
+                    let dx = [-1., 1.][i];
+                    arrow(x + dx * (10. + 14. * beat), 420., 30., [2, 0][i], col(SUN));
+                    a.label(
+                        ["Geser ke kiri", "Geser ke kanan"][i],
+                        x,
+                        500.,
+                        300.,
+                        32.,
+                        PAPER,
+                    );
+                    continue;
+                };
+                player(a, g, i, r);
+                let name = g.devices.iter().find(|d| d.0 == id);
                 a.label(
-                    &format!(
-                        "P{}   {}",
-                        i + 1,
-                        match (joined, g.sure[i]) {
-                            (true, true) => "TERKUNCI",
-                            (true, _) => "KUNCI DULU",
-                            _ => "BELUM MASUK",
-                        }
-                    ),
+                    name.map_or("Panah dan Enter", |d| &d.1),
                     x,
-                    218.,
-                    218.,
-                    23.,
-                    INK,
-                );
-                let name = g
-                    .devices
-                    .iter()
-                    .enumerate()
-                    .find(|(_, d)| Some(d.0) == id)
-                    .map(|(k, d)| format!("Stik {}   {}", k + 1, d.1))
-                    .or((id == Some(KEYBOARD)).then(|| "Keyboard / stik mode keyboard".into()))
-                    .unwrap_or_else(|| {
-                        if i == 1 && g.seats[0].is_none() {
-                            "Tunggu P1 masuk".into()
-                        } else {
-                            "Tekan A / silang di stikmu".into()
-                        }
-                    });
-                a.label(&name, x, 268., 507., 28., INK);
-                if !g.resume {
-                    btn(4 + i * 2, center(x - 135., 330., 59., 44.), "<", SKY, 27.);
-                    btn(5 + i * 2, center(x + 135., 330., 59., 44.), ">", SKY, 27.)
-                }
-                a.label(&format!("Kelas {}", g.grade[i]), x, 329., 181., 33., INK);
-                btn(
-                    8 + i,
-                    center(x, 400., 402., 53.),
-                    &format!("R2    /    {}", style(g.alt[i])),
-                    if i == 0 { SKY } else { PINK },
-                    22.,
-                );
-                a.label(
-                    match (joined, g.sure[i]) {
-                        (true, true) if g.resume => "Terkunci",
-                        (true, true) => "Terkunci   /   B untuk mengubah",
-                        (true, _) => "A atau START untuk mengunci   /   B untuk keluar",
-                        _ => "Tekan A sekali untuk masuk, sekali lagi untuk mengunci",
-                    },
-                    x,
-                    465.,
-                    478.,
-                    20.,
+                    247.,
+                    300.,
+                    18.,
                     BLUE,
-                )
+                );
+                a.label(&format!("Kelas {}", g.grade[i]), x, 322., 250., 46., INK);
+                if !g.sure[i] {
+                    if !g.resume {
+                        for (k, y, turn) in [(5, 281., 3), (4, 363., 1)] {
+                            btn(k + i * 2, center(x, y, 84., 32.), "", SKY, 20.);
+                            arrow(x, y, 9., turn, col(INK))
+                        }
+                    }
+                    let how = format!("R2   {}", style(g.alt[i]));
+                    btn(8 + i, center(x, 428., 296., 50.), &how, PAPER, 21.);
+                    let w = 280. + 10. * beat;
+                    btn(11 + i, center(x, 518., w, 86.), "A   Siap!", SUN, 40.)
+                } else {
+                    a.label(style(g.alt[i]), x, 392., 296., 24., BLUE);
+                    round(center(x, 496., 296., 106.), 30., col(MINT));
+                    for k in [-1., 1.] {
+                        star(x + k * 116., 496., 17., a.t * 2., col(INK))
+                    }
+                    a.label("SIAP!", x, 494., 200., 60., INK);
+                    if !g.resume {
+                        a.label("B untuk mengubah", x, 574., 296., 21., BLUE)
+                    }
+                }
             }
-            btn(1, center(161., 562., 192., 53.), "Pilih ulang", PAPER, 22.);
-            btn(2, center(379., 562., 205., 53.), "Ganti pembaca", ICE, 21.);
-            btn(
-                0,
-                center(698., 562., 367., 62.),
-                "START    Kunci dan mulai",
-                if g.seats.contains(&None) { ICE } else { SUN },
-                29.,
-            );
-            if g.seats == [None; 2] {
+            if g.seats == [None; 2] || g.resume {
+                let (k, title) = match g.resume {
+                    true => (10, "Akhiri duel"),
+                    _ => (3, "Main di keyboard"),
+                };
+                btn(k, center(528., 596., 208., 44.), title, PAPER, 20.);
                 btn(
-                    3,
-                    center(1063., 562., 281., 53.),
-                    "Main pakai keyboard",
-                    PAPER,
-                    21.,
+                    2,
+                    center(752., 596., 208., 44.),
+                    &format!("Pembaca: {reader}"),
+                    ICE,
+                    20.,
                 )
-            } else if g.resume {
-                btn(10, center(1063., 562., 281., 53.), "Akhiri duel", PINK, 21.)
             }
-            let extra = g.ping.filter(|p| g.outsider(p.0));
-            let full;
+            let side = |key| match key {
+                Key::Left | Key::Lb => Some(0),
+                Key::Right | Key::Rb => Some(1),
+                _ => None,
+            };
+            let waiting = g.ping.filter(|p| !g.seats.contains(&Some(p.0)));
+            let taken = waiting
+                .and_then(|p| side(p.1))
+                .and_then(|i| Some((i, g.seats[i]?)));
             tip(
                 a,
-                match (g.seats, extra) {
-                    ([None, _], _) => "P1, tekan A atau silang di stik yang mau dipakai.",
-                    ([_, None], _) => "P2, tekan A atau silang di stik lain.",
-                    (_, Some((id, _))) => {
-                        let free = if id == KEYBOARD { "" } else { ", atau Y / segitiga di stikmu" };
-                        full = format!("Kursi penuh, {}. Tekan B di stik yang tidak ikut{free}, lalu A.", g.stick(id));
-                        &full
+                &match (waiting, taken) {
+                    (_, Some((i, id))) if g.sure[i] => {
+                        format!("{} sudah siap di sisi P{}. Pilih sisi yang lain.", g.stick(id), i + 1)
                     }
-                    _ => "Cocokkan nomor stik, lalu kedua pemain tekan A atau START. Stik lain tidak bisa ikut campur.",
+                    (_, Some((i, id))) => format!(
+                        "Sisi P{} dipakai {}. Pilih sisi lain, atau tekan Y / segitiga untuk mengosongkannya.",
+                        i + 1,
+                        g.stick(id)
+                    ),
+                    (Some((id, Key::A | Key::Start)), _) => {
+                        format!("{}, geser dulu ke kiri atau ke kanan.", g.stick(id))
+                    }
+                    _ if g.sure[0] != g.sure[1] => {
+                        format!("P{} sudah siap. Tinggal menunggu temannya!", 1 + g.sure[1] as u8)
+                    }
+                    _ if g.resume => {
+                        "Nilai kalian aman. Geser stik ke kiri atau kanan, lalu tekan A untuk lanjut.".into()
+                    }
+                    _ => "Geser stikmu ke kiri atau kanan, pilih kelas dengan atas bawah, lalu tekan A kalau siap.".into(),
                 },
             )
         }
@@ -365,7 +455,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             for (k,(head,desc)) in [
    ("Normal","Pilih A sampai D dengan arah stik. Tekan A Xbox atau silang PS untuk menjawab."),
    ("Alternate","Tekan langsung    A = A / silang       B = B / lingkaran       C = X / kotak       D = Y / segitiga"),
-   ("Duel","Tekan A untuk masuk, pilih kelas, lalu A lagi untuk mengunci stikmu. Stik lain tidak bisa ikut campur."),
+   ("Duel","Geser stik ke kiri untuk jadi P1 atau ke kanan untuk jadi P2, lalu tekan A kalau siap. Stik lain tidak bisa ikut campur."),
    ("Boss","Angka di samping mahkota adalah sisa jawaban benar menuju Boss 500 poin. Tiap 5 benar beruntun, bonus 250."),
    ("Bantuan","LB petunjuk, RB menghapus dua pilihan, LT membekukan waktu. Masing-masing hanya sekali per permainan. LT tidak ada di Survival."),
    ("Keyboard","P1 memakai A B C D, P2 memakai 1 2 3 4. Guru bisa menjeda dengan Spasi. F11 untuk layar penuh."),
@@ -417,11 +507,28 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
                 }
             };
             banner(a, title);
-            a.buddy(center(330., 80., 126., 107.));
+            let best = g
+                .duel
+                .then(|| match g.player[0].score.cmp(&g.player[1].score) {
+                    std::cmp::Ordering::Equal => 2,
+                    std::cmp::Ordering::Greater => 0,
+                    _ => 1,
+                });
             for i in 0..g.n() {
                 let x = if g.duel { 345. + 590. * i as f32 } else { 640. };
                 let p = &g.player[i];
+                if best == Some(i) {
+                    round(grow(center(x, 344., 537., 393.), 12.), 34., col(SUN))
+                }
                 panel(center(x, 344., 537., 393.), PAPER);
+                round(rect(x - 268.5, 147.5, 537., 96.), 25., col(SIDES[i]));
+                draw_rectangle(x - 268.5, 190., 537., 54., col(SIDES[i]));
+                // The winner wears the crown. Alone, the owl celebrates.
+                if best == Some(i) {
+                    a.crown(center(x - 226., 150., 96., 77.))
+                } else if !g.duel {
+                    a.buddy(center(x - 330., 300., 210., 179.))
+                }
                 a.label(
                     &format!("P{}    /    {}", i + 1, p.title()),
                     x,

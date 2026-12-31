@@ -2,21 +2,31 @@
 
 Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kios, atau bedakan bunyi *listen* dan *lesson*. Main sendiri atau berlomba di satu PC dengan dua stik. Kedua pemain bisa memilih kelas berbeda.
 
-## Versi terbaru: 5.0.4
+## Versi terbaru: 5.1.0
 
-**[Pasang di Windows x64 (5.0.4)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.0.4/Petualangan-Si-Jenius-5.0.4-Setup.exe) · [ZIP portabel (5.0.4)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.0.4/Petualangan-Si-Jenius-5.0.4-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
+**[Pasang di Windows x64 (5.1.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.1.0/Petualangan-Si-Jenius-5.1.0-Setup.exe) · [ZIP portabel (5.1.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.1.0/Petualangan-Si-Jenius-5.1.0-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
 
-Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.0.4, unduh lagi dari sini.
+Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.1.0, unduh lagi dari sini.
 
-## Windows 5.0.4 dalam Rust
+## Windows 5.1.0 dalam Rust
 
 ![Duel dua pemain kelas 4 dan 6 dengan peta regional](docs/30-Duel-Rust.png)
 
-Pilih **Duel 2 pemain**, pelajaran dan mode. Lobi memberi nomor pada semua stik yang terbaca. P1 menekan A atau silang untuk masuk, lalu P2 pada stik lain. Kiri dan kanan mengubah kelas. RT atau R2 memilih Normal atau Alternate. Atas dan bawah memilih tombol lobi. Setiap pemain menekan A atau START sekali lagi untuk mengunci stiknya, lalu duel mulai. Stik yang tidak dikunci tidak bisa ikut campur. Saat main sendiri, hanya stik yang memulai permainan yang berfungsi. Setiap pemain memiliki soal, waktu dan skor sendiri. Petunjuk, 50:50 dan beku waktu masing-masing hanya bisa dipakai sekali per permainan.
+Pilih **Duel 2 pemain**, pulau pelajaran dan mode. Di layar **Pilih sisi**, setiap stik punya barisnya sendiri. Geser stik ke kiri untuk menjadi P1 atau ke kanan untuk menjadi P2. Stik nomor berapa pun boleh memilih sisi mana pun. Atas dan bawah mengubah kelas, RT atau R2 memilih Normal atau Alternate, lalu A menyatakan siap. Begitu kedua pemain siap, hitungan 5, 4, 3, 2, 1 dimulai. Tombol tidak menjawab apa pun selama hitungan.
 
-Ada sepuluh bank per kelas, 128 rekaman Listening ElevenLabs, dan satu pilihan Campuran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
+| Pilih pulau pelajaran | Pilih sisi dengan stik | Hitungan sebelum mulai |
+|---|---|---|
+| ![Peta dua belas pulau pelajaran](docs/33-Pulau.png) | ![Empat stik di layar pilih sisi](docs/34-Pilih-Sisi.png) | ![Hitungan mundur duel Bahasa Jawa](docs/35-Hitungan.png) |
 
-[Panduan PC 5.0.4](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
+Stik yang tidak memilih sisi tidak bisa ikut campur. Saat main sendiri, hanya stik yang memulai permainan yang berfungsi. Setiap pemain memiliki soal, waktu dan skor sendiri. Petunjuk, 50:50 dan beku waktu masing-masing hanya bisa dipakai sekali per permainan.
+
+Di Bahasa Jawa bab **Aksara Jawa**, contekan aksara, pasangan dan sandhangan selalu tampil di atas soal. Anak mencocokkan sambil belajar membaca.
+
+![Contekan aksara, pasangan dan sandhangan di atas soal duel](docs/36-Contekan-Aksara.png)
+
+Ada sepuluh bank per kelas, 128 rekaman Listening ElevenLabs, empat lagu ElevenLabs Music, dan satu pilihan Campuran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
+
+[Panduan PC 5.1.0](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
 
 <details>
 <summary>Versi terdahulu, panduan Windows 4.9 dan Android 4.1</summary>

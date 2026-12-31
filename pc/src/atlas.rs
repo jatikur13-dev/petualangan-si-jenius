@@ -13,10 +13,10 @@ const COUNTRY: Bounds = [94.65, -11.25, 141.5, 6.25];
 const JAVA: Bounds = [105.0, -9.18, 115.78, -5.62];
 const NAVY: Color = Color::new(0.035, 0.212, 0.338, 1.0);
 const PIN: [Color; 4] = [
+    Color::new(0.02, 0.52, 0.33, 1.0),
+    Color::new(0.82, 0.16, 0.25, 1.0),
     Color::new(0.04, 0.4, 0.74, 1.0),
-    Color::new(0.48, 0.23, 0.69, 1.0),
-    Color::new(0.8, 0.27, 0.09, 1.0),
-    Color::new(0.02, 0.46, 0.40, 1.0),
+    Color::new(0.68, 0.45, 0.0, 1.0),
 ];
 
 fn single(i: u64) -> Bounds {

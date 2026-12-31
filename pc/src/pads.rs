@@ -748,8 +748,8 @@ impl Pads {
         game.activate(1);
         game.activate(0);
         game.device_update(self.devices());
-        for id in [first, second] {
-            self.simulate(id, &[A])?;
+        for (id, side) in [(first, Left), (second, Right)] {
+            self.simulate(id, &[side])?;
             self.simulate(id, &[])?;
             game.pads(self.poll(true));
         }
@@ -757,6 +757,7 @@ impl Pads {
             return Err("Kursi duel SDL salah".into());
         }
         game.start();
+        game.advance(5.);
         if game.page != crate::app::Page::Play {
             return Err(format!("Duel gagal {}", game.msg));
         }

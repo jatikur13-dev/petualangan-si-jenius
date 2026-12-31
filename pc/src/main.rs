@@ -110,6 +110,8 @@ fn keyboard(g: &mut Game) {
         }
     }
 }
+/// Screens for `--pratinjau`, one picture each.
+const SCENES: usize = 25;
 fn scene(g: &mut Game, n: usize) {
     match n {
         1 => {
@@ -117,9 +119,9 @@ fn scene(g: &mut Game, n: usize) {
             g.activate(3);
             g.activate(2);
             g.devices = vec![(10, "Stik 1".into()), (23, "Stik 2".into())];
-            g.pads(vec![(10, Key::A)]);
-            g.pads(vec![(23, Key::A)]);
-            g.pads(vec![(23, Key::Left), (23, Key::Rt)])
+            g.pads(vec![(10, Key::Left), (23, Key::Right)]);
+            g.pads(vec![(23, Key::Down), (23, Key::Rt)]);
+            g.advance(1.)
         }
         2 => {
             g.start();
@@ -154,6 +156,7 @@ fn scene(g: &mut Game, n: usize) {
         8 => {
             g.course = 1;
             g.start();
+            g.count = 0.;
             g.answer(0, Some((g.player[0].q.correct + 1) % 4));
             g.finish();
             g.activate(1)
@@ -181,8 +184,86 @@ fn scene(g: &mut Game, n: usize) {
             }
             g.player[0].total = 6;
         }
+        12 => {
+            g.duel = true;
+            g.course = 7;
+            g.start();
+            g.count = 2.6;
+            return;
+        }
+        13 => {
+            g.duel = false;
+            g.course = 9;
+            g.start();
+            g.count = 4.95;
+            return;
+        }
+        14 => g.goto(Page::Grade),
+        15 => {
+            g.course = 2;
+            g.goto(Page::Mode);
+            g.sel = 1
+        }
+        16 => {
+            g.course = 8;
+            g.goto(Page::Level);
+            g.sel = 2
+        }
+        17 => {
+            g.course = 7;
+            g.goto(Page::Chapter)
+        }
+        18 => {
+            g.duel = true;
+            g.course = 6;
+            g.goto(Page::Pause)
+        }
+        19 => {
+            g.course = 10;
+            g.player[1].score = 1250;
+            g.goto(Page::Result)
+        }
+        20 => {
+            g.course = 1;
+            g.devices = vec![
+                (10, "Xbox Wireless Controller".into()),
+                (23, "Rexus Gladius".into()),
+                (31, "ROG Ally".into()),
+                (40, "PS4 Controller".into()),
+            ];
+            g.reset_seats();
+            g.goto(Page::Lobby);
+            g.pads(vec![(31, Key::Left), (31, Key::A), (10, Key::A)]);
+            g.advance(1.)
+        }
+        21 => g.goto(Page::Help),
+        22 => {
+            g.duel = true;
+            g.course = 2;
+            g.seats = [Some(10), Some(23)];
+            g.alt = [true, false];
+            g.start();
+            g.count = 0.;
+            g.player[0].boss = true;
+            g.answer(0, Some(g.player[0].q.correct));
+            g.answer(1, Some((g.player[1].q.correct + 1) % 4))
+        }
+        23 | 24 => {
+            g.duel = true;
+            g.course = 7;
+            g.chapter = 1;
+            g.seats = [Some(10), Some(23)];
+            g.alt = [false, true];
+            g.start();
+            if n == 24 {
+                g.count = 0.;
+                g.help(0, 0);
+                g.player[1].done = true
+            }
+        }
         _ => (),
     }
+    g.count = 0.
 }
 async fn run(preview: bool) {
     macroquad::rand::srand(if preview {
@@ -196,7 +277,7 @@ async fn run(preview: bool) {
     let mut g = Game::new(bank::root());
     let mut art = Art::new(g.lib.root.clone());
     let mut pads = Pads::new();
-    let mut audio = (!preview).then(suara::Audio::new);
+    let mut audio = (!preview).then(|| suara::Audio::new(&g.lib.root));
     let mut full = false;
     let mut last = mouse_position();
     let mut moved = get_time();
@@ -240,7 +321,7 @@ async fn run(preview: bool) {
             }
             if let Some(ref mut a) = audio {
                 a.set(
-                    g.stage(),
+                    g.song(),
                     g.music,
                     g.sound,
                     !active || g.page == Page::Pause || g.resume,
@@ -262,7 +343,12 @@ async fn run(preview: bool) {
             art.mouse = vec2(-9999., -9999.);
             art.down = false
         }
-        art.bg(g.stage());
+        let place = match g.page {
+            Page::Home | Page::Grade | Page::Help | Page::Error => None,
+            Page::Course => Some(bank::COURSES.len()),
+            _ => Some(g.course),
+        };
+        art.bg(place, g.stage());
         if g.page == Page::Play {
             play::draw(&mut g, &art)
         } else {
@@ -271,7 +357,7 @@ async fn run(preview: bool) {
         if preview && frame % 3 == 2 {
             set_default_camera();
             get_screen_data().export_png(&format!("layar-{}.png", frame / 3));
-            if frame >= 35 {
+            if frame / 3 + 1 == SCENES {
                 break;
             }
         }

@@ -5,6 +5,7 @@ __pycache__/
 !pc/assets/SDL3.dll
 pc/target/
 pc/stage/
+pc/musik/
 pc/game.pack
 pc/hasil-uji.txt
 pc/layar-*.png
