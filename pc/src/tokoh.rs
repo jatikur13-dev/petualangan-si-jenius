@@ -438,7 +438,15 @@ pub const TRACKS: [Arena; 19] = [
 /// How hard the bends of a track are, and what the players read.
 pub const HARD: [usize; TRACKS.len()] = [0, 1, 1, 1, 2, 2, 0, 2, 2, 2, 0, 2, 1, 2, 1, 2, 2, 1, 0];
 pub const HARDS: [&str; 3] = ["Mudah", "Sedang", "Sulit"];
+/// The garden of Panen Buah has no row of its own on any page.
+pub const FARM: usize = ARENAS.len() + TRACKS.len();
+pub const GARDEN: Arena = arena("Kebun Mangga", "", "panen", 0xd5f1f7, [40., 170.], 1.5);
 /// Arenas come first, then the tracks.
 pub fn place(k: usize) -> &'static Arena {
-    ARENAS.get(k).unwrap_or_else(|| &TRACKS[k - ARENAS.len()])
+    match k {
+        FARM => &GARDEN,
+        _ => ARENAS
+            .get(k)
+            .unwrap_or_else(|| &TRACKS[k - ARENAS.len()]),
+    }
 }

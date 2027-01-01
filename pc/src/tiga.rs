@@ -1,6 +1,6 @@
 //! Small 3D painter for the fight: skinned animals, one arena and one batch of effects.
 //! Colours come in as sRGB, light is added in linear space and the picture leaves as sRGB.
-use crate::tokoh::{place, ARENAS, HEROES};
+use crate::tokoh::{place, ARENAS, FARM, HEROES};
 use macroquad::{
     miniquad::{RenderPass, *},
     prelude::*,
@@ -566,7 +566,7 @@ impl Stage {
     pub fn load(&mut self, heroes: &[usize], arena: usize) -> Result<(), String> {
         let ctx = unsafe { get_internal_gl() }.quad_context;
         // A race shows six animals twice, so it has simpler ones.
-        let light = if arena < ARENAS.len() { "" } else { "ringan-" };
+        let light = if arena < ARENAS.len() || arena == FARM { "" } else { "ringan-" };
         let mut model = |kind: &str, file: &str, first: &str| {
             Model::load(ctx, &self.dir.join(format!("{kind}{file}.bin"))).or_else(|e| {
                 eprintln!("{e}");
@@ -1056,6 +1056,11 @@ mod tests {
             if bones == 0 {
                 fs::metadata(dir.join(format!("lantai-{file}.png"))).expect(file);
             }
+        }
+        for file in ["panen", "panen-benda"] {
+            let data = fs::read(dir.join(format!("{file}.bin"))).expect(file);
+            let m = Mesh::read(&data).expect(file);
+            assert!(m.index.len() < 520_000, "{file} {}", m.index.len())
         }
     }
 }

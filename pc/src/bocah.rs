@@ -76,7 +76,9 @@ impl Bocah {
     pub fn buttons(g: &Game) -> Vec<usize> {
         let free = g.seats == [None; 2];
         match g.page {
-            Page::Home | Page::Chapter => (0..7).collect(),
+            Page::Home => (0..8).collect(),
+            Page::Chapter => (0..7).collect(),
+            Page::Farm => (0..9).collect(),
             Page::Grade | Page::Level => (0..3).collect(),
             Page::Course => (0..COURSES.len()).collect(),
             Page::Book => (0..9).collect(),
@@ -318,6 +320,13 @@ impl Bocah {
             let key = match g.page {
                 Page::Home => return Ok(()),
                 Page::Play => Start,
+                // Someone else left the garden: take a tree first.
+                Page::Farm if !free && !g.seats.contains(&Some(id)) => A,
+                Page::Farm => match g.farm.menu {
+                    None => B,
+                    Some(0) => Right,
+                    _ => A,
+                },
                 Page::Pause if g.outsider(id) => Start,
                 // The last button of both leads home.
                 Page::Pause | Page::Result if Some(&g.sel) == Self::buttons(g).last() => A,

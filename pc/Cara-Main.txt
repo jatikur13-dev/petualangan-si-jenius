@@ -181,6 +181,14 @@ Diincar      Melewati dua baris bola tanya tanpa mengambilnya membuatmu diincar:
 Kart komputer juga mengambil bola tanya, dan mereka juga bisa salah lalu meledak.
 Dua belas detik pertama kart komputer belum menyerang. Tidak ada petunjuk, 50:50, dan beku waktu.
 
+PANEN BUAH (KELAS 1-3)
+Perahu datang dan minta mangga. Petik sampai jumlahnya sama dengan angka di layarnya.
+Tidak ada waktu dan tidak ada yang kalah. Sendiri boleh, berdua saling membantu.
+Yang membuka permainan memetik di pohon kiri. Teman menekan A untuk ikut di pohon kanan.
+Kiri atau kanan memilih tandan: isinya 1, 2, atau 3 mangga. A memetik.
+Kelebihan? A menurunkan satu mangga dari perahu.
+B atau START membuka pilihan Main lagi dan Pulang. Mengetuk tandan juga bisa.
+
 MUSIK
 Tiap pelajaran punya musiknya sendiri, diputar acak. Di peta, nada kecil muncul dari
 pulau yang musiknya sedang terdengar. Diamkan kursor sebentar di pulau lain untuk

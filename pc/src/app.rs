@@ -3,6 +3,7 @@ use crate::{
     bank::*,
     cermat::{self, Quiz},
     pads::Key,
+    panen::Panen,
     tarung::{Bout, Phase, HP, LIMIT},
     tokoh::{place, ARENAS, HEROES, TRACKS},
 };
@@ -29,6 +30,8 @@ pub enum Page {
     Review,
     Help,
     Error,
+    /// Panen Buah, the first game for classes 1 to 3.
+    Farm,
 }
 use Page::*;
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -278,6 +281,7 @@ pub struct Game {
     /// The karts of Balapan, and what each player does with the wheel.
     pub race: Option<Race>,
     pub drive: [Drive; 2],
+    pub farm: Panen,
     /// Who fights and where. "Acak" is already decided here.
     pub hero: [usize; 2],
     pub arena: usize,
@@ -387,6 +391,7 @@ impl Game {
             quiz: None,
             race: None,
             drive: Default::default(),
+            farm: Panen::new(),
             hero: [0, 1],
             arena: 0,
             pick: [0, 1],
@@ -550,6 +555,7 @@ impl Game {
         match self.page {
             Home | Grade | Help | Error => Some(0),
             Course => Some(self.tune),
+            Farm => Some(2),
             Play | Pause if self.course == LISTEN => None,
             Play | Pause | Hero | Arena | Result | Review if self.mode == ModeKind::Fight => {
                 Some(crate::suara::FIGHT)
@@ -608,7 +614,7 @@ impl Game {
     }
     /// A solo round belongs to the stick that started it, or picked the kart for it.
     pub fn claim(&mut self, id: u32) {
-        if !self.duel && matches!(self.page, Hero | Arena | Play) {
+        if !self.duel && matches!(self.page, Hero | Arena | Play | Farm) {
             self.seats = [Some(id), None]
         }
     }
@@ -848,6 +854,30 @@ impl Game {
             Play => self.interrupt(Pause),
             Pause => self.play_on(),
             Review => self.goto(Result),
+            Farm => {
+                let open = self.farm.menu.is_some();
+                self.farm.menu = (!open).then_some(0)
+            }
+        }
+    }
+    /// Whoever opened Panen Buah picks on the left, the next one to press A on the right.
+    fn harvest(&mut self, id: u32, seat: Option<usize>, key: Key) {
+        let free = self.seats.iter().position(Option::is_none);
+        let alone = self.seats == [None; 2];
+        match (seat, key, self.farm.menu) {
+            (None, Key::A, menu) if free.is_some() && (menu.is_none() || !alone) => {
+                self.seats[free.unwrap_or(0)] = Some(id);
+                self.sfx.push("ok")
+            }
+            (None, ..) if !alone => (),
+            (_, Key::B | Key::Start | Key::View, _) => self.back(),
+            (_, Key::A, Some(k)) => self.activate(7 + k),
+            (_, Key::Left | Key::Right, Some(k)) => {
+                self.farm.menu = Some(1 - k);
+                self.sfx.push("tick")
+            }
+            (Some(i), _, None) => self.farm.press(i, key),
+            _ => (),
         }
     }
     /// Two players on one keyboard have no other stick to go to, and the lobby no way back.
@@ -867,6 +897,12 @@ impl Game {
                 4 => self.sound = !self.sound,
                 5 => self.fullscreen = true,
                 6 => self.exit = true,
+                7 => {
+                    self.duel = false;
+                    self.reset_seats();
+                    self.farm = Panen::new();
+                    self.goto(Farm)
+                }
                 _ => (),
             },
             Grade => {
@@ -954,6 +990,17 @@ impl Game {
             },
             Review => self.sel = k.min(self.player[self.review].mistakes.len().saturating_sub(1)),
             Help | Error => self.back(),
+            // Bunches from left to right, the house, and the two buttons of its menu.
+            Farm => match k {
+                0..=5 if self.farm.menu.is_none() => {
+                    self.farm.at[k / 3] = k % 3;
+                    self.farm.press(k / 3, Key::A)
+                }
+                6 if self.farm.menu.is_none() => self.back(),
+                7 => self.farm.menu = None,
+                8 if self.farm.menu.is_some() => self.home(),
+                _ => (),
+            },
         }
     }
     /// The box under the cursor is final. "Acak" is decided now.
@@ -1073,7 +1120,7 @@ impl Game {
     }
     pub fn keyboard(&mut self, key: Key) {
         self.typed = true;
-        if self.page == Lobby || self.seats.contains(&Some(KEYBOARD)) {
+        if matches!(self.page, Lobby | Farm) || self.seats.contains(&Some(KEYBOARD)) {
             self.pads(vec![(KEYBOARD, key)])
         } else if !self.outsider(KEYBOARD) {
             self.hand = Some(KEYBOARD);
@@ -1166,6 +1213,10 @@ impl Game {
                     }
                     _ => (),
                 }
+                continue;
+            }
+            if initial == Farm {
+                self.harvest(id, seat, key.lean());
                 continue;
             }
             if self.outsider(id) {
@@ -1357,12 +1408,12 @@ impl Game {
     fn spots(&self) -> Vec<Spot> {
         let mut all = match self.page {
             Home => {
-                // The last two stand far above the others, in the corner of the screen.
+                // 5 and 6 stand far above the others, in the corner of the screen.
                 let (x, y) = (
-                    [0., 0., 0., -0.5, 0.5, 0.1, 0.9],
-                    [0., 1., 2., 3., 3., -2.5],
+                    [0., 0., 0., -0.5, 0.5, 0.1, 0.9, 0.],
+                    [0., 1., 3., 4., 4., -2.5, -2.5, 2.],
                 );
-                (0..7).map(|k| (k, (x[k], y[k.min(5)]))).collect()
+                (0..8).map(|k| (k, (x[k], y[k]))).collect()
             }
             Course => (0..SPOTS.len())
                 .map(|k| (k, (SPOTS[k].0, -SPOTS[k].1)))
@@ -1600,6 +1651,10 @@ impl Game {
     pub fn advance(&mut self, dt: f32) {
         self.quiet = (self.quiet - dt).max(0.);
         self.party = (self.party - dt).max(0.);
+        if self.page == Farm {
+            self.farm.advance(dt);
+            self.sfx.append(&mut self.farm.sfx)
+        }
         if self.page == Course {
             if self.near.0 != self.sel {
                 self.near = (self.sel, 0.)

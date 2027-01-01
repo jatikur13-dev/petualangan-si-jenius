@@ -175,18 +175,23 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             }
             panel(rect(747., 95., 436., 488.), PAPER);
             a.label("Ayo bermain!", 965., 145., 370., 38., INK);
-            btn(0, center(965., 222., 350., 76.), "Main sendiri", SUN, 35.);
-            btn(1, center(965., 323., 350., 76.), "Main berdua", MINT, 35.);
-            btn(2, center(965., 412., 350., 57.), "Cara main", ICE, 25.);
+            btn(0, center(965., 211., 350., 64.), "Main sendiri", SUN, 33.);
+            btn(1, center(965., 293., 350., 64.), "Main berdua", MINT, 33.);
+            btn(7, center(965., 375., 350., 64.), "Panen Buah", 0xffc79a, 33.);
+            btn(2, center(965., 447., 350., 48.), "Cara main", ICE, 24.);
             for (k, x, label, on) in [(3, 872., "Musik", g.music), (4, 1057., "Suara", g.sound)] {
                 btn(
                     k,
-                    center(x, 502., 165., 54.),
+                    center(x, 516., 165., 48.),
                     &format!("{label}  {}", if on { "ON" } else { "OFF" }),
                     if on { SKY } else { PAPER },
                     22.,
                 )
             }
+            let tag = center(1120., 343., 118., 28.);
+            round(grow(tag, 2.5), 16., col(INK));
+            round(tag, 14., col(SNOW));
+            a.label("Kelas 1-3", tag.center().x, tag.center().y, 106., 18., INK);
             a.label(
                 concat!("Versi ", env!("CARGO_PKG_VERSION")),
                 108.,
@@ -817,7 +822,7 @@ pub fn menu(g: &mut Game, a: &Art, reader: &str) {
             a.text(&g.msg, center(640., 341., 845., 236.), 32., INK, false);
             tip(a, "Tekan Esc untuk kembali.")
         }
-        Hero | Arena | Play => (),
+        Hero | Arena | Play | Farm => (),
     }
     if g.page != Home && a.button(center(88., 46., 133., 44.), "Kembali", PAPER, false, 21.) {
         g.back();

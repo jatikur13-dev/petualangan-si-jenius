@@ -682,7 +682,7 @@ fn boss_dan_combo() {
 fn semua_layar_dengan_stik() {
     for duel in [false, true] {
         for (page, buttons) in [
-            (Page::Home, (0..7).collect::<Vec<_>>()),
+            (Page::Home, (0..8).collect::<Vec<_>>()),
             (Page::Grade, (0..3).collect()),
             (Page::Course, (0..COURSES.len()).collect()),
             (Page::Chapter, (0..7).collect()),
@@ -918,6 +918,45 @@ fn main_sendiri_hanya_stik_pemulai() {
     assert_eq!((g.seats[0], g.player[0].total), (Some(7), 1));
 }
 /// A stick whose A arrives as Enter and B as Esc could play alone but never join.
+/// Panen Buah: whoever opens it picks left, the next one right, and a third stick does nothing.
+#[test]
+fn panen_buah_berdua() {
+    let sticks = |ids: &[u32]| ids.iter().map(|&k| (k, format!("Stik {k}"))).collect();
+    let mut g = Game::new(root());
+    g.device_update(sticks(&[1, 43, 65]));
+    g.step(vec![], 1.);
+    g.pads(vec![(43, Down)]);
+    g.pads(vec![(43, Down)]);
+    g.pads(vec![(43, A)]);
+    assert_eq!((g.page, g.seats), (Page::Farm, [Some(43), None]));
+    (0..40).for_each(|_| g.step(vec![], 0.1));
+    g.pads(vec![(65, A)]);
+    assert_eq!(g.seats, [Some(43), Some(65)]);
+    (g.farm.boat.ask, g.farm.boat.load) = (6, 0);
+    g.pads(vec![(1, A), (1, B), (1, Start), (1, Right)]);
+    assert_eq!((g.farm.menu, g.farm.boat.load), (None, 0));
+    g.pads(vec![(43, A), (65, A)]);
+    assert_eq!(g.farm.boat.load, 6);
+    (0..10).for_each(|_| g.step(vec![], 0.1));
+    assert_eq!(g.farm.phase, crate::panen::Phase::Cheer);
+    // A stick that drops out stops nobody, and another one may take its tree.
+    g.device_update(sticks(&[1, 43]));
+    assert_eq!((g.page, g.seats), (Page::Farm, [Some(43), None]));
+    g.pads(vec![(1, A)]);
+    assert_eq!(g.seats, [Some(43), Some(1)]);
+    // The small menu: B opens and closes it, and only its second button leaves.
+    for key in [B, B, Start, A] {
+        g.pads(vec![(1, key)])
+    }
+    assert_eq!((g.page, g.farm.menu), (Page::Farm, None));
+    // Someone opened it and left: another stick still gets out.
+    g.pads(vec![(1, B)]);
+    g.device_update(sticks(&[43, 65]));
+    for key in [A, Right, A] {
+        g.pads(vec![(65, key)])
+    }
+    assert_eq!((g.page, g.seats), (Page::Home, [None; 2]))
+}
 #[test]
 fn stik_mode_keyboard_bisa_duel() {
     for first in [KEYBOARD, 7] {
@@ -2747,7 +2786,8 @@ fn arah_menyerong_dan_semua_tombol_terjangkau() {
         ] {
             let mut g = Game::new(root());
             let count = match page {
-                Page::Home | Page::Chapter => 7,
+                Page::Home => 8,
+                Page::Chapter => 7,
                 Page::Course => COURSES.len(),
                 Page::Book => 9,
                 Page::Pause => 6,

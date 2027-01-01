@@ -20,6 +20,7 @@ Game kuis kelas 4–6 SD. Mesin permainan, antarmuka, input, audio dan pemasang 
 | src/tarung.rs, src/laga.rs | Aturan mode Tarung, lalu kamera, efek dan kartu soalnya |
 | src/balap.rs, src/sirkuit.rs | Aturan mode Balapan dan kart komputer, lalu kamera, lintasan dan layarnya |
 | src/cermat.rs | Angka dan layar mode Cerdas Cermat. Aturannya di Game::buzz |
+| src/panen.rs | Panen Buah untuk kelas 1–3: aturan, kebun dan layarnya |
 | src/bocah.rs | Uji berat: anak yang asal pencet, dijalankan dengan `--uji-bocah` |
 | src/gerak.rs, src/tiga.rs | Gerak hewan dan pelukis 3D dengan bayangan. Jala dan arena di assets/laga |
 | src/suara.rs | Lagu OGG tiap pelajaran, efek jawaban, efek pukulan dan pemutaran kata melalui WinMM |

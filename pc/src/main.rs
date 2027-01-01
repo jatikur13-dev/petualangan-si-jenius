@@ -23,6 +23,7 @@ mod ketik;
 mod gambar;
 mod laga;
 mod pads;
+mod panen;
 mod pilih;
 mod suara;
 mod tarung;
@@ -230,7 +231,7 @@ fn drive(g: &Game, pads: &Pads, typing: &Typing, i: usize) -> Drive {
     }
 }
 /// Screens for `--pratinjau`, one picture each.
-const SCENES: usize = CHEERS + 44;
+const SCENES: usize = CHEERS + 50;
 const CHEERS: usize = MODELS + peraga::SAMPLES.len();
 const MODELS: usize = 48;
 fn scene(g: &mut Game, n: usize) {
@@ -595,6 +596,26 @@ fn cheers(g: &mut Game, n: usize) {
                 }
             }
         }
+        // Panen Buah: a boat comes, both pick, too many, just right, one leaves, the menu.
+        44..=49 => {
+            g.goto(Page::Home);
+            g.activate(7);
+            g.seats = [Some(10), Some(40).filter(|_| n != 44)];
+            let wait = |g: &mut Game, s: f32| (0..(s * 20.) as usize).for_each(|_| g.advance(0.05));
+            if n == 44 {
+                return;
+            }
+            wait(g, 3.);
+            (g.farm.boat.ask, g.farm.boat.load) = (8, [5, 7, 5, 5, 0][n - 45]);
+            if n == 45 {
+                return wait(g, 1.);
+            }
+            if n == 49 {
+                return g.back();
+            }
+            g.farm.press(0, Key::A);
+            wait(g, [0., 1.2, 2.8][n - 46])
+        }
         // Pictures for the words of a question: four answers, its story, and an animal for none.
         36..=43 => {
             let want = (n - 36) / 2;
@@ -722,6 +743,7 @@ async fn run(shots: Option<std::ops::Range<usize>>, kid: Option<u64>) {
     let mut audio = (!preview && kid.is_none()).then(|| suara::Audio::new(&g.lib.root));
     let mut laga = None;
     let mut sirkuit = None;
+    let mut kebun = None;
     let mut full = false;
     let mut size = (0., 0.);
     let mut page = (g.page, 0.);
@@ -742,7 +764,7 @@ async fn run(shots: Option<std::ops::Range<usize>>, kid: Option<u64>) {
         } else if preview {
             if frame == 0 {
                 scene(&mut g, shot)
-            } else if g.bout.is_some() {
+            } else if g.bout.is_some() || g.page == Page::Farm {
                 g.advance(0.05)
             } else if g.race.is_some() && g.page == Page::Play {
                 auto(&mut g, 0.02);
@@ -866,7 +888,7 @@ async fn run(shots: Option<std::ops::Range<usize>>, kid: Option<u64>) {
             }
         }
         let place = match g.page {
-            Page::Home | Page::Grade | Page::Help | Page::Error => None,
+            Page::Home | Page::Grade | Page::Help | Page::Error | Page::Farm => None,
             Page::Course => Some(bank::COURSES.len()),
             _ => Some(g.course),
         };
@@ -889,6 +911,9 @@ async fn run(shots: Option<std::ops::Range<usize>>, kid: Option<u64>) {
             } else {
                 laga.draw(&mut g, &art)
             }
+        } else if g.page == Page::Farm {
+            let kebun = kebun.get_or_insert_with(|| panen::Kebun::new(&g.lib.root));
+            kebun.draw(&mut g, &art)
         } else if g.page == Page::Play {
             let laga = laga.get_or_insert_with(|| laga::Laga::new(&g.lib.root));
             play::draw(&mut g, &art, laga)
