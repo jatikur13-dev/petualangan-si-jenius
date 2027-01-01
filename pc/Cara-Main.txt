@@ -1,4 +1,4 @@
-PETUALANGAN SI JENIUS 5.3.0    |    PC WINDOWS x64
+PETUALANGAN SI JENIUS 5.4.0    |    PC WINDOWS x64
 
 MULAI
 Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.
@@ -10,16 +10,17 @@ Untuk menghapus versi lama, buka Pengaturan Windows > Aplikasi, lalu pilih game 
 Foldernya masuk Recycle Bin. Versi 5.1.2 dan sebelumnya dihapus dengan menghapus foldernya.
 
 DUEL DENGAN DUA STIK
-1. Pilih Duel 2 pemain, pelajaran, lalu mode bermain.
+1. Pilih Main berdua, pelajaran, lalu mode bermain.
 2. Layar Pilih sisi memberi satu baris untuk setiap stik yang terbaca.
    Baris stik yang terakhir ditekan menyala kuning, jadi stikmu mudah dicari.
    ROG Ally yang mengirim tombol keyboard tetap dikenali sebagai stik, bukan Keyboard.
+   Baris Keyboard baru muncul sesudah ada yang mengetik di keyboard.
 3. Geser stik ke kiri untuk menjadi P1 atau ke kanan untuk menjadi P2.
    Bebas stik nomor berapa. Geser balik untuk kembali ke tengah atau pindah sisi.
 4. Atas atau bawah memilih kelas 4, 5, atau 6. RT atau R2 mengganti gaya.
 5. Tekan A atau START sampai muncul SIAP. B membatalkannya.
    Begitu kedua pemain siap, hitungan 5, 4, 3, 2, 1 langsung berjalan.
-   Khusus Tarung, kalian memilih hewan dan arena dulu.
+   Khusus Tarung dan Balapan, kalian memilih hewan dan tempat dulu.
    Tombol tidak menjawab apa pun selama hitungan. Stik lain tidak bisa ikut campur.
    Sisi dipakai stik yang salah? Geser ke sisi itu, lalu tekan Y atau segitiga
    untuk mengosongkannya selama belum SIAP.
@@ -31,36 +32,40 @@ ROG ALLY     Pilih Gamepad Mode di Command Center agar semua tombol terbaca seba
              Dalam mode Desktop, Ally mengirim tombol keyboard. Game mengenali asalnya,
              jadi A, B, X, Y, LB, RB, LT, RT dan tombol arah tetap bekerja seperti stik.
              Hanya tuasnya yang menggerakkan tetikus. Lobi memberi tahu kalau ini terjadi.
+             Keyboard di layar dan keyboard yang dicolok tetap bisa dipakai. Letakkan dulu
+             stiknya: selama ada stik yang dipakai, ketikan dari program dianggap dari stik.
 
-NORMAL       Kursor pergi ke arah tuas atau tombol arah, termasuk menyerong.
+PILIH DULU   Kursor pergi ke arah tuas atau tombol arah, termasuk menyerong.
              Kalau pilihannya berjajar satu kolom atau satu baris, turun atau kanan berarti
              pilihan berikut, naik atau kiri berarti pilihan sebelumnya.
              Tuas boleh diputar ke arah lain tanpa kembali ke tengah dulu. Di peta, pilihan
              hewan, dan pilihan arena, tahan tuasnya untuk terus bergeser.
              Tekan A Xbox atau silang PS untuk mengunci jawaban.
-ALTERNATE    Jawaban     A         B          C         D
+LANGSUNG     Jawaban     A         B          C         D
              Xbox        A         B          X         Y
-             PS          silang    lingkaran   kotak     segitiga
+             PS          segitiga  kotak       lingkaran silang
+             Urutan PS dari atas ke bawah: segitiga, kotak, lingkaran, silang.
              Jika pilihan digeser dulu, A atau silang mengirim pilihan yang disorot.
 BANTUAN      LB untuk petunjuk, RB menyisakan dua pilihan, LT membekukan jam 5 detik.
              Semua stik juga bisa memakai arah: turun melewati pilihan D sampai tombol
              bantuan menyala, kiri atau kanan memilih, lalu tekan A.
              Keyboard: H, F, T. Pemain kedua saat main berdua di keyboard: 5, 6, 7.
              Setiap bantuan hanya sekali per pemain dalam satu permainan, lalu hilang.
-             LT tidak ada di Survival.
+             LT tidak ada di Bertahan.
 JEDA         Hanya START yang menjeda. B dan BACK tidak menghentikan permainan.
              Permainan baru berhenti 3 detik kemudian. Angkanya tampil di pojok kiri atas
-             untuk P1 dan kanan atas untuk P2. Tekan START lagi untuk membatalkannya.
+             untuk P1 dan kanan atas untuk P2. START yang dipencet berkali-kali tetap menjeda.
              Hitungan mulai dan 10 detik pertama permainan tidak bisa dijeda.
              Guru bisa menjeda dengan Spasi atau tombol Jeda, aturannya sama.
 
 Jika stik terputus, waktu berhenti. Geser stik pengganti ke sisi yang kosong, lalu tekan A.
-Untuk mengakhiri duel yang terputus, pilih Akhiri duel di lobi.
+Untuk mengakhiri duel yang terputus, pilih Berhenti main di layar Pilih sisi.
 Saat permainan dijeda, terputus atau selesai, stik, panah, Enter dan klik diabaikan satu detik.
+Di layar akhir dua detik, supaya tidak ada yang menekan tombol tanpa sengaja.
 Mau bertukar stik atau sisi? Buka Jeda > Ganti stik. Nilai tidak terulang dari nol.
 Setelah jeda, permainan berlanjut dengan hitungan 3, 2, 1.
 Jika satu stik hilang, cek nama dan pembaca di lobi. Gunakan SDL3 untuk stik campuran.
-Tombol Pembaca menggantinya dan mengosongkan kedua sisi. XInput hanya melihat perangkat yang mendukungnya.
+Tombol Stik macet? menggantinya dan mengosongkan kedua sisi. XInput hanya melihat perangkat yang mendukungnya.
 
 GURU DAN KEYBOARD
 Klik Jeda atau tekan Spasi untuk membantu, menyambungkan ulang atau melihat hasil.
@@ -68,7 +73,7 @@ Saat duel stik, klik pilihan untuk menunjuk jawaban, kecuali di Cerdas Cermat.
 Tombol keyboard selain Spasi diabaikan supaya tidak mengganggu pemain.
 Hanya stik yang terdaftar bisa mengirim jawaban. Kursor muncul saat mouse digerakkan.
 Saat main sendiri, hanya stik atau keyboard yang memulai permainan yang berfungsi.
-Tanpa stik, pilih Main di keyboard di layar Pilih sisi. P1 memakai A–D dan P2 memakai 1–4.
+Tanpa stik, pilih Pakai keyboard di layar Pilih sisi. P1 memakai A–D dan P2 memakai 1–4.
 Saat bermain sendiri, klik jawaban, tekan A–D, atau gunakan arah dan Enter.
 F11 mengubah layar penuh. F2 di menu mengubah gaya stik P1.
 
@@ -77,10 +82,11 @@ Belajar      Jawab sebanyak mungkin dalam 5 menit.
 Tantangan    Mudah 180, sedang 120, sulit 60 detik. Benar +1, salah -3 detik.
              Setiap 5 soal jam naik 0,1 kali hingga 1,3 kali kecepatan awal.
              Saat waktu tinggal 20 detik, tepi layar pemain itu berkedip merah.
-Survival     Tiga hati. Tiap soal selalu mendapat 20 detik. Salah atau kehabisan
+Bertahan     Tiga hati. Tiap soal selalu mendapat 20 detik. Salah atau kehabisan
              waktu mengosongkan satu hati. Soal baru muncul otomatis.
 Tarung       Hanya untuk duel. Lihat bagian TARUNG di bawah.
 Cerdas Cermat  Hanya untuk duel. Lihat bagian CERDAS CERMAT di bawah.
+Balapan      Sendiri atau berdua. Lihat bagian BALAPAN di bawah.
 Listening    Kata bahasa Inggris diputar dan diulang otomatis. Saat duel,
              perhatikan tanda P1 atau P2 di panel hijau. Suara bergantian.
              Dalam Tarung dan Cerdas Cermat, satu kata diputar untuk berdua.
@@ -93,8 +99,10 @@ Bahasa Jawa  Buka Pepak dari pilihan bab untuk membaca contoh aksara dan pasanga
 Jawaban benar mendapat 100 poin. Setiap 5 jawaban benar beruntun mendapat bonus 250.
 Setiap 10 jawaban benar, soal berikutnya adalah Boss bernilai 500 poin. Angka di
 samping mahkota menunjukkan berapa jawaban benar lagi menuju Boss.
-Tarung dan Cerdas Cermat tidak memakai Boss dan bonus itu.
-Dari hasil akhir, buka Pembahasan masing-masing pemain.
+Tarung, Cerdas Cermat dan Balapan tidak memakai Boss dan bonus itu.
+Benar berturut-turut menyalakan api di sekitar poin: 3 kecil, 5 besar, 8 biru, 11 pelangi.
+Di layar akhir, pilih Main lagi, Ganti permainan, Ganti pelajaran, atau Selesai.
+Tombol Lihat yang salah menunjukkan soal yang belum benar beserta penjelasannya.
 Tombol arah menampilkan kesalahan berikutnya dan penjelasannya.
 
 TARUNG
@@ -113,12 +121,17 @@ Contekan aksara Jawa tidak ditampilkan di mode ini.
 Ada satu jam untuk berdua: 25 detik tiap soal. Bantuan Beku menghentikannya sebentar.
 Lawan punya sedikitnya 12 detik sejak soal muncul. Sesudah itu, begitu satu pemain
 menjawab, benar atau salah, lawannya tinggal punya 5 detik.
-Waktu habis berarti tidak menjawab, dan kombonya kembali ke nol.
-Jawaban benar membuat hewanmu menyerang. Jika keduanya benar, yang lebih cepat
-menyerang dulu. Jika sama cepat, keduanya saling menghindar dan nyawa tetap utuh.
-Makin banyak benar beruntun, makin kuat seranganmu. Lima benar beruntun memberi
-satu hindaran yang dipakai otomatis saat lawan menyerang.
-Ronde dimenangkan saat nyawa lawan habis. Setelah 15 soal, nyawa terbanyak menang.
+Waktu habis berarti tidak menjawab, dan apimu padam.
+Jawaban benar membuat hewanmu memukul. Jika keduanya benar, yang lebih cepat
+memukul dulu. Jika sama cepat, keduanya saling menghindar dan nyawa tetap utuh.
+Jika tidak ada yang benar, nyawa kalian berdua berkurang sedikit. Hewan kalian lalu
+bercanda: tertawa, tos, berpelukan atau berjoget, dan jawaban benarnya tetap terlihat.
+Setiap benar berturut-turut menyalakan satu api di bawah nyawa. Tiga api menyala,
+pukulanmu jadi super! Salah satu kali, apinya padam semua.
+Lima benar berturut-turut memberi satu hindaran, dipakai sendiri saat lawan memukul.
+Setiap ronde dimainkan sampai K.O., yaitu sampai nyawa salah satu habis.
+Ronde baru mulai dari awal: nyawa penuh dan api padam. Hanya hindaran yang ikut.
+Setelah 10 soal dalam satu ronde, semua pukulan makin kuat supaya ada yang menang.
 Siapa yang lebih dulu menang dua ronde menjadi juara.
 Awalnya belum ada jawaban yang menyala. Gerakkan arah untuk memilih, lalu tekan A.
 Di mode ini bantuan ada di atas jawaban. Naik dari baris jawaban teratas untuk memilihnya.
@@ -129,13 +142,49 @@ Benar +250. Salah -100, dan poin boleh di bawah nol. Kalah cepat tetap 0.
 Kalau yang pertama salah, jawaban benarnya belum diperlihatkan. Lawannya mendapat
 giliran 10 detik. Jawaban benar dan pembahasannya baru muncul sesudah lawannya
 menjawab, atau saat waktu habis.
-Tiap soal 25 detik, dan ada 15 soal. Poin terbanyak menang. Soalnya mengikuti kelas
-yang lebih rendah dari kedua pemain. Tanpa bantuan dan tanpa contekan aksara Jawa.
+Tiap soal 25 detik. Jumlah soalnya rahasia, jadi jangan menyerah sampai akhir. Poin
+terbanyak menang.
+Soalnya mengikuti kelas yang lebih rendah dari kedua pemain.
+Tanpa bantuan dan tanpa contekan aksara Jawa.
+
+BALAPAN
+Enam kart, tiga putaran. Main sendiri melawan lima kart komputer, atau berdua di layar
+terbagi melawan empat. Pilih hewan dan lintasan dulu, seperti di Tarung.
+             Gas          Rem      Belok       Lompat, selip  Senjata        Jeda
+Xbox         A atau RT    X, LT    stik kiri   LB atau RB     B atau Y       START
+PS           silang, R2   kotak, L2 stik kiri  L1 atau R1     lingkaran, segitiga  START
+Keyboard     panah atas   bawah    kiri kanan  Shift          Enter atau L   Spasi
+Satu keyboard berdua: P1 memakai T, G, F, H, lalu R lompat dan Y atau U senjata.
+P2 memakai panah, Shift, dan Enter atau L.
+Arah senjata: B (PS: lingkaran, keyboard: Enter, P1: Y) melempar ke depan.
+Y (PS: segitiga, keyboard: L, P1: U) melempar atau meninggalkannya di belakang.
+Tabrak bola tanya untuk mendapat soal. Selama soal terbuka, kartmu melambat seperti
+slowmo dan menyetir sendiri. Waktunya 9 detik di Pemula, 7 di Gesit, 5 di Jagoan.
+Soal panjang dan Listening mendapat tambahan waktu.
+Jawab dengan A, B, X, Y (PS: segitiga, kotak, lingkaran, silang). Di keyboard, tekan
+A sampai D, atau pilih dengan panah lalu Enter. Berdua di satu keyboard, P1 menekan
+A sampai D dan P2 menekan 1 sampai 4. Gas dan setir tidak pernah menjawab.
+Benar        Mendapat satu senjata acak. Yang di belakang lebih sering mendapat yang kuat.
+             Kelapa menggelinding, roket kembang api melesat lurus lalu meledak lebar,
+             layang-layang mengejar kart terdekat. Ketiganya bisa ke depan atau belakang.
+             Durian jadi jebakan: tinggalkan di belakang, atau lempar jauh ke depan.
+             Cabai menambah laju, petir memperlambat semua yang di depan, perisai menangkis.
+Salah        Atau kehabisan waktu: kart meledak dan berhenti 2 detik. Kombo kembali nol.
+Kombo        Dua benar beruntun memberi dorongan. Mulai tiga, senjatanya jadi besar.
+             Tiap lima benar beruntun mendapat Bintang, kebal dan lebih cepat.
+             Menjawab benar saat masih memegang senjata juga membuatnya besar.
+Selip        Tahan LB atau RB sambil belok. Lepaskan saat asapnya merah untuk turbo, atau
+             tekan bahu satunya supaya selipnya berlanjut, sampai tiga turbo.
+Start kilat  Tekan gas tepat sebelum lampu hijau.
+Diincar      Melewati dua baris bola tanya tanpa mengambilnya membuatmu diincar: kart
+             komputer bergantian menyerangmu. Ambil satu bola, maka incarannya lepas.
+Kart komputer juga mengambil bola tanya, dan mereka juga bisa salah lalu meledak.
+Dua belas detik pertama kart komputer belum menyerang. Tidak ada petunjuk, 50:50, dan beku waktu.
 
 MUSIK
 Tiap pelajaran punya musiknya sendiri, diputar acak. Di peta, nada kecil muncul dari
 pulau yang musiknya sedang terdengar. Diamkan kursor sebentar di pulau lain untuk
-mendengar musiknya. Menu dan Tarung juga punya musik sendiri.
+mendengar musiknya. Menu, Tarung dan Balapan juga punya musik sendiri.
 Saat bermain Listening tidak ada musik supaya kata jelas.
 Tombol Musik di menu awal dan di Jeda mematikannya.
 Created in collaboration with ElevenLabs.
@@ -144,3 +193,4 @@ LISENSI
 Gratis untuk semua orang. Boleh dipakai belajar dan mengajar, dibagikan, dan direvisi.
 Dilarang memperjualbelikan game ini atau mengganti namanya tanpa izin tertulis
 dari Arstema atau pemilik repo. Teks lengkapnya ada di LISENSI.txt.
+Bentuk lintasan Balapan disusun dari data © kontributor OpenStreetMap (lisensi ODbL).

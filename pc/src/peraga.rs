@@ -1440,10 +1440,10 @@ fn glasses(s: &mut Scene, v: &Value, t: f32, open: f32) {
     }
 }
 /// Blocks over a tank. The second number is the density compared with the water.
-fn floating(s: &mut Scene, v: &Value, t: f32, open: f32) {
+fn floating(s: &mut Scene, v: &Value, t: f32, open: f32, gap: f32) {
     let all = list(&v["benda"]);
     let n = all.len() as f32;
-    let (w, deep, water) = (n * 0.65 + 0.4, 0.75, 1.5);
+    let (w, deep, water) = (n * gap / 2. + 0.4, 0.75, 1.5);
     s.cuboid(
         vec3(0., -0.06, 0.),
         vec3(w + 0.06, 0.05, deep + 0.06),
@@ -1453,7 +1453,7 @@ fn floating(s: &mut Scene, v: &Value, t: f32, open: f32) {
         s.bar(vec3(x, 0., z), vec3(x, water + 0.3, z), 0.025, 0xa9c8e8)
     }
     for (k, b) in all.iter().enumerate() {
-        let x = (k as f32 - (n - 1.) / 2.) * 1.3;
+        let x = (k as f32 - (n - 1.) / 2.) * gap;
         let (h, dense) = (0.62, num(&b[1]));
         // Where its bottom comes to rest.
         let rest = if dense > 1.001 {
@@ -1669,6 +1669,19 @@ pub fn draw(a: &Art, v: &Value, r: Rect, open: f32) {
     // Wide cards spread the bars, so that their names have room. The left side is for the scale.
     let many = list(&v["nilai"]).len() as f32;
     let gap = ((size * tall - 4.4) / many).clamp(1.6, 2.4);
+    // Floating blocks stand as far apart as their longest name asks for.
+    let goods = list(&v["benda"]);
+    let gap = match goods
+        .iter()
+        .filter_map(|b| b[0].as_str())
+        .map(|w| w.chars().count())
+        .max()
+    {
+        Some(long) => (long as f32 * 0.3)
+            .min((size * tall - 1.) / goods.len() as f32)
+            .max(1.3),
+        None => gap,
+    };
     let look = vec3(if name == "batang" { -2.1 } else { 0. }, mid, 0.);
     let dpi = screen_dpi_scale();
     let px = screen_width() * dpi / a.bounds.w;
@@ -1710,7 +1723,7 @@ pub fn draw(a: &Art, v: &Value, r: Rect, open: f32) {
         "batang" => bars(&mut s, v, t, open, gap),
         "balap" => race(&mut s, v, t, open),
         "gelas" => glasses(&mut s, v, t, open),
-        "apung" => floating(&mut s, v, t, open),
+        "apung" => floating(&mut s, v, t, open, gap),
         "pulau" => islands(&mut s, v, t, open),
         _ => {}
     };
@@ -1728,7 +1741,11 @@ pub fn draw(a: &Art, v: &Value, r: Rect, open: f32) {
         // "=" marks words that sit on the model without a plate.
         if let Some(w) = w.strip_prefix('=') {
             let wide = (w.chars().count() as f32 * size * 0.75).max(60.);
-            let room = if name == "batang" { gap * s.px } else { wide };
+            let room = if ["batang", "apung"].contains(&name) {
+                gap * s.px
+            } else {
+                wide
+            };
             let wide = wide.min(room);
             a.label(w, at.x, at.y, wide, *size, INK);
             continue;

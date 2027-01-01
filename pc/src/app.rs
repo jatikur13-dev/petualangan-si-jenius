@@ -1,9 +1,10 @@
 use crate::{
+    balap::{Drive, Race, Track, THINK},
     bank::*,
     cermat::{self, Quiz},
     pads::Key,
-    tarung::{Bout, Phase, LIMIT},
-    tokoh::{ARENAS, HEROES},
+    tarung::{Bout, Phase, HP, LIMIT},
+    tokoh::{place, ARENAS, HEROES, TRACKS},
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -19,7 +20,7 @@ pub enum Page {
     Mode,
     Level,
     Lobby,
-    /// Tarung only: both pick an animal, then together a place.
+    /// Tarung and Balapan: everyone picks an animal, then together a place.
     Hero,
     Arena,
     Play,
@@ -39,13 +40,16 @@ pub enum ModeKind {
     Fight,
     /// One question for both, the first right answer takes it. Only for a duel.
     Buzz,
+    /// Karts collect question balls. Rivals race too, so one player is enough.
+    Race,
 }
-pub const MODE_NAMES: [&str; 5] = [
+pub const MODE_NAMES: [&str; 6] = [
     "Belajar",
     "Tantangan",
-    "Survival",
+    "Bertahan",
     "Tarung",
     "Cerdas Cermat",
+    "Balapan",
 ];
 pub const LEVELS: [&str; 3] = ["Mudah", "Sedang", "Sulit"];
 pub const CHAPTERS: [&str; 7] = [
@@ -59,15 +63,34 @@ pub const CHAPTERS: [&str; 7] = [
 ];
 /// Cursor in Tarung and Cerdas Cermat before the first steering. Nothing is marked.
 pub const EMPTY: usize = 4;
-/// Boxes on the picking pages of Tarung. "Acak" is the last animal and the first place.
+/// Boxes on the animal page. "Acak" is the last one, and the first on the page of places.
 pub const CAST: usize = HEROES.len() + 1;
-pub const PLACES: usize = ARENAS.len() + 1;
 /// Seconds from asking for a break to the break, and how long a new round runs before
 /// anyone may ask.
 pub const HALT: f32 = 3.;
 const CALM: f32 = 10.;
 /// Seconds that the place found by "Acak" stays in view before the countdown.
 const LAND: f32 = 0.6;
+/// Points for the places of a race, and how long its card stays after an answer.
+const PRIZE: [i32; 6] = [1000, 800, 650, 500, 400, 300];
+const CHEER: f32 = 0.7;
+const LESSON: f32 = 2.4;
+/// Seconds of cheering before the buttons of the result page wake up.
+pub const WAKE: f32 = 2.;
+/// The word for every new heat.
+const HEAT: [&str; 6] = ["", "", "Panas!", "Membara!", "Menyetrum!", "Luar biasa!"];
+/// How hot a row of right answers burns: sparks, a small fire, a big one, lightning
+/// and at last a fire in all colours.
+pub fn heat(row: usize) -> usize {
+    match row {
+        0 | 1 => 0,
+        2 => 1,
+        3 | 4 => 2,
+        5..=7 => 3,
+        8..=10 => 4,
+        _ => 5,
+    }
+}
 #[derive(Default)]
 pub struct Player {
     pub q: Question,
@@ -98,6 +121,10 @@ pub struct Player {
     pub gain: i32,
     /// Seconds a Combo or Boss cheer stays up, also over the next question.
     pub cheer: f32,
+    /// Seconds since the last answer, which one it was, and the heat before it.
+    pub since: f32,
+    pub press: usize,
+    pub was: usize,
 }
 impl Player {
     pub fn title(&self) -> &'static str {
@@ -106,7 +133,7 @@ impl Player {
             (_, 90..) => "Jenius!",
             (_, 75..) => "Bintang Kelas",
             (_, 55..) => "Penjelajah Hebat",
-            (10.., 0..=24) => "Tukang Ngasal",
+            (10.., 0..=24) => "Terus Berlatih",
             _ => "Pejuang Belajar",
         }
     }
@@ -115,8 +142,17 @@ impl Player {
             .checked_div(self.total)
             .unwrap_or_default()
     }
+    /// Number of the question on the card. An answer counts at once, the next card comes later.
+    pub fn card(&self) -> usize {
+        self.total + usize::from(self.feedback <= 0.)
+    }
     pub fn stage(&self) -> usize {
         (self.total / 5).min(3)
+    }
+    /// The word for the heat that the last answer reached.
+    pub fn lit(&self) -> Option<&'static str> {
+        let now = heat(self.streak);
+        (now > self.was.max(1)).then(|| HEAT[now])
     }
     pub fn ready(&self) -> bool {
         !self.done && self.feedback <= 0.
@@ -144,6 +180,16 @@ pub enum Look {
     Xbox,
     Ps,
     Keys,
+}
+impl Look {
+    /// The button of each answer, counted like `PADS`, and the other way round. A PlayStation pad
+    /// has no letters, so the answers run from the top: triangle, square, circle, cross.
+    pub fn order(self) -> [usize; 4] {
+        match self {
+            Look::Ps => [3, 2, 1, 0],
+            _ => [0, 1, 2, 3],
+        }
+    }
 }
 /// PlayStation pads and the USB sticks shaped like them, by the name they report.
 fn sony(name: &str) -> bool {
@@ -183,6 +229,9 @@ pub struct Game {
     pub seats: [Option<u32>; 2],
     pub alt: [bool; 2],
     pub player: [Player; 2],
+    /// The most points, or health in Tarung, that each player ever was behind. In Balapan
+    /// the worst place since the first lap.
+    pub lag: [i32; 2],
     pub review: usize,
     pub devices: Vec<(u32, String)>,
     pub music: bool,
@@ -191,6 +240,8 @@ pub struct Game {
     pub msg: String,
     pub sfx: Vec<&'static str>,
     pub switch: bool,
+    /// A real keyboard was used. Until then it has no row beside two sticks.
+    pub typed: bool,
     pub fullscreen: bool,
     /// Whose word is playing. 2 is the word both hear in Tarung and Cerdas Cermat.
     pub speaking: Option<usize>,
@@ -224,6 +275,9 @@ pub struct Game {
     pub bout: Option<Bout>,
     /// The question number and clock of Cerdas Cermat.
     pub quiz: Option<Quiz>,
+    /// The karts of Balapan, and what each player does with the wheel.
+    pub race: Option<Race>,
+    pub drive: [Drive; 2],
     /// Who fights and where. "Acak" is already decided here.
     pub hero: [usize; 2],
     pub arena: usize,
@@ -235,7 +289,8 @@ pub struct Game {
     pub wait: f32,
     /// The number on the clock of a fight, so each of the last five ticks once.
     beat: f32,
-    quiet: f32,
+    /// Seconds in which no press counts, because the page changed under the players.
+    pub quiet: f32,
 }
 /// Longitude and latitude of every subject on the map of the menu, in the order of `COURSES`.
 pub const SPOTS: [(f32, f32); COURSES.len()] = [
@@ -260,6 +315,14 @@ pub const SPOTS: [(f32, f32); COURSES.len()] = [
 ];
 /// A thing to pick and its place, in rows and columns or on the map.
 type Spot = (usize, (f32, f32));
+/// Boxes in one row on the page of places.
+pub fn cols(n: usize) -> usize {
+    match n {
+        0..9 => n,
+        9..17 => n.div_ceil(2),
+        _ => n.div_ceil(3),
+    }
+}
 fn grid(n: usize, cols: usize) -> Vec<Spot> {
     let at = |k| ((k % cols) as f32, (k / cols) as f32);
     (0..n).map(|k| (k, at(k))).collect()
@@ -293,6 +356,7 @@ impl Game {
             seats: [None; 2],
             alt: [false; 2],
             player: Default::default(),
+            lag: [0; 2],
             review: 0,
             devices: vec![],
             music: true,
@@ -301,6 +365,7 @@ impl Game {
             msg: String::new(),
             sfx: vec![],
             switch: false,
+            typed: false,
             fullscreen: false,
             speaking: None,
             remaining: 0.,
@@ -320,6 +385,8 @@ impl Game {
             party: 0.,
             bout: None,
             quiz: None,
+            race: None,
+            drive: Default::default(),
             hero: [0, 1],
             arena: 0,
             pick: [0, 1],
@@ -334,7 +401,12 @@ impl Game {
     pub fn crib(&self) -> bool {
         self.course == JAWA
             && self.chapter == 1
-            && !matches!(self.mode, ModeKind::Fight | ModeKind::Buzz)
+            && !matches!(self.mode, ModeKind::Fight | ModeKind::Buzz | ModeKind::Race)
+    }
+    /// The four buttons answer by themselves. Nobody steers a cursor while driving.
+    pub fn direct(&self, i: usize) -> bool {
+        // A keyboard may take over a round of someone who used the buttons.
+        (self.alt[i] || self.race.is_some()) && self.looks(Some(i)) != Look::Keys
     }
     /// Answers beside each other in Tarung. Short ones all fit in one row.
     pub fn wide(&self, i: usize) -> usize {
@@ -359,24 +431,102 @@ impl Game {
             ModeKind::Learn => 300.,
             ModeKind::Survival => 20.,
             ModeKind::Challenge => [180., 120., 60.][self.level],
-            ModeKind::Fight | ModeKind::Buzz => LIMIT,
+            ModeKind::Fight | ModeKind::Buzz | ModeKind::Race => LIMIT,
         }
     }
-    /// Modes on offer. The last two need two players.
-    pub fn modes(&self) -> usize {
+    /// Modes on offer. Two of them need two players.
+    pub fn modes(&self) -> &'static [ModeKind] {
+        use ModeKind::*;
         if self.duel {
-            5
+            &[Learn, Challenge, Survival, Fight, Buzz, Race]
         } else {
-            3
+            &[Learn, Challenge, Survival, Race]
         }
     }
-    /// Winner of a duel, by round stars in Tarung and by points elsewhere.
+    /// The places of this mode, counted like `tokoh::place`.
+    pub fn lands(&self) -> std::ops::Range<usize> {
+        let n = ARENAS.len();
+        if self.mode == ModeKind::Race {
+            n..n + TRACKS.len()
+        } else {
+            0..n
+        }
+    }
+    /// Place of a player in the race, 0 is the first.
+    pub fn rank(&self, i: usize) -> usize {
+        let race = self.race.as_ref();
+        race.and_then(|r| Some(r.rank(r.of(i)?))).unwrap_or(0)
+    }
+    /// Winner of a duel, by round stars in Tarung, by place in Balapan, else by points.
     pub fn winner(&self) -> Option<usize> {
-        let [a, b] = match &self.bout {
-            Some(b) => b.side.map(|s| s.stars as i32),
-            None => [0, 1].map(|i| self.player[i].score),
+        if !self.duel {
+            return None;
+        }
+        let [a, b] = match (&self.bout, &self.race) {
+            (Some(b), _) => b.side.map(|s| s.stars as i32),
+            (_, Some(_)) => [0, 1].map(|i| -(self.rank(i) as i32)),
+            _ => [0, 1].map(|i| self.player[i].score),
         };
         (a != b).then_some(usize::from(b > a))
+    }
+    /// The big words of the result page, for the winner or for whoever plays alone.
+    /// They only say what really happened.
+    pub fn feat(&self) -> &'static str {
+        let Some(w) = self.winner().or((!self.duel).then_some(0)) else {
+            return "Sama hebat!";
+        };
+        let (p, lag) = (&self.player[w], self.lag[w]);
+        let (back, close, led) = match (&self.bout, &self.race) {
+            (Some(b), _) => (b.side[w].low * 4 <= HP, false, lag == 0),
+            (_, Some(r)) => {
+                let done = |i| r.of(i).and_then(|k| r.karts[k].done);
+                let gap = done(w).zip(done(1 - w)).map(|(a, b)| (a - b).abs());
+                let up = lag - self.rank(w) as i32;
+                let home = done(w).is_some();
+                (
+                    home && up >= 3,
+                    gap.is_some_and(|s| s < 1.),
+                    home && lag == 0,
+                )
+            }
+            // A Boss alone moves 500, so in a long round it takes more to be far behind.
+            _ => {
+                let won = p.score - self.player[1 - w].score;
+                (
+                    self.duel && lag >= 500.max(p.score / 5),
+                    self.duel && won <= 250,
+                    self.duel && lag == 0,
+                )
+            }
+        };
+        match p {
+            _ if back => "Comeback hebat!",
+            _ if p.total >= 5 && p.hits == p.total => "Sempurna!",
+            _ if p.best >= 8 => "Api tak padam!",
+            _ if close => "Menang tipis!",
+            _ if led => "Unggul terus!",
+            _ if self.duel || p.pct() >= 55 => "Hebat!",
+            _ => "Tetap semangat!",
+        }
+    }
+    /// One honest good word for the card of each player, also for the one who lost.
+    pub fn praise(&self, i: usize) -> String {
+        let (p, foe) = (&self.player[i], &self.player[1 - i]);
+        match self.winner() {
+            _ if p.best >= 3 && p.best > foe.best => format!("{} kali benar terus!", p.best),
+            _ if p.hits > foe.hits => format!("Benar terbanyak: {}", p.hits),
+            _ if p.total >= 5 && p.pct() > foe.pct() => format!("Paling teliti: {}%", p.pct()),
+            _ if p.best >= 3 => format!("{} kali benar terus", p.best),
+            Some(w) if w == i => "Juara!".into(),
+            Some(_) => "Ayo balas!".into(),
+            None => "Sama kuat!".into(),
+        }
+    }
+    /// Keeps how far each player ever was behind.
+    fn trail(&mut self, at: [i32; 2]) {
+        for i in 0..2 {
+            self.lag[i] = self.lag[i].max(at[1 - i] - at[i])
+        }
     }
     /// The player has a question to answer right now.
     pub fn open(&self, i: usize) -> bool {
@@ -385,6 +535,7 @@ impl Game {
             && i < self.n()
             && self.player[i].ready()
             && self.bout.as_ref().is_none_or(|b| b.open(i))
+            && self.race.as_ref().is_none_or(|r| r.open(i))
             && (self.quiz.is_none() || self.player[i].chosen.is_none())
     }
     pub fn stage(&self) -> usize {
@@ -403,19 +554,29 @@ impl Game {
             Play | Pause | Hero | Arena | Result | Review if self.mode == ModeKind::Fight => {
                 Some(crate::suara::FIGHT)
             }
+            Play | Pause | Hero | Arena | Result | Review if self.mode == ModeKind::Race => {
+                Some(crate::suara::RACE)
+            }
             _ => Some(self.course + 1),
         }
     }
     pub fn goto(&mut self, page: Page) {
         self.page = page;
-        self.sel = 0;
+        // After a round another game comes first, not the same one again.
+        self.sel = if page == Result { 3 } else { 0 };
         self.near = (0, f32::NEG_INFINITY);
         if page == Course {
+            self.sel = self.lib.last.unwrap_or(0);
             // The map invites with the song of one subject, never the one just played.
             let k = macroquad::rand::gen_range(0, COURSES.len() - 1);
             self.tune = 1 + k + usize::from(k >= self.course)
         }
+        // Tarung and Balapan do not have as many places.
+        if self.map > self.lands().len() {
+            self.map = 0
+        }
         self.quiet = 0.;
+        self.wait = 0.;
         self.halt = None
     }
     // The round stopped under the players. Presses meant for a question must
@@ -445,15 +606,20 @@ impl Game {
             && self.seats.iter().any(Option::is_some)
             && !self.seats.contains(&Some(id))
     }
-    /// A solo round belongs to the stick that started it.
+    /// A solo round belongs to the stick that started it, or picked the kart for it.
     pub fn claim(&mut self, id: u32) {
-        if !self.duel && self.page == Play {
+        if !self.duel && matches!(self.page, Hero | Arena | Play) {
             self.seats = [Some(id), None]
         }
     }
     /// Everything that can take a side in the lobby.
     pub fn rows(&self) -> Vec<u32> {
-        self.devices.iter().map(|d| d.0).chain([KEYBOARD]).collect()
+        let typist = (self.typed || self.devices.len() < 2).then_some(KEYBOARD);
+        self.devices.iter().map(|d| d.0).chain(typist).collect()
+    }
+    /// Two players on one keyboard. A stick must not get there by accident.
+    pub fn shares(&self) -> bool {
+        self.typed || self.devices.is_empty()
     }
     pub fn stick(&self, id: u32) -> String {
         match self.devices.iter().position(|d| d.0 == id) {
@@ -516,7 +682,11 @@ impl Game {
                 },
                 self.chapter,
                 if self.duel && !both { i as u8 + 1 } else { 0 },
-                fight,
+                match self.mode {
+                    ModeKind::Fight => BRIEF,
+                    ModeKind::Race => GLANCE,
+                    _ => 0,
+                },
             )
         };
         match q {
@@ -525,6 +695,13 @@ impl Game {
                 p.new_question(q);
                 if fight || quiz {
                     (p.cursor, p.boss) = (EMPTY, false)
+                }
+                if let Some(race) = &mut self.race {
+                    p.boss = false;
+                    // A word needs time to be heard, and a long question to be read.
+                    let heard = if p.q.audio().is_some() { 4. } else { 0. };
+                    let read = p.q.size(GLANCE).saturating_sub(GLANCE) as f32 / 14.;
+                    race.think[i] = THINK[race.level] + heard + read.min(8.)
                 }
                 if p.boss {
                     self.sfx.push("boss")
@@ -542,6 +719,10 @@ impl Game {
             return;
         }
         self.sure = [true; 2];
+        if !self.duel && self.page != Arena {
+            // A new round belongs to whoever presses now, not to the one of the last round.
+            self.seats = [None; 2]
+        }
         for i in 0..2 {
             // A keyboard has no A, B, X and Y to answer with.
             self.alt[i] &= self.looks(Some(i)) != Look::Keys
@@ -551,10 +732,10 @@ impl Game {
             self.play_on();
             return;
         }
-        if self.mode == ModeKind::Fight && matches!(self.page, Lobby | Result) {
-            self.lock = [false; 2];
-            self.wait = 0.;
-            self.goto(Hero);
+        if matches!(self.mode, ModeKind::Fight | ModeKind::Race)
+            && matches!(self.page, Mode | Level | Lobby | Result)
+        {
+            self.cast();
             return;
         }
         self.goto(Play);
@@ -562,16 +743,33 @@ impl Game {
         self.speaking = None;
         self.remaining = 0.;
         self.player = Default::default();
+        self.lag = [0; 2];
         self.bout = (self.mode == ModeKind::Fight).then(Bout::new);
         self.quiz = (self.mode == ModeKind::Buzz).then_some(Quiz {
             asked: 1,
+            asks: macroquad::rand::gen_range(*cermat::ASKS.start(), cermat::ASKS.end() + 1),
             left: LIMIT,
         });
+        self.race = None;
+        self.drive = Default::default();
+        if self.mode == ModeKind::Race {
+            // Only a test or a preview starts without the page of places.
+            if !self.lands().contains(&self.arena) {
+                self.arena = self.lands().start
+            }
+            let seed = macroquad::rand::rand() as u64;
+            match Track::load(&self.lib.root, place(self.arena).file) {
+                Ok(t) => {
+                    self.race = Some(Race::new(t, &self.hero[..self.n()], self.level, seed))
+                }
+                Err(e) => return self.fail(e),
+            }
+        }
         for i in 0..self.n() {
             self.player[i] = Player {
                 lives: 3,
                 time: self.seconds(),
-                aid: [self.quiz.is_none(); 3],
+                aid: [self.quiz.is_none() && self.race.is_none(); 3],
                 ..Default::default()
             };
             self.next(i);
@@ -583,36 +781,34 @@ impl Game {
         self.calm = CALM;
         self.sfx.push("count");
     }
+    /// To the page of animals. Alone, the other side is always ready.
+    fn cast(&mut self) {
+        self.lock = [false, !self.duel];
+        self.goto(Hero)
+    }
     /// Back into a running round, with a short countdown.
     fn play_on(&mut self) {
         self.goto(Play);
         self.count = self.count.max(3.);
         self.sfx.push("count")
     }
-    /// START only asks for a break. The round goes on until then, and pressing again
-    /// takes it back, so one stray press stops nobody.
+    /// START only asks for a break and the round goes on until then. Pressing again changes
+    /// nothing, because children press until something happens.
     pub fn stop(&mut self, who: usize) {
-        if self.page != Play || self.count > 0. || self.calm > 0. {
+        if self.page != Play || self.halt.is_some() || self.count > 0. {
             return;
         }
-        match self.halt {
-            None => self.halt = Some((who, HALT)),
-            Some((i, _)) if i == who => self.halt = None,
-            Some(_) => return,
+        if self.calm > 0. {
+            self.sfx.push("no");
+            return;
         }
+        self.halt = Some((who, HALT));
         self.sfx.push("tick")
-    }
-    fn ready(&mut self) {
-        if self.duel {
-            self.reset_seats();
-            self.goto(Lobby)
-        } else {
-            self.start()
-        }
     }
     pub fn back(&mut self) {
         match self.page {
             Home => (),
+            Result if self.quiet > 0. => (),
             Grade | Help | Result | Error => self.home(),
             Course => {
                 if self.duel {
@@ -635,23 +831,20 @@ impl Game {
                 self.reset_seats();
                 if self.resume {
                     self.home()
-                } else if self.mode == ModeKind::Challenge {
+                } else if matches!(self.mode, ModeKind::Challenge | ModeKind::Race) {
                     self.goto(Level)
                 } else {
                     self.goto(Mode)
                 }
             }
+            Hero if !self.duel => self.goto(Level),
             // Both keep their stick and may change side or grade.
             Hero => {
                 self.sure = [false; 2];
                 self.kb = false;
                 self.goto(Lobby)
             }
-            Arena => {
-                self.lock = [false; 2];
-                self.wait = 0.;
-                self.goto(Hero)
-            }
+            Arena => self.cast(),
             Play => self.interrupt(Pause),
             Pause => self.play_on(),
             Review => self.goto(Result),
@@ -682,6 +875,7 @@ impl Game {
             }
             Course => {
                 self.course = k;
+                self.lib.pick(k);
                 self.chapter = 0;
                 self.goto(if k == JAWA { Chapter } else { Mode })
             }
@@ -695,17 +889,16 @@ impl Game {
             }
             Book => self.sel = k % 9,
             Mode => {
-                use ModeKind::*;
-                self.mode = [Learn, Challenge, Survival, Fight, Buzz][k];
-                if k == 1 {
+                self.mode = self.modes()[k];
+                if matches!(self.mode, ModeKind::Challenge | ModeKind::Race) {
                     self.goto(Level)
                 } else {
-                    self.ready()
+                    self.start()
                 }
             }
             Level => {
                 self.level = k;
-                self.ready()
+                self.start()
             }
             Lobby => match k {
                 2 => {
@@ -754,6 +947,9 @@ impl Game {
                     self.review = k - 1;
                     self.goto(Review)
                 }
+                // In a duel both keep their sticks, so the next round starts at once.
+                3 => self.goto(Mode),
+                4 => self.goto(Course),
                 _ => self.home(),
             },
             Review => self.sel = k.min(self.player[self.review].mistakes.len().saturating_sub(1)),
@@ -774,10 +970,11 @@ impl Game {
                 self.wait = 0.9
             }
         } else if self.map > 0 {
-            self.arena = self.map - 1;
+            self.arena = self.lands().start + self.map - 1;
             self.wait = 0.4
         } else {
-            self.arena = gen_range(0, ARENAS.len());
+            let lands = self.lands();
+            self.arena = gen_range(lands.start, lands.end);
             self.wait = 1. + LAND
         }
     }
@@ -800,7 +997,8 @@ impl Game {
             return self.map;
         }
         let left = (self.wait - LAND).max(0.);
-        1 + (self.arena + 7 * (left * left * 12.).ceil() as usize) % ARENAS.len()
+        let lands = self.lands();
+        1 + (self.arena - lands.start + 7 * (left * left * 12.).ceil() as usize) % lands.len()
     }
     /// Steering on the two picking pages.
     fn choose(&mut self, i: usize, key: Key) {
@@ -822,12 +1020,13 @@ impl Game {
         } else if matches!(key, A | Start) {
             self.settle(i)
         } else {
+            let lands = self.lands().len() + 1;
             let (at, n) = if hero {
                 (&mut self.pick[i], CAST)
             } else {
-                (&mut self.map, PLACES)
+                (&mut self.map, lands)
             };
-            let boxes = grid(n, n / 2);
+            let boxes = grid(n, if hero { n / 2 } else { cols(n) });
             let to = match key {
                 Lb => Some((*at + n - 1) % n),
                 Rb => Some((*at + 1) % n),
@@ -873,12 +1072,16 @@ impl Game {
         self.advance(dt)
     }
     pub fn keyboard(&mut self, key: Key) {
+        self.typed = true;
         if self.page == Lobby || self.seats.contains(&Some(KEYBOARD)) {
             self.pads(vec![(KEYBOARD, key)])
         } else if !self.outsider(KEYBOARD) {
             self.hand = Some(KEYBOARD);
+            let free = self.wait <= 0.;
             self.key(0, key);
-            self.claim(KEYBOARD)
+            if free {
+                self.claim(KEYBOARD)
+            }
         }
     }
     pub fn pads(&mut self, events: Vec<(u32, Key)>) {
@@ -930,9 +1133,11 @@ impl Game {
                         self.sfx.push("tick")
                     }
                     (_, Key::Up | Key::Down) if steers => {
-                        let row = [0, if self.resume { 10 } else { 3 }, 2];
+                        let row = [(0, true), (10, self.resume), (3, !self.resume && self.shares()), (2, true)];
+                        let row: Vec<_> = row.iter().filter(|b| b.1).map(|b| b.0).collect();
                         let at = row.iter().position(|&k| k == self.sel).unwrap_or(0);
-                        self.sel = row[(at + if key == Key::Up { 2 } else { 1 }) % 3];
+                        let step = if key == Key::Up { row.len() - 1 } else { 1 };
+                        self.sel = row[(at + step) % row.len()];
                         self.sfx.push("tick")
                     }
                     (_, Key::A)
@@ -980,8 +1185,12 @@ impl Game {
             }
             let i = seat.unwrap_or(0);
             self.last[i] = Some(key);
+            // Nothing is left to pick while the next page is on its way.
+            let free = self.wait <= 0.;
             self.key(i, key);
-            self.claim(id);
+            if free {
+                self.claim(id)
+            }
         }
     }
     pub fn key(&mut self, i: usize, key: Key) {
@@ -1001,6 +1210,14 @@ impl Game {
             }
             if !self.open(i) {
                 return;
+            }
+            if self.race.is_some() {
+                // The wheel, the gas and an Enter for the weapon are no answers.
+                let direct = self.direct(i);
+                let fresh = key == A && !self.player[i].moved;
+                if self.kb || direct && !matches!(key, A | B | X | Y) || !direct && fresh {
+                    return;
+                }
             }
             // Some sticks never send LB, RB or LT. Direction and A must be enough.
             if let (A, Some(k)) = (key, self.player[i].aim) {
@@ -1074,14 +1291,16 @@ impl Game {
                     }
                 }
                 // After steering, A confirms the highlighted choice.
-                A | B | X | Y if self.alt[i] && !(key == A && self.player[i].moved) => self.answer(
+                A | B | X | Y if self.direct(i) && !(key == A && self.player[i].moved) => self.answer(
                     i,
-                    Some(match key {
-                        A => 0,
-                        B => 1,
-                        X => 2,
-                        _ => 3,
-                    }),
+                    Some(
+                        self.looks(Some(i)).order()[match key {
+                            A => 0,
+                            B => 1,
+                            X => 2,
+                            _ => 3,
+                        }],
+                    ),
                 ),
                 A => self.answer(i, Some(self.player[i].cursor)),
                 Lb => self.help(i, 0),
@@ -1148,12 +1367,16 @@ impl Game {
             Course => (0..SPOTS.len())
                 .map(|k| (k, (SPOTS[k].0, -SPOTS[k].1)))
                 .collect(),
-            Mode => grid(self.modes(), 9),
+            Mode => grid(self.modes().len(), 9),
             Grade | Level => grid(3, 3),
             Chapter => grid(7, 3),
             Book => grid(9, 9),
             Pause => grid(6, 3),
-            Result => vec![(0, (0.2, 1.)), (1, (0., 0.)), (2, (1., 0.)), (3, (0.8, 1.))],
+            Result => {
+                let row = [0, 3, 4, 5].into_iter().zip(0..);
+                let row = row.map(|(k, x)| (k, (x as f32, 1.)));
+                row.chain([(1, (0.54, 0.)), (2, (2.46, 0.))]).collect()
+            }
             Review => grid(self.player[self.review].mistakes.len().max(1), 9),
             _ => vec![],
         };
@@ -1164,8 +1387,8 @@ impl Game {
                 all.remove(3);
             }
             Result if !self.duel => {
-                all.remove(2);
-                all[1].1 .0 = 0.5
+                all.pop();
+                all[4].1 .0 = 1.5
             }
             _ => (),
         }
@@ -1240,6 +1463,7 @@ impl Game {
         p.chosen = ans;
         p.total += 1;
         p.cheer = 0.;
+        (p.since, p.press, p.was) = (0., ans.unwrap_or(0), heat(p.streak));
         let right = ans == Some(p.q.correct);
         if right {
             p.hits += 1;
@@ -1257,7 +1481,9 @@ impl Game {
                 p.time += 1.
             }
             p.feedback = 0.33;
-            if p.boss || combo {
+            // The fight and the race cheer in their own way.
+            let calm = self.bout.is_none() && self.race.is_none();
+            if p.boss || combo || calm && p.lit().is_some() {
                 p.cheer = 1.3;
                 self.sfx.push("end")
             } else {
@@ -1289,6 +1515,14 @@ impl Game {
             if b.phase != Phase::Ask && self.speaking.take().is_some() {
                 self.hush = true
             }
+        }
+        if let Some(race) = &mut self.race {
+            // Time to read why, while the kart is in pieces anyway.
+            (p.feedback, p.cheer) = (if right { CHEER } else { LESSON }, 0.);
+            race.reply(i, right)
+        }
+        if self.bout.is_none() && self.race.is_none() {
+            self.trail([0, 1].map(|i| self.player[i].score))
         }
         if let Some(quiz) = &mut self.quiz {
             self.player[i].feedback = 0.;
@@ -1323,7 +1557,7 @@ impl Game {
             if self.player[0].feedback > 0. {
                 return;
             }
-            if quiz.asked == cermat::ASKS {
+            if quiz.asked == quiz.asks {
                 self.finish();
                 return;
             }
@@ -1349,7 +1583,14 @@ impl Game {
     pub fn finish(&mut self) {
         self.hush = true;
         self.speaking = None;
+        for i in 0..self.n() {
+            let race = self.race.as_ref();
+            if race.is_some_and(|r| r.of(i).is_some_and(|k| r.karts[k].done.is_some())) {
+                self.player[i].score += PRIZE[self.rank(i)]
+            }
+        }
         self.interrupt(Result);
+        self.quiet = WAKE;
         self.sfx.push("end");
         if self.player.iter().any(|p| p.hits > 0) {
             self.party = 3.6;
@@ -1398,12 +1639,18 @@ impl Game {
         if self.count > 0. {
             let shown = self.count.ceil();
             self.count = (self.count - dt).max(0.);
+            if let Some(race) = &mut self.race {
+                race.rev(self.drive, dt)
+            }
             if self.count.ceil() < shown {
                 self.sfx.push(if self.count > 0. { "count" } else { "go" })
             }
             return;
         }
         self.calm = (self.calm - dt).max(0.);
+        for p in &mut self.player {
+            p.since += dt
+        }
         if let Some((_, left)) = &mut self.halt {
             let shown = left.ceil();
             *left -= dt;
@@ -1427,6 +1674,10 @@ impl Game {
         }
         if self.quiz.is_some() {
             self.buzz(dt);
+            return;
+        }
+        if self.race.is_some() {
+            self.dash(dt);
             return;
         }
         for i in 0..self.n() {
@@ -1501,6 +1752,9 @@ impl Game {
             let wait = self.player[0].q.audio().is_some();
             self.bout.iter_mut().for_each(|b| b.wait = wait)
         }
+        if let Some(health) = self.bout.as_ref().map(|b| b.side.map(|s| s.hp)) {
+            self.trail(health)
+        }
         if let Some(b) = self.bout.as_ref().filter(|b| b.phase == Phase::Ask) {
             let now = b.left.ceil();
             if now != self.beat && (1. ..=5.).contains(&now) {
@@ -1510,6 +1764,41 @@ impl Game {
         }
         for i in 0..2 {
             if self.bout.as_ref().is_some_and(|b| b.late(i)) {
+                self.answer(i, None)
+            }
+        }
+    }
+    /// The karts drive on their own. Here only the questions follow them.
+    fn dash(&mut self, dt: f32) {
+        let Some(race) = &mut self.race else { return };
+        let left = |r: &Race, i| r.asks(i).map_or(9., |q| q.left.ceil());
+        let was = [0, 1].map(|i| left(race, i));
+        race.advance(self.drive, dt);
+        if race.over() {
+            self.finish();
+            return;
+        }
+        for (i, was) in was.into_iter().enumerate().take(self.n()) {
+            let Some(race) = &self.race else { return };
+            let (asks, late, now) = (race.asks(i).is_some(), race.late(i), left(race, i));
+            // Everybody starts in the middle of the crowd, so the first lap does not count.
+            if race.of(i).is_some_and(|k| race.lap(k) > 0) {
+                self.lag[i] = self.lag[i].max(self.rank(i) as i32)
+            }
+            if now < was && now <= 3. && now > 0. {
+                self.sfx.push("detik")
+            }
+            let p = &mut self.player[i];
+            if p.feedback > 0. {
+                p.feedback -= dt;
+                if p.feedback <= 0. || asks {
+                    p.feedback = 0.;
+                    self.next(i)
+                }
+            } else if asks {
+                p.delay -= dt
+            }
+            if late {
                 self.answer(i, None)
             }
         }

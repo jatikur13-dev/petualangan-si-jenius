@@ -33,12 +33,21 @@ pub const JAWA: usize = 7;
 /// Schools teach it from the fifth class on, so the fourth starts with those questions.
 const KODING: usize = 14;
 /// Most letters of a Tarung question, and how many questions one chapter needs at least.
-const BRIEF: usize = 60;
+pub const BRIEF: usize = 60;
+/// The same while a kart waits. Its answers are short too.
+pub const GLANCE: usize = 44;
 const ENOUGH: usize = 60;
 /// Questions weighed against each other for every pick. More would cost a frame.
 const SAMPLE: usize = 500;
 /// Added to the age of a question that was already asked, so every other one goes first.
 const AGAIN: u32 = 1 << 30;
+/// "b6" as column and row, both from 0.
+pub fn square(s: &str) -> Option<[usize; 2]> {
+    match s.as_bytes() {
+        [x @ b'a'..=b'h', y @ b'1'..=b'8'] => Some([(x - b'a') as usize, (y - b'1') as usize]),
+        _ => None,
+    }
+}
 #[derive(Clone, Debug, Default)]
 pub struct Question {
     pub id: String,
@@ -66,12 +75,31 @@ impl Question {
     pub fn pins(&self) -> bool {
         self.visual["trio"].is_array()
     }
+    /// The chess piece in the question and where it stands: column and row from 0.
+    pub fn board(&self) -> Option<(usize, [usize; 2])> {
+        if self.topic != "Catur" {
+            return None;
+        }
+        let low = self.text.to_lowercase();
+        let men = [
+            "bidak", "benteng", "kuda", "gajah", "ratu", "raja", "pion",
+        ];
+        let man = men.iter().position(|m| low.contains(m))? % 6;
+        let at = low.split(|c: char| !c.is_alphanumeric()).find_map(square)?;
+        Some((man, at))
+    }
     /// Letters to read before the answers. Long answers, several lines and models count as too much.
-    fn size(&self) -> usize {
+    pub fn size(&self, most: usize) -> usize {
         let more = self.visual["prompt"].as_str().unwrap_or("");
         let heavy = more.contains('\n')
             || self.visual["peraga"].is_object()
-            || self.options.iter().any(|s| s.chars().count() > 15);
+            || self.options.iter().any(|s| s.chars().count() > 15)
+            // Nobody studies a picture at full speed.
+            || most == GLANCE
+                && (self.board().is_some()
+                    || ["photo", "diagram", "pin", "trio", "route", "shop"]
+                        .iter()
+                        .any(|k| !self.visual[k].is_null()));
         self.text.chars().count() + more.chars().count() + if heavy { BRIEF } else { 0 }
     }
     fn from_line(line: &str, course: usize, grade: u8) -> Result<Self, String> {
@@ -226,13 +254,15 @@ pub fn audio_path(root: &Path, word: &str) -> PathBuf {
 pub struct Library {
     pub root: PathBuf,
     books: HashMap<(usize, u8), Vec<Question>>,
-    bags: HashMap<(usize, u8, u8, u8, bool), Vec<(usize, usize)>>,
+    bags: HashMap<(usize, u8, u8, u8, usize), Vec<(usize, usize)>>,
     parity: u64,
     /// Course, topic and kind of the last forty questions.
     recent: std::collections::VecDeque<(usize, String, String)>,
     /// When each question and each fact was last asked.
     seen: HashMap<String, u32>,
     turn: u32,
+    /// The subject that was picked last, in an earlier launch too.
+    pub last: Option<usize>,
     /// Questions since the last moving 3D model.
     flat: u32,
     log: Option<fs::File>,
@@ -247,7 +277,13 @@ impl Library {
     /// Keep the list of asked questions in a file, so the next launch goes on from here.
     /// shortcut: one list per computer, split it when players get their own profiles.
     pub fn remember(&mut self, path: &Path) {
-        for line in fs::read_to_string(path).unwrap_or_default().lines() {
+        // One broken letter, as after a dead battery, may not cost the whole list.
+        let list = fs::read(path).unwrap_or_default();
+        for line in String::from_utf8_lossy(&list).lines() {
+            if let Some(key) = line.strip_prefix("pelajaran\t") {
+                self.last = COURSES.iter().position(|c| c.0 == key);
+                continue;
+            }
             self.turn += 1;
             let turn = self.turn;
             self.seen.extend(line.split('\t').map(|k| (k.into(), turn)));
@@ -260,6 +296,12 @@ impl Library {
             .append(true)
             .open(path)
             .ok();
+    }
+    pub fn pick(&mut self, course: usize) {
+        self.last = Some(course);
+        if let Some(f) = &mut self.log {
+            let _ = writeln!(f, "pelajaran\t{}", COURSES[course].0);
+        }
     }
     pub fn new(root: PathBuf) -> Self {
         Self {
@@ -397,14 +439,15 @@ impl Library {
         }
         Ok(format!("{report}Total {count}"))
     }
-    /// `brief` keeps to the short questions, or the shortest where a chapter has few.
+    /// `brief` is the most letters of a question, 0 for any. Where a chapter has few of
+    /// those it gives the shortest.
     pub fn next(
         &mut self,
         c: usize,
         g: u8,
         chapter: u8,
         seat: u8,
-        brief: bool,
+        brief: usize,
     ) -> Result<Question, String> {
         let g = if c == LISTEN { 4 } else { g };
         let key = (c, g, chapter, seat, brief);
@@ -427,13 +470,13 @@ impl Library {
                     if seat != 0 && (q.split & 1) ^ self.parity != u64::from(seat - 1) {
                         continue;
                     }
-                    part.push((q.size().max(BRIEF), i));
+                    part.push((q.size(brief).max(brief), i));
                 }
-                if brief {
+                if brief > 0 {
                     // The short ones tie, so they stay shuffled.
                     shuffle(&mut part);
                     part.sort_by_key(|p| p.0);
-                    let short = part.iter().filter(|p| p.0 == BRIEF).count();
+                    let short = part.iter().filter(|p| p.0 == brief).count();
                     // The mix takes the same number from every subject.
                     part.truncate(if c == MIX { ENOUGH } else { short.max(ENOUGH) })
                 }

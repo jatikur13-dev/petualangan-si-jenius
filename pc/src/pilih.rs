@@ -1,5 +1,5 @@
-//! The two pages before a Tarung fight: who fights, and where.
-use crate::{app::*, laga::Laga, menu::*, paint::*, tokoh::*};
+//! The two pages before a Tarung fight or a race: who takes part, and where.
+use crate::{app::*, laga::Laga, menu::*, paint::*, sirkuit::Sirkuit, tokoh::*};
 use macroquad::prelude::*;
 
 /// Cursors on an animal. When both players stand on it they share the frame.
@@ -32,17 +32,104 @@ fn dice(r: Rect) {
         draw_circle(c.x + x * d, c.y + y * d, r.w * 0.09, col(INK))
     }
 }
-pub fn draw(g: &mut Game, a: &Art, laga: &mut Laga) {
+/// Small pictures of all places. Returns the one that was clicked.
+fn boxes<'a>(
+    g: &Game,
+    a: &Art,
+    list: &[Arena],
+    view: impl Fn(usize) -> &'a Texture2D,
+    fill: impl Fn(usize) -> u32,
+) -> Option<usize> {
+    let (n, mut click) = (list.len() + 1, None);
+    let cols = cols(n);
+    let top = if n > 2 * cols { 350. } else { 460. };
+    for k in 0..n {
+        let x = 640. + ((k % cols) as f32 - (cols as f32 - 1.) / 2.) * 154.;
+        let r = center(x, top + (k / cols) as f32 * 110., 144., 98.);
+        let c = if k > 0 { fill(k - 1) } else { PAPER };
+        if a.button(r, "", c, g.glow() == k, 20.) {
+            click = Some(k)
+        }
+        let pic = center(x, r.y + 38., 128., 68.);
+        let name = match list.get(k.wrapping_sub(1)) {
+            Some(p) => {
+                a.texture(pic, view(k - 1), true);
+                p.name
+            }
+            None => {
+                dice(center(x, r.y + 38., 54., 54.));
+                "Acak"
+            }
+        };
+        a.label(name, x, r.y + 85., 126., 18., INK)
+    }
+    click
+}
+/// Name of a place over the page, and a few words about it.
+fn title(a: &Art, name: &str, home: &str) {
+    banner(a, name);
+    let w = 44. + home.chars().count() as f32 * 12.;
+    round(center(640., 128., w, 34.), 17., col(PAPER));
+    a.label(home, 640., 127., w - 20., 22., INK)
+}
+/// Where to race, with a flight over the track behind it.
+pub fn tracks(g: &mut Game, a: &Art, sirkuit: &mut Sirkuit) {
+    let at = g.glow();
+    let land = if at > 0 { at - 1 } else { 0 };
+    let root = g.lib.root.clone();
+    sirkuit.fly(a, &root, g.lands().start + land);
+    a.flat();
+    a.look.set(g.looks(None));
+    match TRACKS.get(at.wrapping_sub(1)) {
+        Some(p) => title(a, p.name, &format!("{}, {}", HARDS[HARD[at - 1]], p.home)),
+        None => title(a, "Lintasan acak", "Kejutan! Bisa di mana saja"),
+    }
+    let click = boxes(
+        g,
+        a,
+        &TRACKS,
+        |k| sirkuit.view(k),
+        |k| mix([MINT, SUN, ROSE][HARD[k]], SNOW, 0.35),
+    );
+    tip(
+        a,
+        "Mau balapan di mana? Geser, lalu tekan Ⓐ. Ⓑ untuk kembali.",
+    );
+    if a.button(center(88., 46., 133., 44.), "Kembali", PAPER, false, 21.) {
+        g.back()
+    } else if let Some(k) = click {
+        g.activate(k)
+    }
+}
+pub fn draw(g: &mut Game, a: &Art, laga: &mut Laga, sirkuit: Option<&mut Sirkuit>) {
     let mut click = None;
     if g.page == Page::Hero {
-        let seen = [0, 1].map(|i| g.seen(i));
-        laga.stand(a, seen, g.arena, g.lock, 474., 330., 870.);
+        let seen = [0, 1].map(|i| g.seen(i).filter(|_| i < g.n()));
+        let land = if g.lands().contains(&g.arena) {
+            g.arena
+        } else {
+            g.lands().start
+        };
+        let race = sirkuit.is_some();
+        if let Some(sirkuit) = sirkuit {
+            sirkuit.garage(a, &g.lib.root, land, seen, g.lock);
+            a.flat()
+        } else {
+            laga.stand(a, seen, land, g.lock, 474., 330., 870.)
+        }
         a.look.set(g.looks(None));
-        banner(a, "Pilih jagoanmu!");
+        banner(
+            a,
+            if race {
+                "Pilih pembalapmu!"
+            } else {
+                "Pilih jagoanmu!"
+            },
+        );
         for k in 0..CAST {
             let x = 640. + ((k % 5) as f32 - 2.) * 104.;
             let r = center(x, 446. + (k / 5) as f32 * 116., 88., 88.);
-            let on = g.pick.map(|at| at == k);
+            let on = [0, 1].map(|i| i < g.n() && g.pick[i] == k);
             if on != [false; 2] {
                 cursors(a, r, on)
             }
@@ -60,14 +147,14 @@ pub fn draw(g: &mut Game, a: &Art, laga: &mut Laga) {
         }
         // One keyboard serves P1 first, then P2.
         let turn = usize::from(g.lock[0]);
-        for (i, k) in seen.into_iter().enumerate() {
+        for (i, k) in seen.into_iter().enumerate().take(g.n()) {
             let x = 205. + 870. * i as f32;
             a.look.set(g.looks(Some(i)));
             let (name, kind, home) = match k {
                 Some(k) => (HEROES[k].name, HEROES[k].kind, HEROES[k].home),
                 None => {
                     a.figure("?", x, 316., 250., mix(SIDES[i], INK, 0.35));
-                    ("Acak", "Siapa ya?", "Kejutan setelah dikunci")
+                    ("Acak", "Siapa ya?", "Kejutan! Lihat nanti")
                 }
             };
             panel(center(x, 556., 330., 138.), SIDES[i]);
@@ -89,13 +176,15 @@ pub fn draw(g: &mut Game, a: &Art, laga: &mut Laga) {
         tip(
             a,
             &match ready {
+                _ if g.lock == [true; 2] && race => "Siap balapan!".into(),
                 _ if g.lock == [true; 2] => "Siap bertarung!".into(),
+                _ if !g.duel => "Geser untuk memilih hewan, lalu tekan Ⓐ.".into(),
                 _ if g.kb => format!(
-                    "P{} memilih dengan panah. Tekan Ⓐ untuk mengunci.",
+                    "Giliran P{}! Pilih dengan panah, lalu tekan Ⓐ.",
                     turn + 1
                 ),
                 Some(i) => format!("P{} sudah siap. Tinggal menunggu temannya!", i + 1),
-                None => "Pilih hewan dengan arah. Tekan Ⓐ untuk mengunci. Boleh sama!".into(),
+                None => "Geser untuk memilih hewan, lalu tekan Ⓐ. Boleh sama!".into(),
             },
         )
     } else {
@@ -117,32 +206,11 @@ pub fn draw(g: &mut Game, a: &Art, laga: &mut Laga) {
             Some(p) => (p.name, p.home),
             None => ("Arena acak", "Kejutan! Bisa di mana saja"),
         };
-        banner(a, name);
-        let w = 44. + home.chars().count() as f32 * 12.;
-        round(center(640., 128., w, 34.), 17., col(PAPER));
-        a.label(home, 640., 127., w - 20., 22., INK);
-        for k in 0..PLACES {
-            let x = 640. + ((k % 8) as f32 - 3.5) * 154.;
-            let r = center(x, 460. + (k / 8) as f32 * 110., 144., 98.);
-            if a.button(r, "", PAPER, at == k, 20.) {
-                click = Some(k)
-            }
-            let pic = center(x, r.y + 38., 128., 68.);
-            let name = match ARENAS.get(k.wrapping_sub(1)) {
-                Some(p) => {
-                    a.texture(pic, laga.view(k - 1), true);
-                    p.name
-                }
-                None => {
-                    dice(center(x, r.y + 38., 54., 54.));
-                    "Acak"
-                }
-            };
-            a.label(name, x, r.y + 85., 126., 18., INK)
-        }
+        title(a, name, home);
+        click = boxes(g, a, &ARENAS, |k| laga.view(k), |_| PAPER);
         tip(
             a,
-            "Pilih tempat bertarung dengan arah. Ⓐ untuk mulai, Ⓑ untuk kembali.",
+            "Mau bertarung di mana? Geser, lalu tekan Ⓐ. Ⓑ untuk kembali.",
         )
     }
     if a.button(center(88., 46., 133., 44.), "Kembali", PAPER, false, 21.) {

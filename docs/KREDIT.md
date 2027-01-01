@@ -40,6 +40,10 @@ Peta memakai geometri Indonesia dari Natural Earth 1:50m. Garis pantai disederha
 - [Taman Nasional Komodo • UNESCO](https://whc.unesco.org/en/list/609/)
 - [Monumen Nasional • Dinas Kebudayaan Jakarta](https://dinaskebudayaan.jakarta.go.id/cagar-budaya/bangunan/monumen-nasional/)
 
+## Lintasan balap
+
+Jalan, sungai, dan letak bangunan pada lintasan kota dan sirkuit Balapan disusun dari data © [kontributor OpenStreetMap](https://www.openstreetmap.org/copyright), berlisensi [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Bentuk Sirkuit Mijen dan Sirkuit Manggul digambar ulang dari citra satelit (Esri World Imagery) karena belum ada di OpenStreetMap. Naik turunnya tanah pada delapan sirkuit mengikuti data Copernicus DEM GLO-90 yang diambil lewat [Open-Meteo](https://open-meteo.com/en/docs/elevation-api). Semua lintasan dipendekkan, dilebarkan, dan disederhanakan supaya enak untuk balapan, jadi jangan dipakai sebagai peta. Bangunan 3D dibuat untuk game ini dengan melihat foto di Wikimedia Commons; fotonya tidak disertakan.
+
 ## Musik, huruf, dan pustaka
 
 - Musik permainan *Langit Pagi*, *Bukit Ungu*, *Puncak Bara* dan *Laut Bintang* memakai [partitur dan sintesis instrumen lokal](../game/irama.js). Keempat suasana memakai [ilustrasi SVG](../game/langit.js) yang digambar untuk permainan ini.

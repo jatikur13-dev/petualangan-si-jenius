@@ -29,6 +29,28 @@ Misalnya tambahkan baris ini ke `ipa/kelas-4.jsonl`.
 - Khusus Listening, `visual.audio` berisi nama berkas tanpa ekstensi, misalnya `listen`. Sediakan audio/listen.wav dari ElevenLabs dengan artikulasi jelas, PCM 16-bit mono 22.050 Hz. Gunakan huruf Latin, angka, garis bawah atau tanda hubung pada nama berkas.
 - Sisakan variasi soal yang cukup untuk kedua pemain. Saat persediaan habis, permainan mengocok lagi. Jumlah baris bisa berubah tanpa kompilasi ulang.
 
+## Bahasa dan tingkat soal
+
+Pemainnya anak kelas 4 sampai 6. Mereka membaca soal sambil dikejar waktu, jadi soal yang panjang atau berbelit tidak dipakai.
+
+- Tingkatnya mengikuti buku siswa SD. Bahan SMP tidak dipakai, dan bahan kelas 6 tidak dipakai di kelas 4.
+- Satu soal berisi satu pertanyaan, berupa kalimat utuh. Usahakan paling banyak 10 kata untuk kelas 4 dan 14 kata untuk kelas 5 dan 6.
+- Jangan membuat bentuk "pilih dua nomor", "urutan nomor", atau "sampel di atas".
+- Petunjuk dan bahasan ditulis sebagai kalimat, bukan dengan tanda panah.
+
+| Jangan | Pakai |
+|---|---|
+| seprovinsi | satu provinsi |
+| fauna identitas, flora identitas | hewan khas, tanaman khas |
+| massa | berat |
+| besaran | yang diukur |
+| berurutan | berturut-turut |
+| memasok | mengirim |
+| merupakan, terdapat, memperoleh, menggunakan | adalah, ada, mendapat, memakai |
+| yang dimaksud, tersebut, terkait | sebut langsung benda atau orangnya |
+
+`cek_materi.py` menolak bentuk, kata, dan istilah SMP yang paling sering muncul. Kata yang lolos dari daftar itu tetap perlu dibaca orang.
+
 ## Peraga 3D
 
 Model digambar dan digerakkan langsung oleh mesin permainan, jadi tidak perlu berkas gambar. Sebelum dijawab, model menunjukkan teka-tekinya. Setelah dijawab, waktu berhenti 2,4 detik dan model memperagakan alasannya. Satu dari empat soal memakai peraga selama persediaannya masih ada.

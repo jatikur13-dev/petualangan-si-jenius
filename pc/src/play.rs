@@ -3,12 +3,16 @@ use crate::{
     app::*,
     atlas,
     bank::*,
-    cermat::{self, ASKS},
+    cermat,
+    gambar::{self, Find},
+    laga::{pop, shout, Laga},
     menu::{player, SIDES},
     paint::*,
     peraga,
+    tokoh::HEROES,
 };
 use macroquad::prelude::*;
+use std::f32::consts::{PI, TAU};
 const BOSS: u32 = 0x7454a6;
 /// Sun yellow, dark enough for words on white.
 const HONEY: u32 = 0x9c6410;
@@ -34,14 +38,131 @@ fn heart(x: f32, y: f32, full: bool) {
         )
     }
 }
+/// Seconds that won points fly to the number, and that it takes to count them.
+const FLY: f32 = 0.45;
+const COUNT: f32 = 0.5;
+const RAINBOW: [u32; 6] = [0xff7f7f, 0xffb35c, 0xffe066, 0x86e08a, 0x74bcff, 0xc495ff];
+/// Colour of a heat. Only the hottest one wanders, `k` colours along the rainbow.
+pub fn hue(now: usize, k: f32) -> u32 {
+    match now {
+        5 => {
+            let n = k as usize;
+            mix(RAINBOW[n % 6], RAINBOW[(n + 1) % 6], k.fract())
+        }
+        _ => [PAPER, 0xffb02e, 0xffa04d, 0xff7a3d, 0x4f8dff][now],
+    }
+}
+/// Fire around the points, hotter with every right answer in a row. A miss leaves a
+/// little smoke. `r` is as high as the largest flames get.
+pub fn blaze(a: &Art, p: &Player, r: Rect) {
+    let now = heat(p.streak);
+    let chance = |n: usize, k: f32| ((n as f32 + 1.) * k).sin().abs() * 437.5 % 1.;
+    let (x, foot) = (|f: f32| r.x + r.w * f, r.bottom());
+    if now == 0 {
+        let s = p.since / 1.2;
+        for n in (0..6).filter(|_| p.was > 0 && s < 1.) {
+            let side = 0.15 + 0.14 * n as f32 + 0.03 * (s * 5. + n as f32).sin();
+            let up = r.h * (0.2 + s * (0.3 + 0.5 * chance(n, 12.9)));
+            let size = r.h * (0.09 + 0.09 * chance(n, 3.7) + 0.1 * s);
+            draw_circle(x(side), foot - up, size, clear(0x8d9ab8, 0.5 * (1. - s)))
+        }
+        return;
+    }
+    // Every right answer fans it for a moment.
+    let tall = [0., 0., 0.66, 0.95, 0.95, 1.];
+    let grown = tall[p.was] + (tall[now] - tall[p.was]) * (p.since / 0.4).min(1.);
+    let high = r.h * grown * (1. + 0.12 * (-3. * p.since).exp());
+    for (n, k) in [(1, 0.84), (3, 0.9), (0, 0.72), (2, 1.), (4, 0.78)] {
+        if now < 2 {
+            break;
+        }
+        // Slow waves only, nothing here may flicker.
+        let wave = (a.t * (4. + n as f32 % 3.) + n as f32 * 2.4).sin();
+        let (w, h) = (
+            high * k * (0.84 - 0.05 * wave),
+            high * k * (1. + 0.06 * wave),
+        );
+        let at = x((n as f32 + 0.5) / 5.) + 0.02 * r.h * wave;
+        let core = if now == 4 { 0xe2f4ff } else { 0xffe98f };
+        let c = if now == 5 { RAINBOW[n] } else { hue(now, 0.) };
+        a.fire(rect(at - w / 2., foot - h, w, h), c, core)
+    }
+    for n in (0..4).filter(|_| now == 4) {
+        let beat = (a.t * 5. + n as f32 * 1.7).sin();
+        let s = r.h * (0.5 + 0.06 * beat);
+        let (up, side) = ([0.3, 0.86, 0.9, 0.34][n], [0.02, 0.2, 0.76, 0.98][n]);
+        a.icon(
+            "kilat",
+            center(x(side), foot - r.h * (up + 0.05 * beat), s, s),
+        )
+    }
+    for n in 0..[0, 8, 4, 7, 6, 12][now] {
+        let s = (a.t * (0.5 + 0.4 * chance(n, 3.7)) + chance(n, 78.2)).fract();
+        let side = x(chance(n, 12.9)) + 0.1 * r.h * (s * 8. + n as f32).sin();
+        let c = match now {
+            4 => 0xfff08a,
+            5 => RAINBOW[n % 6],
+            _ => [0xffb02e, 0xffe066][n % 2],
+        };
+        let size = r.h * 0.14 * (PI * (0.2 + 0.8 * s)).sin();
+        star(
+            side,
+            foot - r.h * (0.1 + 0.95 * s),
+            size,
+            a.t * 2. + n as f32,
+            col(c),
+        )
+    }
+}
+/// Words with a white rim, to be read over the fire.
+fn rim(a: &Art, s: &str, x: f32, y: f32, size: f32, c: u32) {
+    for k in 0..8 {
+        let d = Vec2::from_angle(k as f32 * TAU / 8.) * (1. + size * 0.06);
+        a.figure(s, x + d.x, y + d.y, size, SNOW)
+    }
+    a.figure(s, x, y, size, c)
+}
+/// The number to show while points are on their way, and how far it jumps.
+pub fn tally(p: &Player) -> (i32, f32) {
+    if p.streak == 0 {
+        return (p.score, 0.);
+    }
+    let s = ((p.since - FLY) / COUNT).clamp(0., 1.);
+    let rest = (p.gain as f32 * (1. - s)) as i32;
+    (p.score - rest / 10 * 10, (s * PI).sin())
+}
+pub fn score(a: &Art, p: &Player, x: f32, y: f32, size: f32) {
+    let (n, jump) = tally(p);
+    let c = if n < 0 { 0xc4405a } else { INK };
+    rim(a, &n.to_string(), x, y, size * (1. + 0.3 * jump), c)
+}
+/// Won points fly in an arc from the answer to the number, with a tail of stars.
+pub fn fly(a: &Art, p: &Player, from: Vec2, to: Vec2) {
+    if p.streak == 0 || p.since >= FLY {
+        return;
+    }
+    let at = |s: f32| {
+        let s = s.max(0.);
+        from.lerp(to, s * s * (3. - 2. * s)) - vec2(0., 50. * (s * PI).sin())
+    };
+    let s = p.since / FLY;
+    for k in 1..5 {
+        let (p, k) = (at(s - 0.08 * k as f32), k as f32);
+        star(p.x, p.y, 17. - 3. * k, a.t * 5. + k, col(SUN))
+    }
+    let p2 = at(s);
+    shout(a, &format!("+{}", p.gain), p2.x, p2.y, 44. - 8. * s, SUN)
+}
 /// A written question on the current sky, with the owl beside or below it.
 fn story(a: &Art, g: &Game, i: usize, prompt: &str, r: Rect) {
     let p = &g.player[i];
     a.scene(r, p.q.course, g.stage());
-    // The owl visits every other question and reacts to the answer.
+    // Every other question has company: its own picture, or the owl that reacts to the answer.
     let owl = (p.total + usize::from(p.feedback <= 0.) + i) % 2 == 0;
     let buddy = |r: Rect| {
-        if p.feedback > 0. {
+        if let Some(find @ (Find::Some(_) | Find::Topic(_))) = gambar::find(&p.q) {
+            gambar::draw(a, g, i, r, &find)
+        } else if p.feedback > 0. {
             let win = p.chosen == Some(p.q.correct);
             a.pose(r, if win { 2 } else { 5 }, 1. - p.feedback / 0.62)
         } else {
@@ -78,7 +199,80 @@ fn story(a: &Art, g: &Game, i: usize, prompt: &str, r: Rect) {
         false,
     )
 }
-pub fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
+/// A chess board. Only the letter and the number of the piece are written beside it, so the child
+/// counts the other squares. The answer slides the piece and writes the new ones.
+fn chess(a: &Art, p: &Player, r: Rect) {
+    let q = &p.q;
+    let at = q.board();
+    let s = (r.h - if at.is_some() { 48. } else { 20. }) / 8.;
+    let edge = if at.is_some() { 30. } else { 0. };
+    let (x, y) = (r.center().x - 4. * s + edge / 2., r.y + 9.);
+    let spot = |c: [f32; 2]| center(x + (c[0] + 0.5) * s, y + (7.5 - c[1]) * s, s, s);
+    round(grow(rect(x, y, 8. * s, 8. * s), 5.), 9., col(INK));
+    let home = at.map(|(_, c)| c);
+    for k in 0..64 {
+        let c = [k % 8, k / 8];
+        let tint = if (c[0] + c[1]) % 2 == 0 {
+            0x8fcfae
+        } else {
+            0xfff4d6
+        };
+        let lit = home.map_or(0, |h| {
+            usize::from(h[0] == c[0]) + usize::from(h[1] == c[1])
+        });
+        let b = spot(c.map(|n| n as f32));
+        draw_rectangle(
+            b.x,
+            b.y,
+            b.w + 0.5,
+            b.h + 0.5,
+            col(mix(tint, SUN, [0., 0.5, 1.][lit])),
+        )
+    }
+    let Some((man, from)) = at else {
+        const ROW: [usize; 8] = [1, 2, 3, 4, 5, 3, 2, 1];
+        for k in 0..32 {
+            let (n, white) = (k % 8, k < 16);
+            let row = [0., 1., 7., 6.][k / 8];
+            let man = if k / 8 % 2 == 0 { ROW[n] } else { 0 };
+            a.chessman(man, white, grow(spot([n as f32, row]), -1.))
+        }
+        return;
+    };
+    let tag = |c: [usize; 2], fill: u32| {
+        let b = spot(c.map(|n| n as f32));
+        let (h, w) = (24., 28.);
+        for (bx, by, s) in [
+            (b.center().x, y + 8. * s + 20., (b'a' + c[0] as u8) as char),
+            (x - 24., b.center().y, (b'1' + c[1] as u8) as char),
+        ] {
+            round(center(bx, by, w, h), 8., col(fill));
+            a.label(&s.to_string(), bx, by - 1., w, 23., INK)
+        }
+    };
+    let to = q.options.get(q.correct).and_then(|s| square(s));
+    let to = to.filter(|_| p.feedback > 0.);
+    let mut c = from.map(|n| n as f32);
+    if to.is_none() {
+        tag(from, SUN)
+    }
+    if let Some(to) = to {
+        tag(to, 0x7fdda8);
+        let go = ((1. - p.feedback / 0.62) * 1.6).clamp(0., 1.);
+        for n in 0..2 {
+            c[n] += (to[n] as f32 - c[n]) * go
+        }
+    }
+    let hop = 2. * (a.t * 3.).sin().abs();
+    a.chessman(man, true, grow(mv(spot(c), 0., -hop), 1.))
+}
+pub fn visual(
+    a: &Art,
+    g: &Game,
+    i: usize,
+    r: Rect,
+    laga: Option<&mut Laga>,
+) -> Option<usize> {
     let p = &g.player[i];
     let q = &p.q;
     let v = &q.visual;
@@ -135,7 +329,7 @@ pub fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
                 if speaking {
                     "Dengarkan sekarang!"
                 } else {
-                    "Suara diputar otomatis"
+                    "Dengarkan baik-baik"
                 }
             ),
             x,
@@ -163,7 +357,7 @@ pub fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
             BLUE,
         );
         a.label(
-            &format!("Harga satuan   {}", rupiah("price")),
+            &format!("Harga satu   {}", rupiah("price")),
             x,
             y,
             r.w - 15.,
@@ -192,9 +386,28 @@ pub fn visual(a: &Art, g: &Game, i: usize, r: Rect) -> Option<usize> {
         peraga::draw(a, &v["peraga"], grow(r, -3.), open)
     } else if let Some(prompt) = v["prompt"].as_str() {
         story(a, g, i, prompt, r)
-    } else {
+    } else if q.topic == "Catur" {
         a.scene(r, q.course, g.stage());
-        a.buddy(grow(r, -11.))
+        chess(a, p, r)
+    } else {
+        let n = p.card() + i;
+        // The picture of a topic soon grows dull, so animals take most of its turns.
+        let fits = |f: &Find| !matches!(f, Find::Topic(_)) || n % 3 == 0 || gambar::wild(q);
+        let find = gambar::find(q).filter(fits);
+        // Four pictures need a quiet wall behind them.
+        if !matches!(find, Some(Find::Each(_))) {
+            a.scene(r, q.course, g.stage())
+        }
+        match (find, laga) {
+            (Some(find), _) => gambar::draw(a, g, i, r, &find),
+            (_, Some(laga)) if (n % 3 > 0 || g.quiz.is_some()) && !gambar::wild(q) => {
+                let right = g.player.iter().any(|p| p.chosen == Some(q.correct));
+                let right = (p.feedback > 0.).then_some(right);
+                let hero = (n * 2 / 3 + 4 * i + q.course) % HEROES.len();
+                laga.friend(a, r, hero, p.cursor as f32, right)
+            }
+            _ => a.buddy(grow(r, -11.)),
+        }
     }
     None
 }
@@ -207,7 +420,7 @@ pub fn choice(g: &Game, a: &Art, i: usize, k: usize, b: Rect, fb: bool) -> bool 
     // Four of these stand in one row, so the letter leaves more room.
     let thin = aw < 200.;
     let hidden = p.hidden.contains(&k);
-    let cursor = k == p.cursor && p.aim.is_none() && (!g.alt[i] || p.moved) && !fb;
+    let cursor = k == p.cursor && p.aim.is_none() && (!g.direct(i) || p.moved) && !fb;
     let right = fb && q.correct == k;
     let wrong = fb && !win && p.chosen == Some(k);
     // During the result only the right and the chosen answer keep a colour.
@@ -257,7 +470,7 @@ pub fn choice(g: &Game, a: &Art, i: usize, k: usize, b: Rect, fb: bool) -> bool 
         q.options[k].clone()
     };
     let gap = if thin { 5. } else { 11. };
-    let ww = aw - kw - 2. * gap - if g.alt[i] && !thin { 44. } else { 0. };
+    let ww = aw - kw - 2. * gap - if g.direct(i) && !thin { 44. } else { 0. };
     let jawa = answer.chars().any(|c| c >= '\u{a980}');
     a.text(
         &answer,
@@ -271,15 +484,18 @@ pub fn choice(g: &Game, a: &Art, i: usize, k: usize, b: Rect, fb: bool) -> bool 
         INK,
         !jawa,
     );
-    if g.alt[i] {
+    if g.direct(i) {
         // After steering, A sends the highlighted answer.
         let steered = p.moved && !fb;
         let s = (ah * 0.78).min(if thin { 36. } else { 44. });
         let x = if thin { b.x + kw / 2. } else { b.x + aw - 32. };
         if steered && k == p.cursor {
             a.pad(0, x, y, s)
-        } else if !steered || k != 0 {
-            a.pad(k, x, y, s)
+        } else {
+            let k = a.look.get().order()[k];
+            if !steered || k != 0 {
+                a.pad(k, x, y, s)
+            }
         }
     }
     over && a.down
@@ -301,7 +517,7 @@ pub fn aids(g: &mut Game, a: &Art, i: usize, s: Rect, r: Rect) -> bool {
         }
         if a.button(
             center(x, y, s.w.min(345.), s.h),
-            &format!("{}   Petunjuk berikut / tutup", keys[0]),
+            &format!("{}   Petunjuk lagi / tutup", keys[0]),
             SUN,
             p.aim.is_some(),
             20.,
@@ -311,7 +527,7 @@ pub fn aids(g: &mut Game, a: &Art, i: usize, s: Rect, r: Rect) -> bool {
     } else {
         for k in g.offers(i) {
             let bx = x + (k as f32 - (count - 1) as f32 / 2.) * step;
-            let title = format!("{}  {}", keys[k], ["Petunjuk", "50 : 50", "Beku 5 dtk"][k]);
+            let title = format!("{}  {}", keys[k], ["Petunjuk", "50 : 50", "Stop waktu"][k]);
             let aim = p.aim == Some(k);
             let fill = if aim { SUN } else { ICE };
             if a.button(center(bx, y, step - 17., s.h), &title, fill, aim, 18.) {
@@ -325,7 +541,7 @@ pub fn aids(g: &mut Game, a: &Art, i: usize, s: Rect, r: Rect) -> bool {
     }
     help.is_some()
 }
-fn slot(g: &mut Game, a: &Art, i: usize) {
+fn slot(g: &mut Game, a: &Art, i: usize, laga: &mut Laga) {
     let p = &g.player[i];
     let q = &p.q;
     let duel = g.duel;
@@ -350,10 +566,20 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
     } else if p.boss {
         round(grow(card, 10. + (a.t * 6.).sin()), 33., col(SUN));
         round(grow(card, 6.), 30., col(BOSS))
+    } else if heat(p.streak) > 2 {
+        // From far away the whole card glows.
+        let c = hue(heat(p.streak), a.t * 0.5 + i as f32 * 2.);
+        round(
+            grow(card, 9. + (a.t * 3.).sin()),
+            33.,
+            col(mix(c, SNOW, 0.45)),
+        );
+        round(grow(card, 5.), 29., col(c))
     }
     panel(card, PAPER);
     round(rect(left, card.y, w, 60.), 25., col(fill));
     draw_rectangle(left, card.y + 25., w, 27., col(fill));
+    blaze(a, p, rect(left + 146., 80. + dy, 206., 73.));
     if p.boss {
         // The top edge keeps map pins and answers free.
         let s = 1. + 0.03 * (a.t * 6.).sin();
@@ -374,18 +600,19 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         20.,
         fill,
     );
-    a.label(
-        &format!("{} poin", p.score),
-        left + 223.,
-        130. + dy,
-        145.,
-        24.,
-        INK,
-    );
-    if p.streak > 0 {
-        let s = 27. + 2. * (a.t * 8.).sin();
-        a.flame(center(left + 312., 129. + dy, s, s));
-        a.label(&p.streak.to_string(), left + 338., 130. + dy, 27., 23., INK)
+    let size = match p.score {
+        10000.. => 27.,
+        1000.. => 32.,
+        _ => 36.,
+    };
+    score(a, p, left + 200., 129. + dy, size);
+    rim(a, "poin", left + 261., 133. + dy, 19., INK);
+    if p.streak > 1 {
+        // From three in a row the number stands in the last flame of the fire.
+        if p.streak == 2 {
+            a.flame(center(left + 302., 129. + dy, 30., 30.))
+        }
+        rim(a, &p.streak.to_string(), left + 330., 130. + dy, 27., INK)
     }
     let mode = match g.mode {
         ModeKind::Survival => "".into(),
@@ -475,7 +702,7 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         )
     };
     a.text(&q.text, ask, if duel { 27. } else { 33. }, INK, true);
-    let mut selected = visual(a, g, i, r);
+    let mut selected = visual(a, g, i, r, Some(laga));
     for k in 0..4 {
         let b = center(ax + jiggle, ay + k as f32 * gap, aw, ah);
         if choice(g, a, i, k, b, fb) {
@@ -486,6 +713,7 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
         let win = win || !fb;
         let status = if win {
             let word = match p.gain {
+                _ if p.lit().is_some() => p.lit().unwrap_or_default(),
                 500.. => "Boss kalah!",
                 101.. => "Combo!",
                 _ => "Benar!",
@@ -508,15 +736,24 @@ fn slot(g: &mut Game, a: &Art, i: usize) {
                 ROSE
             }),
         );
-        a.label(&status, x, 692., w - 80., 26., INK);
         if cheer {
+            shout(a, &status, x, 690., 32. * pop(p.since), SNOW);
             for k in [-1., 1.] {
-                star(x + k * 190., 692., 14., a.t * 5., col(ROSE))
+                star(x + k * 220., 692., 14., a.t * 5., col(ROSE))
             }
+        } else {
+            a.label(&status, x, 692., w - 80., 26., INK)
         }
     } else if aids(g, a, i, center(x, 691., 534., 35.), r) {
         selected = None
     }
+    let p = &g.player[i];
+    fly(
+        a,
+        p,
+        vec2(ax, ay + p.press as f32 * gap),
+        vec2(left + 200., 129. + dy),
+    );
     if let Some(k) = selected {
         if g.duel && !g.kb {
             if !g.player[i].hidden.contains(&k) {
@@ -671,7 +908,7 @@ pub fn countdown(g: &Game, a: &Art) {
         for (k, c) in keys.chars().enumerate() {
             let x = x + (k as f32 - 1.5) * 66.;
             if keys == "ABXY" {
-                a.pad(k, x, 464., 58.);
+                a.pad(a.look.get().order()[k], x, 464., 58.);
                 continue;
             }
             round(center(x, 467., 58., 58.), 17., col(mix(KEYS[k], INK, 0.6)));
@@ -688,7 +925,7 @@ pub fn countdown(g: &Game, a: &Art) {
     }
     round(center(640., 655., 820., 48.), 24., col(PAPER));
     a.label(
-        "Siapkan jempolmu! Tombol belum menjawab selama hitungan.",
+        "Siapkan jempolmu! Tunggu hitungannya selesai, ya.",
         640.,
         654.,
         780.,
@@ -696,11 +933,11 @@ pub fn countdown(g: &Game, a: &Art) {
         INK,
     )
 }
-pub fn draw(g: &mut Game, a: &Art) {
+pub fn draw(g: &mut Game, a: &Art, laga: &mut Laga) {
     let title = match g.seats[0] {
-        _ if g.duel => "DUEL".into(),
-        Some(id) => format!("SOLO {}", g.stick(id)),
-        None => "SOLO".into(),
+        _ if g.duel => "BERDUA".into(),
+        Some(id) => format!("SENDIRI {}", g.stick(id)),
+        None => "SENDIRI".into(),
     };
     panel(center(573., 51., 1086., 58.), PAPER);
     a.mark(g.course, center(76., 46., 76., 60.));
@@ -745,7 +982,7 @@ pub fn draw(g: &mut Game, a: &Art) {
         let p = &g.player[0];
         a.label(
             &match &g.quiz {
-                Some(b) => format!("Soal {} dari {ASKS}    /    {}", b.asked, p.q.topic),
+                Some(_) => p.q.topic.clone(),
                 None => format!("Soal {}    /    {}", p.total + 1, p.q.topic),
             },
             812.,
@@ -767,10 +1004,10 @@ pub fn draw(g: &mut Game, a: &Art) {
         a.crib(rect(28., 92., 1224., 216.))
     }
     if g.quiz.is_some() {
-        cermat::draw(g, a)
+        cermat::draw(g, a, laga)
     } else {
         for i in 0..g.n() {
-            slot(g, a, i)
+            slot(g, a, i, laga)
         }
     }
     for i in 0..g.n() {

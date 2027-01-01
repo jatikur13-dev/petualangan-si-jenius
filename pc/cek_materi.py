@@ -129,6 +129,45 @@ def bocor(r):
     return None
 
 
+KATA_TUGAS = set('yang dari dan atau pada untuk dengan dalam lebih paling oleh adalah karena tidak bukan saat itu ini di ke satu dua tiga'.split())
+
+
+def topik_bocor(r):
+    """Topik tampil di layar sebelum soal dijawab, jadi kata khas jawaban tidak boleh ada di sana."""
+    j = r.get('jawaban')
+    if not isinstance(j, str) or 'pilihan' not in r:
+        return False
+    kata = lambda t: set(re.findall(r'\w{2,}', t.lower())) - KATA_TUGAS
+    khas = kata(j) - kata(' '.join(x for x in r['pilihan'] if x != j))
+    return bool(khas) and khas <= kata(r['topik'])
+
+
+# Bentuk yang terlalu rumit untuk anak SD. Satu soal hanya menanyakan satu hal.
+BENTUK_RUMIT = re.compile(r'[Pp]ilih dua nomor|[Uu]rutan nomor|nomor 1 (dan 2|sampai 3)|1 dan 2,? (secara )?ber(urutan|turut-turut)')
+# Kata orang dewasa. Padanannya ada di pc/bank/README.md.
+KATA_DEWASA = re.compile(r'\b(seprovinsi|sampel|terkait|berurutan|antargagasan|dasanama|memasok|merupakan|terdapat|memperoleh|menggunakan|'
+                         r'adapun|tersebut|(?<!-)besaran|massa|[fF](auna|lora) identitas|yang dimaksud|mewakili \d)\b', re.I)
+# Bahan SMP ke atas.
+BAHAN_SMP = re.compile(r'\bAPB[DN]\b|\bultrasoni|\binfrasoni|\baksial|rangka poros|\bsinovial|mitokondria|kromosom|(satelit|bulan) (Triton|Titan)|'
+                       r'Fahrenheit|phrasal verb|heksadesimal|\bbiner\b|(\d|berapa) (volt|watt|joule|ampere|newton|hertz|kelvin|piksel)\b|massa jenis|'
+                       r'\bmedian\b|\b(hipo|epi)sent|\bkuorum\b|\bisotop|\bosmosis\b', re.I)
+
+
+def terlalu_sulit(r):
+    """Alasan soal tidak cocok untuk anak SD, atau None. Berlaku untuk semua baris."""
+    # Pilihan yang salah tidak dihitung: "James Watt" boleh menjadi pengecoh.
+    semua = ' | '.join([r['soal'], str(r['visual'].get('prompt') or ''), str(r.get('jawaban')), *r['petunjuk'], r['bahasan']])
+    if BENTUK_RUMIT.search(semua):
+        return 'bentuk soal terlalu rumit'
+    if m := KATA_DEWASA.search(semua):
+        return f'kata orang dewasa "{m[0]}"'
+    if m := BAHAN_SMP.search(semua):
+        return f'bahan SMP "{m[0]}"'
+    if ' → ' in ' '.join(r['petunjuk'] + [r['bahasan']]):
+        return 'petunjuk dan bahasan harus kalimat, bukan tanda panah'
+    return None
+
+
 def periksa(folder):
     galat, ingat, ids, soal_semua = [], [], {}, {}
     fakta_folder, fakta_luas = {}, {}
@@ -148,6 +187,10 @@ def periksa(folder):
                 b = r.get('bentuk', 'pilihan')
                 if alasan := bocor(r):
                     salah(f'{alasan}: {r["id"]}')
+                if sulit := terlalu_sulit(r):
+                    salah(f'{sulit}: {r["id"]}')
+                if topik_bocor(r):
+                    salah(f'topik "{r["topik"]}" menyebut jawaban {r["jawaban"]}: {r["id"]}')
                 if re.search(r'\bNone\b|Pulau Pulau', r['soal'] + r['bahasan'] + ' '.join(r['petunjuk'])):
                     salah(f'isi pola kosong atau ganda: {r["id"]}')
                 if campur and '/luas/' not in r['id']:
@@ -292,6 +335,12 @@ def periksa_tarung(folder):
 
 if __name__ == '__main__':
     assert langkah_robot({'petak': [4, 4], 'awal': [0, 0, 'kanan'], 'tujuan': [2, 1]}) == 4
+    contoh = lambda soal, bahasan='Ya.': {'soal': soal, 'visual': {}, 'petunjuk': ['Ingat lagi.'], 'bahasan': bahasan}
+    assert terlalu_sulit(contoh('Mana urutan nomor yang benar?')) and terlalu_sulit(contoh('Kota mana yang seprovinsi?'))
+    assert terlalu_sulit(contoh('Apa itu suhu 0 kelvin?')) and terlalu_sulit(contoh('Apa ini?', 'Air → es.'))
+    assert not terlalu_sulit(contoh('Siapa panglima yang ditandu?', 'Ia tetap berjuang walau sakit.'))
+    assert topik_bocor({'topik': 'Serbuk sari', 'jawaban': 'Serbuk sari', 'pilihan': ['Serbuk sari', 'Angin']})
+    assert not topik_bocor({'topik': 'Hutan dan laut', 'jawaban': 'Di laut', 'pilihan': ['Di laut', 'Laut dan hutan']})
     assert langkah_robot({'petak': [2, 1], 'awal': [0, 0, 'kanan'], 'tujuan': [1, 0], 'halang': [[1, 0]]}) is None
     sys.stdout.reconfigure(encoding='utf-8')
     pilih = sys.argv[1:] or sorted(p.name for p in BANK.iterdir() if p.is_dir())

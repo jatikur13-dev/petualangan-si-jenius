@@ -452,6 +452,16 @@ pub enum Extra {
     Stream(Shot, Limb, f32),
     /// The same stream straight up.
     Fountain(Shot, Limb, f32),
+    /// A spirit of the same animal, as high as a house, that copies every move.
+    Giant(f32),
+    /// Whirlwind around a fighter.
+    Twister(f32),
+    /// Ball of light above the hands: seconds until it is thrown, hits and bursts.
+    Ball(f32, f32, f32),
+    /// Nothing but a twinkle is left of a fighter far up in the sky.
+    Twinkle(f32),
+    /// Little birds around the head.
+    Birds(f32),
 }
 /// One exchange, ready to be played: two tracks and what happens along them.
 pub struct Show {
@@ -461,6 +471,10 @@ pub struct Show {
     pub sfx: Vec<(f32, &'static str)>,
     /// The moment to slow down and move in.
     pub peak: f32,
+    /// Seconds of slow motion after that. Zero only stops for a blink.
+    pub slow: f32,
+    /// When a beaten fighter comes down.
+    pub land: f32,
     pub len: f32,
 }
 impl Show {
@@ -468,16 +482,20 @@ impl Show {
     /// the big blow lands, and the rest catches up, so the length stays.
     pub fn clock(&self, t: f32) -> f32 {
         let big = self.blows.iter().map(|b| b.size).fold(0., f32::max);
-        let stop = 0.16 * big;
+        let (stop, pace) = if self.slow > 0. {
+            (self.slow, 0.3)
+        } else {
+            (0.16 * big, 0.12)
+        };
         let u = t - self.peak - 0.01;
-        if big == 0. || u <= 0. {
+        if stop == 0. || u <= 0. {
             t
         } else if u < stop {
-            t - u * 0.88
+            t - u * (1. - pace)
         } else {
             let left = self.len - self.peak - 0.01;
-            let from = self.len - left + stop * 0.12;
-            from + (u - stop) * (left - stop * 0.12) / (left - stop)
+            let from = self.len - left + stop * pace;
+            from + (u - stop) * (left - stop * pace) / (left - stop)
         }
     }
 }
@@ -569,7 +587,7 @@ const LIE: Pose = Pose {
     mood: Mood::Dizzy,
     ..STAND
 };
-const SIT: Pose = Pose {
+pub const DAZED: Pose = Pose {
     hip: v(-0.16, 0.36, 0.),
     chest: v(-0.12, 0.76, 0.),
     head: v(0.0, 1.22, 0.),
@@ -591,6 +609,119 @@ const SIT: Pose = Pose {
     mood: Mood::Dizzy,
     ..STAND
 };
+/// The deep bow after a fair fight.
+const BOW: Pose = Pose {
+    hip: v(-0.18, 0.74, 0.),
+    chest: v(0.16, 1., 0.),
+    head: v(0.5, 1.16, 0.),
+    tc: v(0., -0.85, 0.),
+    tp: v(0., -0.4, 0.),
+    th: v(0., -0.75, 0.),
+    hand: [v(0.2, 0.6, -0.36), v(0.2, 0.6, 0.36)],
+    foot: [v(0.06, 0.1, -0.18), v(0.06, 0.1, 0.18)],
+    fw: [0.15, -0.15],
+    jaw: 0.05,
+    open: true,
+    mood: Mood::Glad,
+    ..STAND
+};
+/// How far each belly reaches forward, measured on the models.
+const FRONT: [f32; 9] = [0.39, 0.51, 0.4, 0.38, 0.47, 0.42, 0.4, 0.49, 0.31];
+/// Feet side by side and the face to the public, among friends.
+const PAL: Pose = Pose {
+    hip: v(0., 0.74, 0.),
+    chest: v(0.02, 1.13, 0.),
+    head: v(0.08, 1.6, 0.),
+    tc: v(0., 0., 0.),
+    tp: v(0., 0., 0.),
+    th: v(-0.5, 0.05, 0.),
+    hand: [v(0.1, 0.78, -0.48), v(0.1, 0.78, 0.5)],
+    foot: [v(0.12, 0.1, -0.22), v(-0.08, 0.1, 0.24)],
+    jaw: 0.25,
+    open: true,
+    mood: Mood::Glad,
+    ..STAND
+};
+/// Look at that one!
+const POINT: Pose = Pose {
+    chest: v(0.1, 1.12, 0.),
+    head: v(0.18, 1.58, 0.),
+    tc: v(0.3, -0.1, 0.),
+    th: v(-0.35, 0.1, 0.),
+    hand: [v(0.34, 0.94, -0.16), v(0.95, 1.32, 0.16)],
+    foot: [v(0.26, 0.1, -0.24), v(-0.26, 0.1, 0.26)],
+    jaw: 0.7,
+    ..PAL
+};
+/// Holding its belly, head back.
+const LAUGH: Pose = Pose {
+    chest: v(-0.1, 1.1, 0.),
+    head: v(-0.14, 1.56, 0.),
+    tc: v(0., 0.2, 0.),
+    th: v(-0.45, 0.4, 0.),
+    hand: [v(0.3, 1.0, -0.28), v(0.3, 0.9, 0.28)],
+    elbow: [v(-0.3, 0., -1.), v(-0.3, 0., 1.)],
+    open: false,
+    jaw: 0.9,
+    ..PAL
+};
+const SHRUG: Pose = Pose {
+    chest: v(0.02, 1.16, 0.),
+    th: v(-0.5, 0.05, 0.2),
+    hand: [v(0.2, 1.06, -0.72), v(0.2, 1.06, 0.72)],
+    elbow: [v(-0.2, -1., -0.3), v(-0.2, -1., 0.3)],
+    up: [v(0., 0.3, -1.), v(0., 0.3, 1.)],
+    big: [1.25; 2],
+    mood: Mood::Plain,
+    ..PAL
+};
+/// How each animal sits in a kart: hip forward and up, chest and head forward, head up.
+const SEAT: [[f32; 5]; 9] = [
+    [-0.27, 0.68, 0.11, 0.27, 0.84],
+    [-0.3, 0.72, 0.16, 0.3, 0.88],
+    [-0.27, 0.66, 0.1, 0.2, 0.86],
+    [-0.27, 0.68, 0.11, 0.25, 0.86],
+    [-0.28, 0.69, 0.12, 0.26, 0.86],
+    [-0.28, 0.68, 0.12, 0.26, 0.86],
+    [-0.27, 0.66, 0.1, 0.22, 0.86],
+    [-0.32, 0.74, 0.18, 0.31, 1.06],
+    [-0.24, 0.62, 0.1, 0.2, 0.86],
+];
+/// At the wheel of a kart. `wheel` is where that stands and `turn` how far it is turned.
+pub fn drive(hero: usize, wheel: Mat4, turn: f32) -> Pose {
+    let [x, y, c, h, up] = SEAT[hero];
+    let grip = |z: f32| {
+        wheel.transform_point3(Quat::from_rotation_x(turn) * v(-0.085, 0.005, 0.165 * z))
+    };
+    let mut p = Pose {
+        hip: v(x, y, 0.),
+        chest: v(x + c, y + 0.37, 0.),
+        head: v(x + h, y + up, 0.),
+        tc: v(0., -0.15, 0.),
+        tp: Vec3::ZERO,
+        th: v(0., -0.04, 0.),
+        hand: [grip(-1.), grip(1.)],
+        foot: [v(0.3, 0.5, -0.4), v(0.3, 0.5, 0.4)],
+        fw: [-0.15, 0.15],
+        fq: [0.9; 2],
+        ..STAND
+    };
+    match hero {
+        // Long tails hang out over the back.
+        0 | 3 | 8 => {
+            p.tail = [
+                v(-0.62, 0.74, 0.),
+                v(-0.96, 0.88, 0.02),
+                v(-1.3, 0.96, 0.07),
+                v(-1.62, 1.03, 0.14),
+                v(-1.9, 1.14, 0.22),
+            ]
+        }
+        2 | 6 => p.tp.y = -0.55,
+        _ => (),
+    }
+    p
+}
 pub const WIN: Pose = Pose {
     hip: v(0., 0.78, 0.),
     chest: v(0.02, 1.18, 0.),
@@ -1039,6 +1170,26 @@ const SMASH: Pose = Pose {
     jaw: 0.6,
     ..STAND
 };
+/// The same, down to the floor.
+const SLAM: Pose = Pose {
+    hip: v(-0.06, 0.5, 0.),
+    chest: v(0.28, 0.74, 0.),
+    head: v(0.56, 1.08, 0.),
+    tc: v(0., -0.85, 0.),
+    hand: [v(0.92, 0.34, -0.1), v(0.92, 0.34, 0.1)],
+    ..SMASH
+};
+/// Both arms to one side, one foot up.
+const SWAY: Pose = Pose {
+    chest: v(0.04, 1.13, -0.08),
+    head: v(0.16, 1.6, -0.2),
+    tc: v(0., 0.05, 0.22),
+    th: v(0., 0.1, 0.16),
+    hand: [v(0.1, 1.86, -0.72), v(0.1, 1.8, 0.2)],
+    foot: [v(0.1, 0.1, -0.28), v(0.02, 0.2, 0.3)],
+    jaw: 0.4,
+    ..STAND
+};
 /// Arms straight out like a spinning top.
 const TOP: Pose = Pose {
     hip: v(0., 0.74, 0.),
@@ -1155,6 +1306,8 @@ impl Stage {
                 extras: vec![],
                 sfx: vec![],
                 peak: len / 2.,
+                slow: 0.,
+                land: len,
                 len,
             },
             dice: Dice(seed.wrapping_mul(2654435761) | 1),
@@ -1311,7 +1464,7 @@ impl Stage {
                         roll: spin.1 - FRAC_PI_2,
                         ..at(far - 0.1)
                     };
-                    a.hold(0.1).to(land + 0.5, Ease::Snap, SIT, sit);
+                    a.hold(0.1).to(land + 0.5, Ease::Snap, DAZED, sit);
                 }
             }
         }
@@ -1341,6 +1494,9 @@ impl Stage {
                 },
             )
             .to(end, Ease::Both, STAND, HOME);
+        }
+        if ko {
+            (self.show.slow, self.show.land) = (1.1, land)
         }
         let flat = matches!(how, Fall::Flat) && !ko;
         if !flat {
@@ -1972,6 +2128,205 @@ impl Stage {
         // Two at once would only be louder, so they take turns.
         self.sound(t0 + 0.1 + 0.5 * who as f32, "kesal")
     }
+    /// Nobody was right, so nobody has to be sad alone. `lead` speaks and moves first.
+    fn gag(&mut self, gag: u8, lead: usize, kind: [usize; 2]) {
+        let end = self.show.len;
+        let mid = |y, z| v(0.03, y, z);
+        // The palms of both meet at one point of the world, the wrists stop before it.
+        let touch = |p: Pose, r: Root, who: usize, at: Vec3| {
+            let mut p = p;
+            let at = at - v(0.12 - 0.24 * who as f32, 0., 0.);
+            p.hand[1] = r.place(who).inverse().transform_point3(at);
+            p
+        };
+        let wide = FRONT[kind[0]] + FRONT[kind[1]];
+        // Where both stand when `gap` is left between their bellies.
+        let near = |gap: f32| at((GAP - wide - gap) / 2.);
+        let low = |r: Root, k: f32| Root { tall: k, ..r };
+        match gag {
+            // Points, laughs and gets the same back.
+            0 => {
+                for who in 0..2 {
+                    let r = Root { yaw: -0.2, ..at(0.1) };
+                    let t = if who == lead { 0.2 } else { 1. };
+                    let a = &mut self.show.track[who];
+                    if who != lead {
+                        a.to(0.3, Ease::Both, SHRUG, r).hold(0.5);
+                    }
+                    for n in 0..4 {
+                        let t = t + 0.17 * n as f32;
+                        a.to(t, Ease::Both, POINT, r)
+                            .to(t + 0.08, Ease::Both, POINT, low(r, 0.95));
+                    }
+                    let mut t = t + 0.75;
+                    while t < end - 0.4 {
+                        a.to(t, Ease::Both, LAUGH, r)
+                            .to(t + 0.08, Ease::Both, LAUGH, low(r, 0.94));
+                        t += 0.17
+                    }
+                }
+                self.sound(0.15, "peluit");
+                self.sound(1., "kena")
+            }
+            // Shakes hands.
+            1 => {
+                let r = near(0.55);
+                for who in 0..2 {
+                    let shake = |y| touch(PAL, r, who, mid(y, 0.18));
+                    let a = &mut self.show.track[who];
+                    a.to(0.25, Ease::Both, STAND.flip(), at(r.x / 2.))
+                        .to(0.5, Ease::Both, shake(1.05), r);
+                    for n in 0..7 {
+                        let y = [1.16, 0.96][n % 2];
+                        a.to(0.66 + 0.16 * n as f32, Ease::Both, shake(y), r);
+                    }
+                    a.to(1.85, Ease::Both, shake(1.05), r)
+                        .to(2.2, Ease::Both, STAND.flip(), at(r.x / 2.));
+                }
+                self.sound(0.5, "perisai")
+            }
+            // High five.
+            2 => {
+                let r = near(0.62);
+                for who in 0..2 {
+                    let up = Root { y: 0.32, ..r };
+                    let clap = touch(REACH.mood(Mood::Glad), up, who, mid(2.2, 0.16));
+                    self.show.track[who]
+                        .to(0.5, Ease::Both, CROUCH.mood(Mood::Glad), at(r.x * 0.6))
+                        .hold(0.15)
+                        .to(0.95, Ease::Out, Pose { big: [1., 1.5], open: true, ..clap }, up)
+                        .to(1.2, Ease::In, SQUASH.mood(Mood::Glad), low(r, 0.9))
+                        .to(1.45, Ease::Snap, WIN, at(0.))
+                        .hold(0.5);
+                    self.add(1.2, who, Extra::Dust(0.9))
+                }
+                self.sound(0.65, "lompat");
+                self.blow(0.95, lead, Limb::Right, 1.2, 0.);
+                self.show.sfx.pop();
+                self.show.peak = 0.95;
+                self.sound(0.95, "pukul2")
+            }
+            // A hug, belly to belly, both faces to the public.
+            3 => {
+                let r = near(-0.04);
+                // Straight at each other, whatever `place` turns.
+                let r = Root { yaw: 0.42 - 0.24 * (r.x / 0.9).clamp(0., 1.), ..r };
+                for who in 0..2 {
+                    let (side, far) = (1. - 2. * who as f32, GAP - 2. * r.x);
+                    let hug = |k: f32| Pose {
+                        chest: v(0.03, 1.13, 0.05 * k),
+                        head: v(0.02, 1.6, 0.1 * side + 0.07 * k),
+                        tc: v(0., -0.06, 0.06 * k),
+                        th: v(-1.05, 0.05, 0.12 + 0.08 * k),
+                        hand: [
+                            v(far + 0.06, 1.22 + 0.1 * side, -0.4),
+                            v(far - 0.02, 1.12 - 0.12 * side, 0.46),
+                        ],
+                        elbow: [v(0., -0.3, -1.), v(0., -0.3, 1.)],
+                        ..PAL
+                    };
+                    let arms = Pose { hand: TOP.hand, jaw: 0.5, ..PAL };
+                    let a = &mut self.show.track[who];
+                    a.to(0.3, Ease::Both, arms, at(0.1))
+                        .to(0.6, Ease::In, arms, at(r.x - 0.12))
+                        .to(0.75, Ease::Out, hug(0.), r);
+                    for n in 0..4 {
+                        a.to(1.03 + 0.28 * n as f32, Ease::Both, hug([1., -1.][n % 2]), r);
+                    }
+                    a.to(2.1, Ease::Both, arms, at(0.3));
+                }
+                self.sound(0.6, "perisai")
+            }
+            // Scratches its head, looks at the other one, no idea either.
+            4 => {
+                for who in 0..2 {
+                    let r = Root { yaw: -0.3, ..at(0.05) };
+                    let itch = |x: f32| Pose {
+                        th: v(-0.6, 0.15, 0.2),
+                        hand: [v(0.16, 0.8, -0.42), v(0.12 + x, 1.76, 0.32)],
+                        elbow: [v(-0.4, 0., -1.), v(0., 0., 1.)],
+                        jaw: 0.1,
+                        mood: Mood::Plain,
+                        ..PAL
+                    };
+                    let look = Pose { th: v(0.25, 0., 0.), ..itch(0.) };
+                    let t0 = if who == lead { 0.2 } else { 0.35 };
+                    let a = &mut self.show.track[who];
+                    for n in 0..6 {
+                        a.to(t0 + 0.12 * n as f32, Ease::Both, itch([0.1, -0.06][n % 2]), r);
+                    }
+                    a.to(1.1, Ease::Snap, look, r).hold(0.2);
+                    for n in 0..2 {
+                        let t = 1.5 + 0.36 * n as f32;
+                        a.to(t, Ease::Snap, SHRUG, r)
+                            .to(t + 0.18, Ease::Both, SHRUG, low(r, 0.95));
+                    }
+                }
+                self.sound(0.2, "pusing");
+                self.sound(1.35, "lompat")
+            }
+            // A silly dance, one the mirror of the other.
+            5 => {
+                let r = Root { yaw: -0.95, ..at(0.15) };
+                let sway = SWAY.mood(Mood::Glad);
+                let round = Root { yaw: r.yaw + TAU, ..r };
+                for who in 0..2 {
+                    let a = &mut self.show.track[who];
+                    for n in 0..6 {
+                        let p = if n % 2 == 0 { sway } else { sway.flip() };
+                        let t = 0.28 + 0.21 * n as f32;
+                        a.to(t - 0.08, Ease::Both, p, Root { y: 0.08, ..r })
+                            .to(t, Ease::In, p, r);
+                    }
+                    let whirl = TWIRL.mood(Mood::Glad);
+                    a.to(1.45, Ease::Both, whirl, r)
+                        .to(1.85, Ease::Both, whirl, round)
+                        .to(1.86, Ease::Both, whirl, r)
+                        .to(2.02, Ease::Snap, WIN, low(r, 0.95))
+                        .hold(0.15);
+                    self.add(1.45, who, Extra::Trail(Limb::Tail, 0.4))
+                }
+                for n in 0..6 {
+                    self.sound(0.24 + 0.21 * n as f32, ["lompat", "hindar"][n % 2])
+                }
+                self.sound(1.45, "ekor")
+            }
+            // Startled, down on the floor, and each pulls the other one up.
+            6 => {
+                let r = at(0.48);
+                for who in 0..2 {
+                    let help = Pose { chest: v(0.06, 0.78, 0.), head: v(0.2, 1.24, 0.), ..DAZED };
+                    let sit = touch(help.mood(Mood::Glad), r, who, mid(0.9, 0.14));
+                    let up = touch(PAL, r, who, mid(1.12, 0.14));
+                    let shock = Pose { jaw: 0.9, ..REACH };
+                    self.show.track[who]
+                        .to(0.18, Ease::Out, shock, Root { y: 0.35, ..at(0.3) })
+                        .to(0.4, Ease::Both, FLY, Root { y: 0.25, ..at(0.4) })
+                        .to(0.55, Ease::In, DAZED, low(r, 0.85))
+                        .to(0.68, Ease::Both, DAZED, r)
+                        .hold(0.42)
+                        .to(1.35, Ease::Both, sit, r)
+                        .hold(0.1)
+                        .to(1.75, Ease::Both, up, r)
+                        .hold(0.3);
+                    self.add(0.55, who, Extra::Dust(1.2));
+                    self.add(0.55, who, Extra::Stars(0.8))
+                }
+                self.sound(0.05, "peluit");
+                self.sound(0.55, "jatuh");
+                self.sound(1.4, "tenaga")
+            }
+            // Cross with the question, not with each other.
+            _ => {
+                self.sulk(0);
+                self.sulk(1);
+                return;
+            }
+        }
+        for a in &mut self.show.track {
+            a.to(end, Ease::Both, STAND, HOME);
+        }
+    }
     fn home(&mut self, who: usize, from: f32) {
         let end = self.show.len;
         let x = self.show.track[who].0.last().unwrap().root.x;
@@ -1986,6 +2341,272 @@ impl Stage {
             .to(t + 0.4, Ease::In, CROUCH, HOME)
             .to(t + 0.55, Ease::Snap, STAND, HOME);
         self.add(t + 0.4, who, Extra::Dust(0.7))
+    }
+    /// Gathers power and roars, 1.7 seconds before a super blow.
+    fn charge(&mut self, who: usize) {
+        self.add(0.1, who, Extra::Charge(1.15));
+        self.sound(0.1, "tenaga");
+        self.show.track[who]
+            .to(0.3, Ease::Out, GATHER, HOME)
+            .hold(0.75)
+            .to(1.2, Ease::Snap, ROAR, HOME)
+            .hold(0.22);
+        self.add(1.2, who, Extra::Wave(1.2));
+        self.sound(1.15, "pamungkas")
+    }
+    /// The super blow that wins a duel, in one of five ways. It is a big joke, never cruel:
+    /// the other one flies off, sits among little birds, gets up again and both bow.
+    fn finale(&mut self, who: usize) {
+        let (foe, end) = (1 - who, self.show.len);
+        let near = GAP - 1.32;
+        let dizzy = STAND.mood(Mood::Dizzy);
+        // Full turns look the same. Starting one back leaves the way down without a reverse.
+        let spun = |r: Root| Root {
+            roll: r.roll - TAU,
+            ..r
+        };
+        self.charge(who);
+        for n in 0..5 {
+            let t = 0.4 * n as f32;
+            let p = idle(Idle::Sorry, 1.3 * t).0;
+            self.show.track[foe].to(0.3 + t, Ease::Both, p, HOME);
+        }
+        self.add(0.3, foe, Extra::Stars(1.6));
+        let land = match self.dice.roll(5) {
+            // An uppercut, up to where the stars are.
+            0 => {
+                let (_, wind, hit) = LIGHT[2];
+                let high = Root { y: 0.9, ..at(near) };
+                let gaze = Pose {
+                    th: v(0., 0.6, 0.),
+                    hand: [v(0.2, 0.8, -0.5), v(0.34, 1.72, 0.2)],
+                    jaw: 0.35,
+                    open: true,
+                    ..STAND
+                };
+                self.show.track[who]
+                    .to(2.05, Ease::In, DASH, at(near))
+                    .to(2.25, Ease::Out, wind, at(near))
+                    .hold(0.35)
+                    .to(2.75, Ease::In, hit, Root { y: 0.3, ..high })
+                    .to(3.1, Ease::Out, hit, high)
+                    .to(3.4, Ease::In, SQUASH, at(near - 0.3));
+                self.home(who, 3.45);
+                self.show.track[who].to(4.95, Ease::Both, gaze, HOME);
+                let far = Root {
+                    y: 23.,
+                    z: -30.,
+                    roll: TAU * 3.,
+                    ..at(-2.)
+                };
+                self.show.track[foe]
+                    .to(2.74, Ease::Both, dizzy, HOME)
+                    .to(2.79, Ease::Out, HURT, Root { tall: 0.85, ..HOME })
+                    .to(3.2, Ease::Both, FLY, Root { y: 2.6, z: -1., roll: 1.6, ..HOME })
+                    .to(4.2, Ease::Both, TUCK, far)
+                    .hold(0.8);
+                self.blow(2.75, who, Limb::Right, 1.6, 1.);
+                self.add(2.5, who, Extra::Trail(Limb::Right, 0.5));
+                self.add(1.8, who, Extra::Dust(1.4));
+                self.add(2.8, foe, Extra::Ghost(1.4));
+                self.add(4.15, foe, Extra::Twinkle(0.95));
+                for (t, name) in [(1.8, "ayun"), (2.8, "peluit"), (4.2, "undi")] {
+                    self.sound(t, name)
+                }
+                5.65
+            }
+            // The spirit of the animal presses the other one flat, and it pops up like a ball.
+            1 => {
+                let awe = Pose {
+                    th: v(0., 0.55, 0.),
+                    hand: [v(0.3, 1.4, -0.6), v(0.3, 1.4, 0.6)],
+                    jaw: 0.6,
+                    open: true,
+                    ..STAND
+                };
+                self.show.track[who]
+                    .to(1.9, Ease::Both, GATHER, at(-0.1))
+                    .to(2.5, Ease::Out, LIFT, at(-0.1))
+                    .hold(0.4)
+                    .to(3.1, Ease::In, SLAM, HOME)
+                    .hold(0.5)
+                    .to(4., Ease::Both, STAND, HOME);
+                let flat = Root { tall: 0.3, ..HOME };
+                self.show.track[foe]
+                    .to(2.4, Ease::Both, awe, at(-0.1))
+                    .hold(0.68)
+                    .to(3.13, Ease::In, SQUASH.mood(Mood::Dizzy), flat)
+                    .hold(0.6)
+                    .to(3.74, Ease::Both, SQUASH.mood(Mood::Dizzy), spun(flat))
+                    .to(3.84, Ease::Out, dizzy, spun(Root { tall: 1.3, y: 0.2, ..HOME }))
+                    .to(4.5, Ease::Out, FLY, Root { y: 3.4, roll: -2.4, ..at(-0.2) });
+                self.blow(3.1, who, Limb::Shot, 1.6, 1.);
+                self.add(1.65, who, Extra::Giant(2.5));
+                for k in [1.4, 2.2] {
+                    self.add(3.1, foe, Extra::Wave(k))
+                }
+                self.add(3.1, foe, Extra::Dust(2.4));
+                for (t, name) in [(1.7, "angin"), (2.9, "ayun"), (3.1, "hentak"), (3.8, "lompat")] {
+                    self.sound(t, name)
+                }
+                5.15
+            }
+            // Spins until a whirlwind lifts the other one off the floor.
+            2 => {
+                let r = |x, yaw| Root { yaw, ..at(x) };
+                self.show.track[who]
+                    .to(2.1, Ease::Out, TOP, r(-0.1, -0.7))
+                    .to(4.3, Ease::Both, TOP, r(0.35, TAU * 7.))
+                    .to(4.31, Ease::Both, TOP, at(0.35))
+                    .to(4.5, Ease::Out, SQUASH, at(0.3));
+                self.home(who, 4.5);
+                let a = &mut self.show.track[foe];
+                a.to(2.3, Ease::Both, dizzy, HOME);
+                for n in 1..=10 {
+                    let f = n as f32 / 10.;
+                    let (z, x) = (f * TAU * 2.5).sin_cos();
+                    let to = Root {
+                        y: 2.5 * f,
+                        z: 0.4 * z,
+                        yaw: TAU * 5. * f,
+                        ..at(0.35 * x - 0.35)
+                    };
+                    a.to(2.3 + 2. * f, Ease::Both, FLY, to);
+                }
+                let high = Root { y: 2.5, ..at(-0.7) };
+                a.to(4.31, Ease::Both, FLY, spun(high)).to(
+                    4.85,
+                    Ease::Out,
+                    FLY,
+                    Root { y: 4.4, roll: -2.4, ..at(-0.5) },
+                );
+                for n in 0..4 {
+                    self.blow(2.6 + 0.4 * n as f32, who, Limb::Shot, 0.5, 0.1)
+                }
+                self.blow(4.3, who, Limb::Shot, 1.6, 0.6);
+                self.add(2.1, foe, Extra::Twister(2.3));
+                for n in 0..4 {
+                    self.add(2.3 + 0.5 * n as f32, foe, Extra::Dust(1.6));
+                    self.sound(2.1 + 0.55 * n as f32, "angin")
+                }
+                self.sound(4.3, "peluit");
+                5.5
+            }
+            // A ball of light takes the other one along and bursts like fireworks.
+            3 => {
+                let hold = at(-0.3);
+                self.show.track[who]
+                    .to(1.95, Ease::Both, TUCK.mix(&STAND, 0.5), Root { y: 0.3, ..at(-0.15) })
+                    .to(2.1, Ease::In, HOLD, hold);
+                for n in 0..8 {
+                    let low = Root { tall: 0.95 + 0.05 * (n % 2) as f32, ..hold };
+                    self.show.track[who].to(2.25 + 0.14 * n as f32, Ease::Both, HOLD, low);
+                }
+                self.show.track[who]
+                    .to(3.45, Ease::In, HURL, HOME)
+                    .hold(0.6)
+                    .to(4.4, Ease::Both, STAND, HOME);
+                self.show.track[foe]
+                    .to(3.8, Ease::Both, dizzy, HOME)
+                    .to(3.84, Ease::Out, HURT, HOME)
+                    .to(4.05, Ease::In, FLY, Root { y: 0.8, z: -0.4, roll: 0.8, ..at(-0.3) })
+                    .to(4.9, Ease::Out, FLY, Root { y: 6.5, z: -7., roll: TAU, ..at(-1.) });
+                self.blow(3.8, who, Limb::Shot, 1.6, 1.);
+                self.add(2.1, who, Extra::Ball(1.3, 1.7, 2.9));
+                for (t, name) in [(2.1, "tenaga"), (3.35, "ayun"), (4.95, "dor"), (5.05, "undi")] {
+                    self.sound(t, name)
+                }
+                5.95
+            }
+            // Here, there and everywhere. Then a moment when nothing seems to have happened.
+            _ => {
+                let mut t = 2.;
+                self.show.track[who].to(t, Ease::Out, CROUCH, HOME);
+                for n in 0..6 {
+                    let there = n % 2 == 0;
+                    let to = Root {
+                        z: [0.35, -0.3][n % 2],
+                        yaw: if there { 0. } else { PI },
+                        ..at(if there { GAP + 1. } else { GAP - 1.1 })
+                    };
+                    let turned = Root {
+                        yaw: if there { PI } else { 0. },
+                        ..to
+                    };
+                    let from = self.show.track[who].0.last().unwrap().root;
+                    self.show.track[who]
+                        .to(t + 0.07, Ease::In, SLASH, from.mix(&to, 0.5))
+                        .to(t + 0.16, Ease::Out, SLASH, to)
+                        .to(t + 0.22, Ease::Both, CROUCH, turned);
+                    self.add(t, who, Extra::Ghost(0.3));
+                    self.add(t, who, Extra::Trail(Limb::Both, 0.2));
+                    let p = if there { HURT } else { HURT.flip() };
+                    let lean = Root { yaw: if there { 0.5 } else { -0.5 }, ..HOME };
+                    self.show.track[foe]
+                        .to(t + 0.08, Ease::Both, dizzy, HOME)
+                        .to(t + 0.13, Ease::Out, p, lean);
+                    self.blow(t + 0.08, who, Limb::Shot, 0.5, 0.07);
+                    self.sound(t, "hindar");
+                    t += 0.24
+                }
+                self.show.track[who]
+                    .to(3.75, Ease::Both, POUT, Root { yaw: PI, ..at(0.1) })
+                    .hold(1.);
+                self.show.track[foe]
+                    .to(3.7, Ease::Both, dizzy, HOME)
+                    .hold(0.6)
+                    .to(4.34, Ease::Both, dizzy, spun(HOME))
+                    .to(4.38, Ease::Out, HURT, spun(HOME))
+                    .to(4.95, Ease::Out, FLY, Root { y: 3.6, roll: -2.4, ..at(-0.3) });
+                self.blow(4.35, who, Limb::Shot, 1.6, 0.58);
+                self.sound(4.35, "petir");
+                5.55
+            }
+        };
+        self.show.peak = self.show.blows.last().unwrap().t;
+        (self.show.slow, self.show.land) = (0.9, land);
+        // Down on its back, up on its seat, and a while until the birds are gone.
+        let down = Root {
+            y: -0.5,
+            roll: FRAC_PI_2,
+            ..at(-0.3)
+        };
+        let a = &mut self.show.track[foe];
+        a.to(land, Ease::In, LIE, down)
+            .to(land + 0.12, Ease::Out, LIE, Root { y: -0.2, ..down })
+            .to(land + 0.26, Ease::In, LIE, down)
+            .hold(0.2)
+            .to(land + 0.7, Ease::Snap, DAZED, at(-0.3));
+        for n in 0..9 {
+            let t = land + 0.95 + 0.25 * n as f32;
+            if t > end - 2.6 {
+                break;
+            }
+            let mut p = DAZED;
+            p.th.z = [0.3, -0.25][n % 2];
+            p.head.z = [0.07, -0.07][n % 2];
+            a.to(t, Ease::Both, p, at(-0.3));
+        }
+        a.to(end - 2.3, Ease::Both, CROUCH, at(-0.15));
+        for (k, name) in [(0., "jatuh"), (0.05, "ko"), (0.7, "pusing")] {
+            self.sound(land + k, name)
+        }
+        self.add(land, foe, Extra::Dust(2.4));
+        self.add(land, foe, Extra::Wave(1.4));
+        self.add(land + 0.5, foe, Extra::Birds(end - 2.9 - land));
+        let hop = Root { y: 0.35, ..HOME };
+        self.show.track[who]
+            .to(land + 0.5, Ease::Both, STAND, HOME)
+            .to(land + 0.75, Ease::Out, WIN, hop)
+            .to(land + 1., Ease::In, WIN, HOME)
+            .to(end - 2.6, Ease::Both, WIN, HOME);
+        for a in &mut self.show.track {
+            a.to(end - 2., Ease::Both, STAND, HOME)
+                .to(end - 1.5, Ease::Both, BOW, HOME)
+                .hold(0.8)
+                .to(end, Ease::Both, STAND, HOME);
+        }
+        self.sound(end - 1.4, "sorak")
     }
 }
 /// Both jump in before a round.
@@ -2243,14 +2864,6 @@ pub fn win(kind: [usize; 2], who: usize, last: [(Pose, Root); 2], len: f32) -> S
         }
         // Somersault, arms from side to side, then it scratches its head.
         "orangutan" => {
-            let mut sway = STAND;
-            sway.tc = v(0., 0.05, 0.22);
-            sway.th = v(0., 0.1, 0.16);
-            sway.chest.z = -0.08;
-            sway.head.z = -0.2;
-            sway.hand = [v(0.1, 1.86, -0.72), v(0.1, 1.8, 0.2)];
-            sway.foot = [v(0.1, 0.1, -0.28), v(0.02, 0.2, 0.3)];
-            sway.jaw = 0.4;
             a.to(0.35, Ease::Both, CROUCH, HOME)
                 .to(0.55, Ease::Both, SQUASH, spot)
                 .to(
@@ -2265,7 +2878,7 @@ pub fn win(kind: [usize; 2], who: usize, last: [(Pose, Root); 2], len: f32) -> S
                 .to(1.15, Ease::In, SQUASH, Root { roll: -TAU, ..low })
                 .to(1.16, Ease::Both, SQUASH, low);
             for n in 0..7 {
-                let p = if n % 2 == 0 { sway } else { sway.flip() };
+                let p = if n % 2 == 0 { SWAY } else { SWAY.flip() };
                 a.to(1.42 + 0.23 * n as f32, Ease::Both, p, spot);
             }
             a.to(3.02, Ease::Out, SQUASH, low)
@@ -2499,7 +3112,7 @@ pub fn win(kind: [usize; 2], who: usize, last: [(Pose, Root); 2], len: f32) -> S
         hand: [v(0.34, 0.86, -0.07 - wide), v(0.34, 0.86, 0.07 + wide)],
         jaw: 0.2,
         mood: Mood::Glad,
-        ..SIT
+        ..DAZED
     };
     // Near enough to stay in the picture.
     let rest = Root {
@@ -2512,7 +3125,7 @@ pub fn win(kind: [usize; 2], who: usize, last: [(Pose, Root); 2], len: f32) -> S
         k.hold(1.9);
         s.show.extras.push((0., foe, Extra::Stars(2.)));
     }
-    k.to(2.4, Ease::Both, SIT, rest).hold(1.4);
+    k.to(2.4, Ease::Both, DAZED, rest).hold(1.4);
     let mut t = 4.;
     while t < len {
         k.to(t, Ease::Both, clap(0.25), rest)
@@ -2534,9 +3147,14 @@ pub fn stage(act: &Act, kind: [usize; 2]) -> Show {
             ult,
             dodged,
             ko,
+            finale,
             ..
         } => {
             let mut s = Stage::new(seed, len);
+            if finale {
+                s.finale(who);
+                return s.show;
+            }
             let foe = 1 - who;
             let mut last = 9;
             // How many light blows lead up to the big one is a surprise.
@@ -2546,15 +3164,7 @@ pub fn stage(act: &Act, kind: [usize; 2]) -> Show {
             let mut t = 0.5;
             let gap = if ult { 0.17 } else { 0.2 };
             if ult {
-                s.add(0.1, who, Extra::Charge(1.15));
-                s.sound(0.1, "tenaga");
-                s.show.track[who]
-                    .to(0.3, Ease::Out, GATHER, HOME)
-                    .hold(0.75)
-                    .to(1.2, Ease::Snap, ROAR, HOME)
-                    .hold(0.22);
-                s.add(1.2, who, Extra::Wave(1.2));
-                s.sound(1.15, "pamungkas");
+                s.charge(who);
                 t = 1.75
             } else {
                 s.show.track[who].to(0.26, Ease::Out, CROUCH, at(-0.1));
@@ -2600,7 +3210,7 @@ pub fn stage(act: &Act, kind: [usize; 2]) -> Show {
                 // Too much swing for nothing.
                 let x = s.show.track[who].0.last().unwrap().root.x;
                 s.show.track[who]
-                    .to(done + 0.5, Ease::Out, SIT, at(x))
+                    .to(done + 0.5, Ease::Out, DAZED, at(x))
                     .hold(0.25);
                 s.sound(done + 0.35, "peluit")
             } else {
@@ -2671,43 +3281,9 @@ pub fn stage(act: &Act, kind: [usize; 2]) -> Show {
             s.sound(t, "bentrok");
             s.show
         }
-        Act::Slip { seed, mute } => {
+        Act::Slip { gag, seed, .. } => {
             let mut s = Stage::new(seed, len);
-            for who in 0..2 {
-                if mute[who] {
-                    s.sulk(who);
-                    continue;
-                }
-                let t = 0.12 * who as f32;
-                let up = Root {
-                    y: 0.3,
-                    roll: 0.9,
-                    ..at(0.24)
-                };
-                s.show.track[who]
-                    .to(t + 0.3, Ease::Both, DASH, at(0.2))
-                    .to(t + 0.5, Ease::Out, FLY, up)
-                    .to(
-                        t + 0.72,
-                        Ease::In,
-                        SIT,
-                        Root {
-                            tall: 0.85,
-                            ..at(0.22)
-                        },
-                    )
-                    .to(t + 0.84, Ease::Both, SIT, at(0.22))
-                    .hold(1.2)
-                    .to(t + 2.25, Ease::Both, CROUCH, at(0.1))
-                    .to(len, Ease::Both, STAND, HOME);
-                s.add(t + 0.72, who, Extra::Dust(1.2));
-                s.add(t + 0.75, who, Extra::Stars(1.3));
-                s.sound(t + 0.72, "jatuh")
-            }
-            if mute != [true; 2] {
-                s.sound(0.3, "peluit")
-            }
-            s.show.peak = 0.75;
+            s.gag(gag, seed as usize % 2, kind);
             s.show
         }
     }
@@ -2721,6 +3297,31 @@ pub enum Idle {
     /// Answered wrong.
     Sorry,
     Winner,
+}
+/// Company for one child at a question: waits, scratches its head now and then, dances or sighs.
+pub fn friend(hero: usize, right: Option<bool>, t: f32) -> (Pose, Root) {
+    let wait = t % 6.5;
+    let (gag, s) = match right {
+        Some(true) => (5, 0.25 + t % 1.6),
+        Some(false) => return idle(Idle::Sorry, t),
+        None if wait < 2.4 => (4, wait),
+        None => {
+            let sway = 0.1 * (t * 1.8).sin();
+            let p = Pose {
+                th: PAL.th + v(0.2, 0., sway),
+                chest: PAL.chest + v(0., 0.01 * (t * 2.6).sin(), 0.3 * sway),
+                ..PAL
+            };
+            return (p, HOME);
+        }
+    };
+    let act = Act::Slip {
+        gag,
+        seed: 0,
+        mute: [false; 2],
+        dmg: 0,
+    };
+    stage(&act, [hero; 2]).track[0].at(s)
 }
 pub fn idle(kind: Idle, t: f32) -> (Pose, Root) {
     let beat = (t * 3.4).sin();
@@ -2799,15 +3400,18 @@ pub fn alive(p: &mut Pose, t: f32, side: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tarung::GAGS;
     fn all(seed: u32) -> Vec<Act> {
-        let hit = |who, ult, dodged, ko| Act::Hit {
+        let blow = |who, ult, dodged, ko, finale| Act::Hit {
             who,
             seed,
             ult,
             dodged,
             dmg: 12,
             ko,
+            finale,
         };
+        let hit = |who, ult, dodged, ko| blow(who, ult, dodged, ko, false);
         vec![
             hit(0, false, false, false),
             hit(1, false, false, true),
@@ -2817,22 +3421,50 @@ mod tests {
             hit(1, true, true, false),
             Act::Clash { seed },
             Act::Slip {
-                seed,
+                gag: seed as u8 % GAGS,
+                seed: seed / 3,
                 mute: [false; 2],
+                dmg: 10,
             },
-            Act::Slip {
-                seed,
-                mute: [true, seed % 2 == 0],
-            },
+            blow(0, true, false, true, true),
+            blow(1, true, false, true, true),
         ]
+    }
+    /// Nobody was right: hands meet and bellies touch without passing through, big or small.
+    #[test]
+    fn salaman_dan_pelukan_pas() {
+        for (a, b) in (0..81).map(|n| (n / 9, n % 9)) {
+            let at = |gag, t| {
+                let s = stage(
+                    &Act::Slip {
+                        gag,
+                        seed: 0,
+                        mute: [false; 2],
+                        dmg: 10,
+                    },
+                    [a, b],
+                );
+                [0, 1].map(|i| s.track[i].at(t))
+            };
+            for (gag, t) in [(1, 1.3), (2, 0.95), (6, 1.75)] {
+                let k = at(gag, t);
+                let hand = [0, 1].map(|i| k[i].1.place(i).transform_point3(k[i].0.hand[1]));
+                assert!((hand[0].distance(hand[1]) - 0.24).abs() < 0.01, "{a} {b} {gag}");
+            }
+            let k = at(3, 1.3);
+            let gap = GAP - k[0].1.x - k[1].1.x - FRONT[a] - FRONT[b];
+            assert!((-0.05..0.).contains(&gap), "{a} {b} {gap}");
+        }
     }
     /// Every random fight starts and ends at home, never jumps, and deals its damage.
     #[test]
     fn tiap_adegan_utuh() {
+        let mut ends = vec![];
         for seed in 1..400 {
             for act in all(seed) {
                 let kind = [seed as usize % 9, seed as usize / 9 % 9];
                 let s = stage(&act, kind);
+                let finale = matches!(act, Act::Hit { finale: true, .. });
                 for (who, k) in s.track.iter().enumerate() {
                     let note = format!("{act:?} P{} {kind:?}", who + 1);
                     assert!(k.0.windows(2).all(|w| w[0].t < w[1].t), "{note}");
@@ -2840,12 +3472,23 @@ mod tests {
                     assert!(over.t <= s.len + 0.02, "{note} {} {}", over.t, s.len);
                     let beaten = matches!(act, Act::Hit { ko: true, who: w, .. } if w != who);
                     let (_, r) = k.at(s.len + 0.1);
+                    // The last scene ends on four feet, with a bow.
+                    let beaten = beaten && !finale;
                     assert!(beaten || r.x.abs() < 0.01 && r.y == 0., "{note} {}", r.x);
                     for f in 0..(s.len * 120.) as usize {
                         let (a, b) = (k.at(f as f32 / 120.).1, k.at((f + 1) as f32 / 120.).1);
-                        assert!((a.x - b.x).abs() < 0.12, "{note} {f} {} {}", a.x, b.x);
-                        assert!((a.y - b.y).abs() < 0.14, "{note} {f}");
-                        assert!(a.x > -2. && a.x < 2.2 && a.y > -0.6 && a.y < 1.7, "{note}")
+                        // Quicker than any other scene and up to the sky, but never elsewhere at once.
+                        let (x, y, high) = if finale { (0.5, 1.1, 23.1) } else { (0.12, 0.14, 1.7) };
+                        assert!((a.x - b.x).abs() < x, "{note} {f} {} {}", a.x, b.x);
+                        assert!((a.y - b.y).abs() < y, "{note} {f} {} {}", a.y, b.y);
+                        let wide = if finale { -2.1..3.4 } else { -2. ..2.2 };
+                        assert!(wide.contains(&a.x) && a.y > -0.6 && a.y < high, "{note} {} {}", a.x, a.y)
+                    }
+                }
+                if finale {
+                    assert!(s.peak + s.slow < s.land && s.land < s.len - 3.5, "{act:?}");
+                    if !ends.contains(&s.land) {
+                        ends.push(s.land)
                     }
                 }
                 let part: f32 = s.blows.iter().map(|b| b.share).sum();
@@ -2858,6 +3501,8 @@ mod tests {
                 )
             }
         }
+        // Every last scene has its turn, and each one lands at another time.
+        assert_eq!(ends.len(), 5)
     }
     /// The dance starts from wherever both ended up and never jumps.
     #[test]

@@ -1,11 +1,15 @@
 //! Rules of a Tarung duel: rounds, health and who strikes. Nothing is drawn here.
 pub const HP: i32 = 100;
-/// Correct answers that fill the power bar.
+/// Right answers in a row that fill the power for a super blow.
 pub const POWER: u8 = 3;
 /// Round stars that win the duel.
 pub const STARS: u8 = 2;
-/// Questions after which the healthier fighter takes the round.
-const ASKS: u8 = 15;
+/// After this many questions in a round every blow grows by a quarter per question, so it ends.
+const CALM: u8 = 10;
+/// What both lose when nobody was right.
+const SLIP: i32 = 10;
+/// Scenes for that moment.
+pub const GAGS: u8 = 8;
 /// Seconds each question gives. One clock runs for both players.
 pub const LIMIT: f32 = 25.;
 /// Seconds left at most once one player has answered, right or wrong.
@@ -24,22 +28,27 @@ pub enum Act {
         dodged: bool,
         dmg: i32,
         ko: bool,
+        /// A super blow that wins the whole duel. It gets a scene of its own.
+        finale: bool,
     },
     Clash {
         seed: u32,
     },
-    /// Nobody was right. A wrong one trips, a mute one is cross about it.
+    /// Nobody was right. They laugh about it in scene `gag`.
     Slip {
+        gag: u8,
         seed: u32,
         mute: [bool; 2],
+        dmg: i32,
     },
 }
 impl Act {
     pub fn len(&self) -> f32 {
         match *self {
-            Act::Hit { ult, ko, .. } => (if ult { 5.4 } else { 3.4 }) + if ko { 1.6 } else { 0. },
+            Act::Hit { finale: true, .. } => 10.,
+            Act::Hit { ult, ko, .. } => (if ult { 5.4 } else { 3.4 }) + if ko { 2.4 } else { 0. },
             Act::Clash { .. } => 3.,
-            Act::Slip { .. } => 2.8,
+            Act::Slip { .. } => 2.5,
         }
     }
 }
@@ -56,8 +65,11 @@ pub enum Phase {
 #[derive(Debug, Default, Copy, Clone)]
 pub struct Side {
     pub hp: i32,
-    /// Right answers in a row. Damage grows up to the fourth.
+    /// Lowest health of the whole duel. A new round does not reset it.
+    pub low: i32,
+    /// Right answers in a row. Every fifth one earns a dodge.
     pub combo: u8,
+    /// Right answers in a row since the last super blow, up to `POWER`.
     pub power: u8,
     pub dodge: bool,
     pub stars: u8,
@@ -77,6 +89,8 @@ pub struct Bout {
     /// Questions asked in this round, the current one included.
     pub asked: u8,
     pub acts: Vec<Act>,
+    /// Scene that the last `Slip` showed.
+    gag: u8,
     /// Seconds left to answer, for both players.
     pub left: f32,
     /// Winner of the round or the duel, during `Round` and `Over`.
@@ -88,6 +102,7 @@ impl Bout {
     pub fn new() -> Self {
         let side = Side {
             hp: HP,
+            low: HP,
             ..Default::default()
         };
         Self {
@@ -97,6 +112,7 @@ impl Bout {
             round: 1,
             asked: 0,
             acts: vec![],
+            gag: macroquad::rand::gen_range(0, GAGS),
             left: LIMIT,
             champ: None,
             wait: false,
@@ -136,8 +152,8 @@ impl Bout {
             Phase::Ask | Phase::Over => return false,
             Phase::Reveal => self.act(0),
             Phase::Act(k) if k + 1 < self.acts.len() => self.act(k + 1),
-            Phase::Act(_) if self.settled() => {
-                let i = usize::from(self.side[1].hp > self.side[0].hp);
+            Phase::Act(_) if self.side.iter().any(|s| s.hp == 0) => {
+                let i = usize::from(self.side[0].hp == 0);
                 self.champ = Some(i);
                 self.side[i].stars += 1;
                 self.go(if self.side[i].stars == STARS {
@@ -150,8 +166,9 @@ impl Bout {
                 self.round += 1;
                 self.asked = 0;
                 self.champ = None;
+                // Only an earned dodge comes along.
                 for s in &mut self.side {
-                    s.hp = HP
+                    (s.hp, s.combo, s.power) = (HP, 0, 0)
                 }
                 self.go(Phase::Intro)
             }
@@ -171,28 +188,30 @@ impl Bout {
         self.phase = phase;
         self.t = 0.
     }
-    /// Equal health after the last question goes on until it differs.
-    fn settled(&self) -> bool {
-        let [a, b] = self.side.map(|s| s.hp);
-        a.min(b) <= 0 || self.asked >= ASKS && a != b
-    }
     /// Health, power and dodges only change once the fight shows it.
     fn act(&mut self, k: usize) {
         self.go(Phase::Act(k));
-        if let Act::Hit {
-            who,
-            ult,
-            dodged,
-            dmg,
-            ..
-        } = self.acts[k]
-        {
-            if ult {
-                self.side[who].power = 0
+        let mut loss = [0; 2];
+        match self.acts[k] {
+            Act::Hit {
+                who,
+                ult,
+                dodged,
+                dmg,
+                ..
+            } => {
+                if ult {
+                    self.side[who].power = 0
+                }
+                self.side[1 - who].dodge &= !dodged;
+                loss[1 - who] = dmg
             }
-            let foe = &mut self.side[1 - who];
-            foe.hp = (foe.hp - dmg).max(0);
-            foe.dodge &= !dodged
+            Act::Slip { dmg, .. } => loss = [dmg; 2],
+            Act::Clash { .. } => {}
+        }
+        for (s, n) in self.side.iter_mut().zip(loss) {
+            s.hp = (s.hp - n).max(0);
+            s.low = s.low.min(s.hp)
         }
     }
     /// Player `i` has answered or ran out of time.
@@ -209,7 +228,7 @@ impl Bout {
             s.power = (s.power + 1).min(POWER);
             s.dodge |= s.combo % 5 == 0
         } else {
-            s.combo = 0
+            (s.combo, s.power) = (0, 0)
         }
         if self.open(1 - i) {
             // Counted on the clock, so spoken words and frozen time do not eat into it.
@@ -220,20 +239,47 @@ impl Bout {
         self.go(Phase::Reveal)
     }
     /// The fast one strikes first, the slow one answers with three quarters.
-    fn plan(&self) -> Vec<Act> {
+    fn plan(&mut self) -> Vec<Act> {
         let [a, b] = self.side;
         let right = self.side.map(|s| s.right == Some(true));
         let seed = macroquad::rand::rand;
+        let late = self.asked.saturating_sub(CALM) as i32;
+        let grow = |n: i32| n * (4 + late) / 4;
+        let first = if a.at == b.at {
+            macroquad::rand::gen_range(0, 2)
+        } else {
+            usize::from(b.at < a.at)
+        };
         if right == [false; 2] {
-            return vec![Act::Slip {
+            let dmg = grow(SLIP);
+            if a.hp.min(b.hp) > dmg {
+                // Any scene but the last one.
+                self.gag = (self.gag + macroquad::rand::gen_range(1, GAGS)) % GAGS;
+                return vec![Act::Slip {
+                    gag: self.gag,
+                    seed: seed(),
+                    mute: self.side.map(|s| s.mute),
+                    dmg,
+                }];
+            }
+            // Never both at once: the healthier one, or else the quicker one, ends the round.
+            let who = match a.hp.cmp(&b.hp) {
+                std::cmp::Ordering::Equal => first,
+                more => usize::from(more.is_lt()),
+            };
+            return vec![Act::Hit {
+                who,
                 seed: seed(),
-                mute: self.side.map(|s| s.mute),
+                ult: false,
+                dodged: false,
+                dmg: self.side[1 - who].hp,
+                ko: true,
+                finale: false,
             }];
         }
-        if right == [true; 2] && (a.at - b.at).abs() <= TIE {
+        if right == [true; 2] && late == 0 && (a.at - b.at).abs() <= TIE {
             return vec![Act::Clash { seed: seed() }];
         }
-        let first = usize::from(b.at < a.at);
         let mut acts = vec![];
         for who in [first, 1 - first] {
             let foe = self.side[1 - who];
@@ -241,24 +287,23 @@ impl Bout {
             if !right[who] || matches!(acts.last(), Some(Act::Hit { ko: true, .. })) {
                 continue;
             }
-            let ult = self.side[who].power == POWER;
-            let full = if ult {
-                32
-            } else {
-                8 + 4 * self.side[who].combo.min(4) as i32
-            };
+            let Side { power, stars, .. } = self.side[who];
+            let ult = power == POWER;
+            let full = grow(if ult { 45 } else { 10 + 5 * power as i32 });
             let dmg = match (foe.dodge, acts.is_empty()) {
                 (true, _) => 0,
                 (_, true) => full,
                 _ => full * 3 / 4,
             };
+            let ko = dmg >= foe.hp;
             acts.push(Act::Hit {
                 who,
                 seed: seed(),
                 ult,
                 dodged: foe.dodge,
                 dmg,
-                ko: dmg >= foe.hp,
+                ko,
+                finale: ult && ko && stars + 1 == STARS,
             })
         }
         acts

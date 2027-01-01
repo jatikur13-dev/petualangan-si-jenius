@@ -136,6 +136,12 @@ struct Sample {
     keys: u32,
     xy: [i32; 2],
 }
+impl Sample {
+    /// One of these buttons is down. The lever counts as all four directions.
+    fn on(&self, mask: u32) -> bool {
+        self.keys & mask != 0 || mask & DIR != 0 && self.xy.iter().any(|a| a.abs() > 8000)
+    }
+}
 enum Change {
     Button(Key, bool),
     Hat(u8),
@@ -148,6 +154,8 @@ struct Reading {
     changes: Vec<(usize, Change)>,
 }
 
+/// What a stick types, or a program in its name, comes this close to its own buttons.
+pub const ECHO: Duration = Duration::from_millis(250);
 /// A lever counts as pushed from here on, and as let go again below the second number.
 const PUSH: f32 = 22282.;
 const REST: f32 = 11000.;
@@ -161,6 +169,11 @@ const GLIDE: [Duration; 2] = [Duration::from_millis(420), Duration::from_millis(
 #[derive(Default)]
 struct Edges {
     held: Sample,
+    /// When a button or the lever was in use last.
+    used: Option<Instant>,
+    /// When the lever moved last, and where it was then. A worn one rests far from zero.
+    nudge: Option<Instant>,
+    spot: [i32; 2],
     /// Arrows that the game knows of, and since when there is one more.
     told: u32,
     more: Option<Instant>,
@@ -224,6 +237,10 @@ impl Edges {
         glide: bool,
         out: &mut Vec<(usize, u32, Key)>,
     ) {
+        let xy = r.sample.xy;
+        if (0..2).any(|i| (xy[i] - self.spot[i]).abs() > 1500) {
+            (self.spot, self.nudge) = (xy, Some(now))
+        }
         if resync {
             self.held = r.sample;
             self.told = r.sample.keys & DIR;
@@ -235,6 +252,11 @@ impl Edges {
         let mut pressed = usize::MAX;
         let mut motion = None;
         let mut changed_axes = 0;
+        // A tap may begin and end between two pictures.
+        let tap = |c: &(usize, Change)| !matches!(c.1, Change::Axis(..));
+        if r.changes.iter().any(tap) || r.sample.on(u32::MAX) {
+            self.used = Some(now)
+        }
         for (seq, event) in r.changes {
             let old = self.held.keys;
             match event {
@@ -421,6 +443,7 @@ struct Device {
     joy: Ptr,
     pad: Ptr,
     name: String,
+    usb: (u16, u16),
     sony: bool,
     raw_hat: bool,
     button_dpad: bool,
@@ -470,11 +493,16 @@ impl Device {
             let raw_axes =
                 raw || !(api.SDL_GamepadHasAxis)(pad, 0) && !(api.SDL_GamepadHasAxis)(pad, 1);
             let has_hat = (api.SDL_GetNumJoystickHats)(joy) > 0;
+            let usb = (
+                (api.SDL_GetJoystickVendor)(joy),
+                (api.SDL_GetJoystickProduct)(joy),
+            );
             Some(Self {
                 joy,
                 pad,
                 name,
-                sony: (api.SDL_GetJoystickVendor)(joy) == 0x054c,
+                usb,
+                sony: usb.0 == 0x054c,
                 raw_hat: no_dpad && has_hat,
                 button_dpad: raw && !has_hat && (count == 16 || count == 17),
                 buttons: count.min(16) as u8,
@@ -680,6 +708,8 @@ pub struct Pads {
     pub glide: bool,
     probe: Option<Instant>,
     names: Vec<(u32, String)>,
+    /// USB maker and product of each stick, as far as SDL tells them.
+    usb: HashMap<u32, (u16, u16)>,
     states: HashMap<u32, Edges>,
 }
 impl Pads {
@@ -700,6 +730,7 @@ impl Pads {
             glide: false,
             probe: None,
             names: Vec::new(),
+            usb: HashMap::new(),
             states: HashMap::new(),
         }
     }
@@ -713,30 +744,40 @@ impl Pads {
             _ => "Tidak tersedia",
         }
     }
-    /// The stick with this USB maker and product number, if only one has it.
-    pub fn find(&self, usb: (u16, u16)) -> Option<u32> {
-        let sdl = self.sdl.as_ref().filter(|_| self.reader == Reader::Sdl)?;
-        let number = |d: &Device| unsafe {
-            (
-                (sdl.api.SDL_GetJoystickVendor)(d.joy),
-                (sdl.api.SDL_GetJoystickProduct)(d.joy),
-            )
-        };
-        let mut ids = sdl.devices.iter().filter(|(_, d)| number(d) == usb);
-        match (ids.next(), ids.next()) {
-            (Some((&id, _)), None) => Some(id),
-            _ => None,
+    /// The sticks with this USB maker and product number.
+    pub fn find(&self, usb: (u16, u16)) -> Vec<u32> {
+        let ids = self.names.iter().map(|n| n.0);
+        ids.filter(|id| usb.0 > 0 && self.usb.get(id) == Some(&usb))
+            .collect()
+    }
+    pub fn any(&self) -> bool {
+        !self.names.is_empty()
+    }
+    pub fn name(&self, id: u32) -> String {
+        let name = self.names.iter().find(|n| n.0 == id);
+        name.map(|n| n.1.clone()).unwrap_or_default()
+    }
+    /// A stick, or with an id this one, was in use a moment ago.
+    pub fn fresh(&self, id: Option<u32>) -> bool {
+        let soon = |t: Option<Instant>| t.is_some_and(|t| t.elapsed() < ECHO);
+        match id {
+            Some(id) => self.states.get(&id).is_some_and(|e| soon(e.used)),
+            // A program may type for a lever that is hardly pushed.
+            None => self.states.values().any(|e| soon(e.used) || soon(e.nudge)),
         }
     }
-    /// A stick is in use right now, or with an id whether it holds this very button.
-    pub fn held(&self, who: Option<(u32, Key)>) -> bool {
-        let used = |s: &Sample, mask: u32| {
-            s.keys & mask != 0 || mask & DIR != 0 && s.xy.iter().any(|a| a.abs() > 8000)
-        };
-        match who {
-            None => self.states.values().any(|e| used(&e.held, u32::MAX)),
-            Some((id, k)) => self.states.get(&id).is_some_and(|e| used(&e.held, bit(k))),
-        }
+    /// This stick holds this button right now.
+    pub fn held(&self, id: u32, k: Key) -> bool {
+        self.states.get(&id).is_some_and(|e| e.held.on(bit(k)))
+    }
+    /// How far the lever is pushed to the side, -1 to 1. None if this stick is not there.
+    pub fn lever(&self, id: u32) -> Option<f32> {
+        let held = &self.states.get(&id)?.held;
+        let on = |k: Key| f32::from(u8::from(held.keys & bit(k) != 0));
+        let x = held.xy[0] as f32 / 32767.;
+        // The middle is never quite zero, and slow bends need a fine touch.
+        let x = ((x.abs() - 0.16) / 0.74).clamp(0., 1.).powf(1.3) * x.signum();
+        Some((x + on(Right) - on(Left)).clamp(-1., 1.))
     }
     pub fn lock(&mut self, value: bool) {
         if self.locked && !value {
@@ -767,6 +808,35 @@ impl Pads {
         }
         .unwrap_or_default()
     }
+    /// Sticks by id and USB number for tests, with what they hold right now.
+    #[cfg(test)]
+    pub fn fake(list: &[(u32, (u16, u16))], held: &[(u32, Key)]) -> Self {
+        let mut pads = Self::new();
+        pads.sdl = None;
+        for &(id, usb) in list {
+            pads.names.push((id, format!("Stik {id}")));
+            pads.usb.insert(id, usb);
+            pads.states.entry(id).or_default();
+        }
+        for &(id, key) in held {
+            let state = pads.states.get_mut(&id).unwrap();
+            state.held.keys |= bit(key);
+            state.used = Some(Instant::now())
+        }
+        pads
+    }
+    /// The lever of a fake stick in the next picture.
+    #[cfg(test)]
+    pub fn lean(&mut self, id: u32, xy: [i32; 2]) {
+        let r = Reading {
+            id,
+            name: String::new(),
+            sample: Sample { keys: 0, xy },
+            changes: vec![],
+        };
+        let state = self.states.get_mut(&id).unwrap();
+        state.apply(r, Instant::now(), false, false, &mut vec![])
+    }
     pub fn poll(&mut self, active: bool) -> Vec<(u32, Key)> {
         if !active {
             self.resync = true;
@@ -774,7 +844,9 @@ impl Pads {
         }
         let now = Instant::now();
         let mut reads = self.read(self.reader, now);
-        if !self.manual && !self.locked && self.probe.is_none_or(|next| now >= next) {
+        // Picked by hand, a reader stays as long as it finds any stick.
+        let free = !self.manual || reads.is_empty();
+        if free && !self.locked && self.probe.is_none_or(|next| now >= next) {
             self.probe = Some(now + Duration::from_millis(450));
             let other = self.other();
             let candidate = self.read(other, now);
@@ -786,6 +858,10 @@ impl Pads {
             }
         }
         self.names.clear();
+        self.usb.clear();
+        if let Some(sdl) = self.sdl.as_ref().filter(|_| self.reader == Reader::Sdl) {
+            self.usb.extend(sdl.devices.iter().map(|(&id, d)| (id, d.usb)))
+        }
         self.states
             .retain(|id, _| reads.iter().any(|r| *id == r.id));
         let mut events = Vec::new();
@@ -860,13 +936,13 @@ impl Pads {
         if self.names.len() != 3 {
             return Err("Tiga stik virtual belum terdeteksi".into());
         }
-        if self.find((0xfffe, 31)) != Some(first) || self.held(None) {
+        if self.find((0xfffe, 31)) != [first] || self.fresh(None) {
             return Err("Nomor USB stik virtual salah".into());
         }
         self.simulate(first, &[A])?;
         self.poll(true);
-        let held = [None, Some((first, A)), Some((first, B)), Some((second, A))];
-        if held.map(|w| self.held(w)) != [true, true, false, false] {
+        let held = [(first, A), (first, B), (second, A)].map(|(id, k)| self.held(id, k));
+        if held != [true, false, false] || !self.fresh(Some(first)) || self.fresh(Some(second)) {
             return Err("Tombol tertahan salah dibaca".into());
         }
         self.simulate(first, &[])?;
@@ -1080,6 +1156,34 @@ mod tests {
     #[test]
     fn sdl_duel() {
         Pads::new().virtual_test().unwrap();
+    }
+    /// "Stik macet? Ganti cara baca" may not take away the only stick.
+    #[test]
+    fn ganti_cara_baca_tidak_buntu() {
+        let mut pads = Pads::new();
+        let sdl = pads.sdl.as_mut().unwrap();
+        let desc = VirtualPad {
+            version: std::mem::size_of::<VirtualPad>() as u32,
+            kind: 0,
+            padding: 0,
+            vendor: 0xfffe,
+            product: 77,
+            axes: 2,
+            buttons: 16,
+            balls: 0,
+            hats: 0,
+            reserved: [0; 116],
+        };
+        let id = unsafe { (sdl.api.SDL_AttachVirtualJoystick)(&desc) };
+        sdl.test = Some(vec![id]);
+        pads.poll(true);
+        assert_eq!(pads.devices().len(), 1);
+        pads.switch();
+        for _ in 0..3 {
+            pads.poll(true);
+            std::thread::sleep(Duration::from_millis(460))
+        }
+        assert!(!pads.devices().is_empty(), "tidak ada stik yang terbaca lagi")
     }
     #[test]
     fn sdl_wins_a_tie() {

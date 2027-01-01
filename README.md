@@ -1,48 +1,64 @@
 # Petualangan Si Jenius
 
-Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kios, atau bedakan bunyi *listen* dan *lesson*. Main sendiri atau berlomba di satu PC dengan dua stik. Kedua pemain bisa memilih kelas berbeda.
+Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kios, atau bedakan bunyi *listen* dan *lesson*. Main sendiri atau berdua di satu PC dengan dua stik: belajar, bertarung, cerdas cermat, atau balapan keliling Indonesia. Kedua pemain bisa memilih kelas berbeda.
 
-## Versi terbaru: 5.3.0
+## Versi terbaru: 5.4.0
 
-**[Pasang di Windows x64 (5.3.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.3.0/Petualangan-Si-Jenius-5.3.0-Setup.exe) · [ZIP portabel (5.3.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.3.0/Petualangan-Si-Jenius-5.3.0-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
+**[Pasang di Windows x64 (5.4.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.4.0/Petualangan-Si-Jenius-5.4.0-Setup.exe) · [ZIP portabel (5.4.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.4.0/Petualangan-Si-Jenius-5.4.0-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
 
-Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.3.0, unduh lagi dari sini.
+Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.4.0, unduh lagi dari sini.
 
-## Windows 5.3.0 dalam Rust
+## Windows 5.4.0 dalam Rust
 
 ![Duel dua pemain kelas 4 dan 6 dengan peta regional](docs/30-Duel-Rust.png)
 
-Pilih **Duel 2 pemain**, pelajaran di peta dan mode. Di layar **Pilih sisi**, setiap stik punya barisnya sendiri. Geser stik ke kiri untuk menjadi P1 atau ke kanan untuk menjadi P2. Stik nomor berapa pun boleh memilih sisi mana pun. Atas dan bawah mengubah kelas, RT atau R2 memilih Normal atau Alternate, lalu A menyatakan siap. Begitu kedua pemain siap, hitungan 5, 4, 3, 2, 1 dimulai. Tombol tidak menjawab apa pun selama hitungan.
+Pilih **Main berdua**, pelajaran di peta, lalu permainannya. Di layar **Pilih sisi**, setiap stik punya barisnya sendiri. Geser stik ke kiri untuk menjadi P1 atau ke kanan untuk menjadi P2. Stik nomor berapa pun boleh memilih sisi mana pun. Atas dan bawah mengubah kelas, RT atau R2 memilih cara menjawab, lalu A menyatakan siap. Begitu kedua pemain siap, hitungan 5, 4, 3, 2, 1 dimulai. Tombol tidak menjawab apa pun selama hitungan.
 
 | Pilih pelajaran di peta Indonesia | Pilih sisi dengan stik | Hitungan sebelum mulai |
 |---|---|---|
-| ![Peta Indonesia dengan delapan belas pelajaran](docs/33-Pulau.png) | ![Empat stik di layar pilih sisi](docs/34-Pilih-Sisi.png) | ![Hitungan mundur duel Bahasa Jawa](docs/35-Hitungan.png) |
+| ![Peta Indonesia dengan delapan belas pelajaran](docs/33-Pulau.png) | ![Empat stik di layar pilih sisi](docs/34-Pilih-Sisi.png) | ![Hitungan mundur sebelum bermain](docs/35-Hitungan.png) |
 
 Kursor pergi ke arah tuas, termasuk menyerong. Tuas boleh langsung diputar ke arah lain tanpa kembali ke tengah dulu.
 
-Stik yang tidak memilih sisi tidak bisa ikut campur. Saat main sendiri, hanya stik yang memulai permainan yang berfungsi. Setiap pemain memiliki soal, waktu dan skor sendiri. Petunjuk, 50:50 dan beku waktu masing-masing hanya bisa dipakai sekali per permainan.
+Stik yang tidak memilih sisi tidak bisa ikut campur. START menjeda permainan, dan peta mengingat pelajaran terakhir. Saat main sendiri, hanya stik yang memulai permainan yang berfungsi. Setiap pemain memiliki soal, waktu dan skor sendiri. Petunjuk, 50:50 dan beku waktu masing-masing hanya bisa dipakai sekali per permainan.
 
 Di Bahasa Jawa bab **Aksara Jawa**, contekan aksara, pasangan dan sandhangan selalu tampil di atas soal. Anak mencocokkan sambil belajar membaca.
 
 ![Contekan aksara, pasangan dan sandhangan di atas soal duel](docs/36-Contekan-Aksara.png)
 
-### Dua mode duel baru
+### Balapan keliling Indonesia
 
-**Tarung.** Pilih satu dari sembilan hewan Indonesia dan satu dari lima belas tempat, misalnya Monas atau Candi Borobudur. Jawaban benar membuat hewanmu menyerang, dan yang lebih cepat menyerang dulu. Siapa yang lebih dulu menang dua ronde menjadi juara.
+Enam mobil, tiga putaran, sendiri atau berdua di layar terbagi. Tabrak bola tanya, jawab soalnya, dan dapatkan senjata: kelapa, roket kembang api, durian, layang-layang, cabai, petir, perisai, atau bintang. Kalau salah, mobilnya meledak. Mobil komputer juga menjawab soal, dan mereka juga bisa salah.
+
+Ada sembilan belas lintasan: Tugu Muda, Malioboro, Asia Afrika, Bundaran HI, Jembatan Ampera, Pantai Losari, Kelok Sembilan, Jembatan Youtefa, sepuluh sirkuit dari Mandalika sampai Merauke, dan Taman Nusantara. Bentuk jalannya disusun dari data © [kontributor OpenStreetMap](https://www.openstreetmap.org/copyright), lalu dipendekkan dan dilebarkan supaya seru.
+
+| Balapan di kota | Sembilan belas lintasan |
+|---|---|
+| ![Harimau membalap melewati bangunan kota](docs/41-Balapan.png) | ![Pilihan lintasan balap](docs/42-Lintasan.png) |
+
+### Dua permainan khusus berdua
+
+**Tarung.** Pilih satu dari sembilan hewan Indonesia dan satu dari lima belas tempat, misalnya Monas atau Candi Borobudur. Jawaban benar membuat hewanmu memukul, dan yang lebih cepat memukul dulu. Benar tiga kali berturut-turut, pukulannya super. Setiap ronde mulai dari nol dan dimainkan sampai K.O. Siapa yang lebih dulu menang dua ronde menjadi juara.
 
 | Komodo melawan badak di Monas | Pilih arena |
 |---|---|
 | ![Duel Tarung, dua soal singkat di bawah arena](docs/37-Tarung.png) | ![Lima belas arena di Indonesia](docs/38-Arena.png) |
 
-**Cerdas Cermat.** Satu soal diperebutkan berdua. Yang cepat dan benar mendapat 250 poin, yang salah kehilangan 100. Kalau yang pertama salah, jawabannya belum diperlihatkan sampai lawannya mendapat giliran.
+**Cerdas Cermat.** Satu soal diperebutkan berdua. Yang cepat dan benar mendapat 250 poin, yang salah kehilangan 100. Kalau yang pertama salah, jawabannya belum diperlihatkan sampai lawannya mendapat giliran. Jumlah soalnya acak dan dirahasiakan, jadi yang tertinggal tetap punya harapan.
 
 | Berebut satu soal | Soal dengan peraga 3D |
 |---|---|
 | ![Dua pemain berebut satu soal Matematika](docs/39-Cerdas-Cermat.png) | ![Papan pengungkit miring setelah dijawab](docs/40-Peraga-3D.png) |
 
-Ada tujuh belas pelajaran dan satu pilihan Campuran. Banknya berisi lebih dari 219.000 soal berbeda, sebagian berupa variasi dari soal yang sama. Seni Musik, PJOK, Pancasila, dan Religiusitas masih yang paling sedikit, sekitar seribu soal per pelajaran, dan akan ditambah. Sebagian soal memakai peraga 3D yang bergerak. Tersedia juga 128 rekaman Listening ElevenLabs dan musik ElevenLabs Music yang berbeda di tiap pelajaran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
+### Layar akhir dengan pilihan
 
-[Panduan PC 5.3.0](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
+Jawaban benar berturut-turut menyalakan api di sekitar poin. Setelah selesai, pilih **Main lagi**, **Ganti permainan**, **Ganti pelajaran**, atau **Selesai**. Tombol **Lihat yang salah** menunjukkan soal yang belum benar beserta penjelasannya.
+
+![Layar akhir dengan gelar kemenangan dan empat pilihan](docs/43-Layar-Akhir.png)
+
+Ada tujuh belas pelajaran dan satu pilihan Campuran. Banknya berisi sekitar 54.000 soal, sebagian berupa variasi dari soal yang sama. Di versi ini soalnya ditulis ulang dengan bahasa anak kelas 4 sampai 6. Soal yang terlalu sulit atau terlalu mirip dibuang, jadi jumlahnya lebih sedikit daripada versi 5.3.0. Yang paling sedikit adalah Seni Musik, Religiusitas, PJOK, Sejarah, dan Pancasila. Soal yang berkaitan dengan benda, hewan, atau tempat ditemani gambarnya. Sebagian soal memakai peraga 3D yang bergerak. Tersedia juga 128 rekaman Listening ElevenLabs dan musik ElevenLabs Music yang berbeda di tiap pelajaran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
+
+[Panduan PC 5.4.0](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
 
 ## Lisensi
 

@@ -127,8 +127,8 @@ const HOURS: [(u32, u32); 3] = [
     (0x9aa8f0, 0xe2d8ff),
 ];
 const ISLANDS: &str = include_str!("../assets/pulau.txt");
-pub const ICONS: [&str; 10] = [
-    "jam", "kilat", "hati", "kura", "kelinci", "roket", "stik", "ketik", "tarung", "bel",
+pub const ICONS: [&str; 11] = [
+    "jam", "kilat", "hati", "kura", "kelinci", "roket", "stik", "ketik", "tarung", "bel", "balap",
 ];
 /// One drawing out of a file that lists them as `<g id="...">` groups.
 fn group(all: &str, i: usize) -> &str {
@@ -184,6 +184,15 @@ fn land(i: usize, stage: usize) -> String {
 const WING: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 0 264 204"><path d="M73 117Q19 97 10 67Q-4 121 51 153Z" fill="#4f93c4" stroke="#3d4f7c" stroke-width="6" stroke-linejoin="round"/></svg>"##;
 const FLAME: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56"><path d="M25 3Q28 14 37 22Q45 30 44 38Q42 53 24 53Q6 53 4 38Q3 29 11 21Q12 28 17 29Q15 14 25 3Z" fill="#ffa37a" stroke="#3d4f7c" stroke-width="4" stroke-linejoin="round"/><path d="M25 27Q34 35 33 41Q32 49 24 49Q15 49 15 41Q15 37 19 34Q21 38 23 37Q22 32 25 27Z" fill="#ffe08a"/></svg>"##;
 const CROWN: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48"><path d="M8 42L4 14L18 25L30 5L42 25L56 14L52 42Z" fill="#ffe08a" stroke="#3d4f7c" stroke-width="4" stroke-linejoin="round"/><circle cx="30" cy="32" r="5" fill="#ff9db4"/></svg>"##;
+/// Chess pieces in a 40 x 40 box: pawn, rook, knight, bishop, queen, king.
+const MEN: [&str; 6] = [
+    "<path d='M15 17H25L27 32H13Z'/><circle cx='20' cy='12' r='7'/>",
+    "<path d='M10 5H15V9H18V5H22V9H25V5H30V15L26 18V32H14V18L10 15Z'/>",
+    "<path d='M13 32Q12 24 20 18L13 21 8 17Q11 9 18 8L19 3 24 7Q33 13 29 32Z'/><circle cx='18' cy='13' r='1' stroke-width='1.6'/>",
+    "<circle cx='20' cy='5' r='2.6'/><path d='M20 8Q30 16 25 25L26 32H14L15 25Q10 16 20 8ZM20 13V20M16.5 16.5H23.5'/>",
+    "<path d='M8 11L14 18 16 8 20 16 24 8 26 18 32 11 27 32H13Z'/><circle cx='8' cy='10' r='2'/><circle cx='16' cy='7' r='2'/><circle cx='24' cy='7' r='2'/><circle cx='32' cy='10' r='2'/>",
+    "<path d='M20 2V10M16.5 5H23.5M20 10Q24 8 29 12 32 18 26 32H14Q8 18 11 12 16 8 20 10Z'/>",
+];
 /// Hanacaraka order, as children recite it.
 const LETTERS: [(char, &str); 20] = [
     ('ꦲ', "ha"),
@@ -224,6 +233,7 @@ pub struct Art {
     /// The owl over the map: where it is, and the last pins with the time of leaving.
     pub bird: Cell<Vec2>,
     hop: Cell<(usize, usize, Vec2, f32)>,
+    ages: Cell<[(usize, f32); 4]>,
 }
 /// Pixels of the subject map for one degree.
 pub const MAP: f32 = 25.6;
@@ -258,6 +268,7 @@ impl Art {
             look: Cell::new(Look::Xbox),
             bird: Cell::default(),
             hop: Cell::new((0, usize::MAX, Vec2::ZERO, 0.)),
+            ages: Cell::new([(usize::MAX, 0.); 4]),
         }
     }
     pub fn frame(&mut self) {
@@ -281,6 +292,35 @@ impl Art {
             zoom: vec2(2. / self.bounds.w, 2. / self.bounds.h),
             ..Default::default()
         });
+    }
+    /// Seconds since `key` changed in this slot.
+    pub fn age(&self, slot: usize, key: usize) -> f32 {
+        let mut all = self.ages.get();
+        if all[slot].0 != key {
+            all[slot] = (key, self.t);
+            self.ages.set(all)
+        }
+        self.t - all[slot].1
+    }
+    /// A square drawing that may lean and fade. It is rendered once.
+    pub fn sprite(&self, key: &str, src: impl Fn() -> String, r: Rect, turn: f32, seen: f32) {
+        if !self.cache.borrow().contains_key(key) {
+            self.svg(key, &src(), 360, 360, center(-999., 0., 1., 1.), false)
+        }
+        if let Some(t) = self.cache.borrow().get(key) {
+            draw_texture_ex(
+                t,
+                r.x,
+                r.y,
+                Color::new(1., 1., 1., seen),
+                DrawTextureParams {
+                    dest_size: Some(r.size()),
+                    rotation: turn,
+                    pivot: Some(vec2(r.center().x, r.bottom())),
+                    ..Default::default()
+                },
+            )
+        }
     }
     pub fn texture(&self, r: Rect, t: &Texture2D, stretch: bool) {
         let s = (r.w / t.width()).min(r.h / t.height());
@@ -410,6 +450,28 @@ impl Art {
     pub fn flame(&self, r: Rect) {
         self.svg("@api", FLAME, 96, 112, r, false)
     }
+    /// The same flame in any colour, stretched to `r`.
+    pub fn fire(&self, r: Rect, c: u32, core: u32) {
+        let (key, mut src) = (format!("@api{c:06x}"), String::new());
+        if !self.cache.borrow().contains_key(&key) {
+            src = FLAME.replace("ffa37a", &format!("{c:06x}"));
+            src = src.replace("ffe08a", &format!("{core:06x}"))
+        }
+        self.svg(&key, &src, 240, 280, r, true)
+    }
+    /// A flame that nobody has lit yet.
+    pub fn ember(&self, r: Rect) {
+        let grey = FLAME
+            .replace("#ffa37a", "#c3cfea")
+            .replace("#ffe08a", "#e4eaf8")
+            .replace("#3d4f7c", "#8fa0c8");
+        self.svg("@abu", &grey, 96, 112, r, false)
+    }
+    pub fn chessman(&self, k: usize, white: bool, r: Rect) {
+        let fill = if white { "fffdf5" } else { "6f86c4" };
+        let src = format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><g fill='#{fill}' stroke='#3d4f7c' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'>{}<path d='M10 37Q10 31 14 31H26Q30 31 30 37Z'/></g></svg>", MEN[k]);
+        self.svg(&format!("@catur{k}{white}"), &src, 120, 120, r, false)
+    }
     pub fn crown(&self, r: Rect) {
         self.svg("@mahkota", CROWN, 120, 96, r, false)
     }
@@ -495,7 +557,8 @@ impl Art {
     }
     /// One huge figure. It is drawn once and scaled, so it can grow smoothly.
     pub fn figure(&self, s: &str, x: f32, y: f32, size: f32, c: u32) {
-        let base = 200.;
+        // Small ones get a smaller master, or shrinking it frays the edges.
+        let base = if size < 48. { 48. } else { 200. };
         let m = measure_text(s, Some(&self.title), base as u16, size / base);
         draw_text_ex(
             s,
@@ -509,6 +572,10 @@ impl Art {
     }
     /// Falling strips for the result page. `t` counts from the end of the round.
     pub fn confetti(&self, t: f32) {
+        self.shower(t, [SUN, MINT, ROSE, SKY])
+    }
+    /// Confetti in the colours of whoever it is for.
+    pub fn shower(&self, t: f32, c: [u32; 4]) {
         let b = self.bounds;
         for n in 0..42 {
             let f = n as f32;
@@ -523,7 +590,7 @@ impl Art {
                     DrawRectangleParams {
                         offset: vec2(0.5, 0.5),
                         rotation: s * 11.3,
-                        color: col([SUN, MINT, ROSE, SKY][n % 4]),
+                        color: col(c[n % 4]),
                     },
                 )
             }
@@ -549,7 +616,7 @@ impl Art {
                 let k = (s * 2.).fract();
                 let up = 4. * k * (1. - k);
                 let flat = 0.12 * (1. - up).powi(4);
-                (76. * up, 76. * up, 0., 0.17 * up, 1. - flat)
+                (76. * up, 76. * up, 0., 0.12 * up, 1. - flat)
             }
             3 => {
                 if eyes == 0 {
@@ -594,11 +661,13 @@ impl Art {
                 self.svg(key, art, 660, 510, center(-999., 0., 1., 1.), false)
             }
         }
-        let w = r.w.min(r.h * 600. / 510.) * 1.1;
+        // The feet stay on the edge of `r`, and even the top of a hop stays below its upper one.
+        let room = r.w.min(r.h * 600. / 510.);
+        let w = room * 0.92;
         let size = vec2(w * (2. - tall), w * 0.773 * tall);
         let at = vec2(
             r.center().x - size.x * 0.5,
-            r.center().y + w * 0.386 - size.y - w * lift,
+            r.center().y + room * 0.425 - size.y - w * lift,
         );
         let mid = at + size * 0.5;
         let part = |key: &str, at: Vec2, rotation: f32, pivot: Vec2, flip_x: bool| {
@@ -825,6 +894,8 @@ impl Art {
                 .replace('Ⓑ', "Esc")
         });
         let s = typed.as_deref().unwrap_or(s);
+        let top = (self.look.get() == Look::Ps).then(|| s.replace("ⒶⒷⓍⓎ", "ⓎⓍⒷⒶ"));
+        let s = top.as_deref().unwrap_or(s);
         let mut size = max.floor();
         let is_j = javanese(s);
         let (lines, step) = loop {

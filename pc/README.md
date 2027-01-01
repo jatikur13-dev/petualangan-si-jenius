@@ -18,6 +18,7 @@ Game kuis kelas 4–6 SD. Mesin permainan, antarmuka, input, audio dan pemasang 
 | src/menu.rs, src/play.rs, src/paint.rs | Tata letak, penggambaran, petunjuk dan ulasan |
 | src/atlas.rs | Peta regional dan proyeksi model kompas Sculta |
 | src/tarung.rs, src/laga.rs | Aturan mode Tarung, lalu kamera, efek dan kartu soalnya |
+| src/balap.rs, src/sirkuit.rs | Aturan mode Balapan dan kart komputer, lalu kamera, lintasan dan layarnya |
 | src/cermat.rs | Angka dan layar mode Cerdas Cermat. Aturannya di Game::buzz |
 | src/bocah.rs | Uji berat: anak yang asal pencet, dijalankan dengan `--uji-bocah` |
 | src/gerak.rs, src/tiga.rs | Gerak hewan dan pelukis 3D dengan bayangan. Jala dan arena di assets/laga |
@@ -46,13 +47,13 @@ cargo build --locked --release --features pemasang --bin pasang
 
 Folder musik tidak ada di repo. Ambil dari ZIP portabel rilis. Tanpa folder itu, hapus `musik` dari perintah di atas dan game memakai musik sintesis bawaan.
 
-Hasil terakhir ada di target/release/pasang.exe. Jalankan dengan opsi `--uji-lokal` untuk mengekstrak ke folder uji di direktori kerja tanpa memasang pintasan. Pada EXE permainan, opsi yang sama menjalankan tiga perangkat virtual, skenario duel dan pemeriksaan bank. Baca hasil-uji.txt. Opsi `--pratinjau` membuat gambar tiap layar tanpa membunyikan speaker. Gunakan direktori kosong untuk pengujian.
+Hasil terakhir ada di target/release/pasang.exe. Jalankan dengan opsi `--uji-lokal` untuk mengekstrak ke folder uji di direktori kerja tanpa memasang pintasan. Pada EXE permainan, opsi yang sama menjalankan tiga perangkat virtual, skenario duel dan pemeriksaan bank. Baca hasil-uji.txt. Opsi `--pratinjau` membuat gambar tiap layar tanpa membunyikan speaker, dan `--pratinjau 36 48` hanya layar 36 sampai 47. Gunakan direktori kosong untuk pengujian.
 
 ## Materi dan lisensi
 
 Kode dan soal game ini boleh dipakai, di-*fork*, dan dibagikan gratis. Menjualnya atau mengganti nama aplikasinya perlu izin tertulis. Lihat [LICENSE](../LICENSE).
 
-Bank berisi lebih dari 219.000 soal berbeda dalam tujuh belas pelajaran. Jumlah tiap pelajaran berbeda dan sebagian berupa variasi dari soal yang sama. Sumbernya ada di [SUMBER.md](bank/SUMBER.md). Listening memuat 128 kata bersama. Pelafalan bahasa Inggris dibuat di ElevenLabs dengan suara Alice. Musik menu, tiap pelajaran, dan Tarung dibuat dengan ElevenLabs Music (*Created in collaboration with ElevenLabs*). Semuanya 92 BPM, mulai tepat di ketukan, dan panjangnya birama utuh, supaya pemutar bisa berpindah lagu tanpa putus. Efek dibuat dengan sintesis di mesin game. Foto dan kota mengacu pada [daftar sumber](../docs/KREDIT.md) dan [kredit foto](assets/credits.json). Peta menggunakan geometri Natural Earth yang disederhanakan. Titik bersifat perkiraan untuk latihan kelas. [Sumber kompas](assets/kompas.sculta) tersedia bersama modelnya.
+Bank berisi sekitar 54.000 soal dalam tujuh belas pelajaran. Jumlah tiap pelajaran berbeda dan sebagian berupa variasi dari soal yang sama. Sumbernya ada di [SUMBER.md](bank/SUMBER.md). Listening memuat 128 kata bersama. Pelafalan bahasa Inggris dibuat di ElevenLabs dengan suara Alice. Musik menu, tiap pelajaran, Tarung, dan Balapan dibuat dengan ElevenLabs Music (*Created in collaboration with ElevenLabs*). Semuanya 92 BPM, kecuali Balapan yang 138 BPM. Lagunya mulai tepat di ketukan, dan panjangnya birama utuh, supaya pemutar bisa berpindah lagu tanpa putus. Efek dibuat dengan sintesis di mesin game. Foto dan kota mengacu pada [daftar sumber](../docs/KREDIT.md) dan [kredit foto](assets/credits.json). Peta menggunakan geometri Natural Earth yang disederhanakan. Titik bersifat perkiraan untuk latihan kelas. [Sumber kompas](assets/kompas.sculta) tersedia bersama modelnya.
 
 SDL3 menggunakan [lisensi zlib](assets/SDL3-LICENSE.txt). Lisensi Lilita One, Nunito dan Noto Sans Javanese tersedia di folder assets. Dependensi Rust beserta versi terkunci dicatat di Cargo.lock.
 

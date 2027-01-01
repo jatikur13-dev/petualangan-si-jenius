@@ -7,7 +7,52 @@ use tiga::{Actor, Cam, Fx};
 
 const GOLD: u32 = 0xffd257;
 const DUST: u32 = 0xfff4e0;
-const GRR: [&str; 5] = ["GRRR!", "HUH!", "ARGH!", "AAAH!", "UGH!"];
+/// What they say when nobody was right, for each scene. The last pair is for a clock
+/// that ran out. Teasing among friends, never about being slow or stupid.
+const CHAT: [&[[&str; 2]]; GAGS as usize] = [
+    &[
+        ["Hihi, kamu juga salah!", "Kamu duluan, kok!"],
+        ["Hahaha, kok sama?", "Kamu ikut-ikutan, ya?"],
+        ["Hayo, salah juga!", "Aku cuma ngetes!"],
+        ["Hahaha, waktunya habis!", "Keasyikan mikir, ya?"],
+    ],
+    &[
+        ["Yah, kita kompak salah!", "Kompak itu keren!"],
+        ["Tidak apa-apa, ya?", "Iya, ayo coba lagi!"],
+        ["Kita sama, salaman dulu!", "Siap, teman!"],
+        ["Yah, waktunya habis!", "Ayo lebih cepat!"],
+    ],
+    &[
+        ["Salah bareng, tos dulu!", "Tos! Hahaha!"],
+        ["Siap coba lagi?", "Siap! Tos!"],
+        ["Nanti lebih cepat, ya!", "Oke! Tos!"],
+    ],
+    &[
+        ["Sini, peluk dulu!", "Kita tetap teman!"],
+        ["Jangan sedih, ya!", "Ayo semangat lagi!"],
+        ["Aduh, keburu habis!", "Tenang, masih ada lagi!"],
+    ],
+    &[
+        ["Lho, kok salah?", "Aku juga bingung!"],
+        ["Jawabannya yang mana?", "Itu, ada di bawah!"],
+        ["Lho, sudah habis?", "Iya, cepat sekali!"],
+    ],
+    &[
+        ["Salah? Joget dulu!", "Asyik, ikutan!"],
+        ["Goyang dulu, yuk!", "Hahaha, ayo!"],
+        ["Waktu habis? Joget dulu!", "Asyik, ikutan!"],
+    ],
+    &[
+        ["Aduh, aku kaget!", "Sini, kubantu!"],
+        ["Wah, salah semua!", "Ayo bangun lagi!"],
+        ["Kaget, waktunya habis!", "Sini, kubantu!"],
+    ],
+    &[
+        ["Ih, soalnya licin!", "Iya, licin sekali!"],
+        ["Huh, hampir benar!", "Aku juga hampir!"],
+        ["Ih, waktunya lari!", "Ayo kita kejar!"],
+    ],
+];
 const BONK: [&str; 6] = ["DUAK!", "BUK!", "PLAK!", "BRAK!", "JEDER!", "TOENG!"];
 /// Seconds that the question cards take to leave.
 const LEAVE: f32 = 0.3;
@@ -38,18 +83,18 @@ pub struct Laga {
     time: f32,
     sfx: Vec<&'static str>,
 }
-fn hash(n: f32) -> f32 {
+pub fn hash(n: f32) -> f32 {
     ((n * 12.9898).sin() * 43758.547).fract().abs()
 }
-fn smooth(t: f32) -> f32 {
+pub fn smooth(t: f32) -> f32 {
     let t = t.clamp(0., 1.);
     t * t * (3. - 2. * t)
 }
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
+pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 /// Camera that shows a fighter `tall` pixels high with the feet at `feet`.
-fn lens(x: f32, feet: f32, tall: f32, b: Rect) -> Cam {
+pub fn lens(x: f32, feet: f32, tall: f32, b: Rect) -> Cam {
     let (px, fov) = (tall / 1.9, 27f32);
     let up = (feet - b.center().y) / px;
     let eye = 0.95 + 0.7 * ((1.2 - up) / 1.8).clamp(0., 1.);
@@ -62,13 +107,13 @@ fn lens(x: f32, feet: f32, tall: f32, b: Rect) -> Cam {
     }
 }
 /// Where a point of the world is on the 2D canvas.
-fn spot(c: &Cam, p: Vec3, b: Rect) -> Vec2 {
+pub fn spot(c: &Cam, p: Vec3, b: Rect) -> Vec2 {
     let q = Mat4::look_at_rh(c.eye, c.at, Vec3::Y).transform_point3(p);
     let s = b.h / (2. * (c.fov / 2.).to_radians().tan()) / -q.z.min(-0.1);
     b.center() + vec2(q.x, -q.y) * s
 }
 /// White letters with a dark edge, readable on any picture.
-fn shout(a: &Art, s: &str, x: f32, y: f32, size: f32, c: u32) {
+pub fn shout(a: &Art, s: &str, x: f32, y: f32, size: f32, c: u32) {
     for k in 0..12 {
         let d = Vec2::from_angle(k as f32 * TAU / 12.) * size * 0.085;
         a.figure(s, x + d.x, y + d.y + size * 0.03, size, INK)
@@ -76,19 +121,19 @@ fn shout(a: &Art, s: &str, x: f32, y: f32, size: f32, c: u32) {
     a.figure(s, x, y, size, c)
 }
 /// Grows past its size and settles, `t` seconds after it came.
-fn pop(t: f32) -> f32 {
+pub fn pop(t: f32) -> f32 {
     let u = (t / 0.22).clamp(0., 1.) - 1.;
     (1. + 2.7 * u * u * u + 1.7 * u * u).max(0.01)
 }
 /// Text that pops in and shrinks away `len` seconds later.
-fn flash(a: &Art, s: &str, at: Vec2, size: f32, c: u32, t: f32, len: f32) {
+pub fn flash(a: &Art, s: &str, at: Vec2, size: f32, c: u32, t: f32, len: f32) {
     if (0. ..len).contains(&t) {
         let out = ((len - t) / 0.12).min(1.);
         shout(a, s, at.x, at.y, size * pop(t) * out, c)
     }
 }
 /// Layout of a question card, from top to bottom.
-struct Card {
+pub struct Card {
     ask: f32,
     pic: f32,
     /// The picture stands beside the text.
@@ -98,7 +143,7 @@ struct Card {
     wide: usize,
 }
 impl Card {
-    fn of(g: &Game, i: usize) -> Self {
+    pub fn of(g: &Game, i: usize) -> Self {
         let q = &g.player[i].q;
         let v = &q.visual;
         let long = |s: &str, n: usize| -> f32 {
@@ -106,7 +151,7 @@ impl Card {
                 .map(|l| l.chars().count().div_ceil(n))
                 .sum::<usize>() as f32
         };
-        let side = v["photo"].is_string() || v["diagram"].is_string();
+        let side = v["photo"].is_string() || v["diagram"].is_string() || q.board().is_some();
         let map =
             q.pins() || ["pin", "peraga"].iter().any(|k| v[k].is_object()) || v["route"].is_array();
         let pic = if side {
@@ -139,18 +184,19 @@ impl Card {
             wide: g.wide(i),
         }
     }
-    fn tall(&self) -> f32 {
+    pub fn tall(&self) -> f32 {
         50. + self.ask + self.pic + (4 / self.wide) as f32 * (self.row + 9.) + 9.
     }
+}
+pub fn picture(path: &Path) -> Texture2D {
+    let read = std::fs::read(path).ok();
+    let image = read.and_then(|b| Image::from_file_with_format(&b, None).ok());
+    image.map_or_else(Texture2D::empty, |i| Texture2D::from_image(&i))
 }
 impl Laga {
     pub fn new(root: &Path) -> Self {
         let dir = root.join("assets/laga");
-        let picture = |name: String| {
-            let read = std::fs::read(dir.join(name)).ok();
-            let image = read.and_then(|b| Image::from_file_with_format(&b, None).ok());
-            image.map_or_else(Texture2D::empty, |i| Texture2D::from_image(&i))
-        };
+        let picture = |name: String| picture(&dir.join(name));
         let calm = idle(Idle::Ready, 0.);
         Self {
             stage: tiga::Stage::new(root)
@@ -229,7 +275,54 @@ impl Laga {
         self.fx.clear();
         self.soles(&stance, hero);
         let drag = vec3(-0.25, 0.1 * (a.t * 2.3).sin(), 0.);
-        self.bodies(a, &cam, hero, &stance, [drag; 2], [0.; 2], [Vec4::ZERO; 2])
+        self.bodies(
+            a,
+            &cam,
+            hero,
+            &stance,
+            [drag; 2],
+            [0.; 2],
+            [Vec4::ZERO; 2],
+            None,
+        )
+    }
+    /// One animal on a question card, on top of the backdrop that is there. It turns its head
+    /// to answer `at` and knows whether the child was right.
+    pub fn friend(&mut self, a: &Art, r: Rect, hero: usize, at: f32, right: Option<bool>) {
+        let land = self.stage.as_ref().and_then(tiga::Stage::arena);
+        self.load(&[hero], land.unwrap_or(0));
+        self.scene = None;
+        let (mut p, root) = friend(hero, right, a.t);
+        if right.is_none() {
+            p.th.y += 0.16 * (1.5 - at)
+        }
+        alive(&mut p, a.t, 0);
+        // Turned to the child.
+        let yaw = root.yaw.min(-0.6);
+        let root = Root { x: GAP / 2., yaw, ..root };
+        self.fx.clear();
+        self.soles(&[(p, root); 2], [Some(hero), None]);
+        let Some(stage) = &self.stage else {
+            return a.buddy(r);
+        };
+        let m = stage.hero(hero);
+        let drag = vec3(-0.1, 0.05 * (a.t * 2.3).sin(), 0.);
+        let bones = skin(&p, &HEROES[hero], &m.rest, &m.len, drag);
+        let hands = if p.open { 3 << 3 } else { 3 << 1 };
+        let actor = Actor {
+            model: m,
+            place: root.place(0),
+            bones: &bones,
+            show: 1 | hands | 1 << (5 + p.mood as u32) | 1 << 8,
+            flash: 0.,
+            glow: Vec4::ZERO,
+        };
+        let cam = lens(0., r.bottom() - r.h * 0.09, r.h * 0.74, r);
+        let k = macroquad::miniquad::window::screen_size().1 / a.bounds.h;
+        let at = (r.point() - a.bounds.point()) * k;
+        let part = Rect::new(at.x, at.y, r.w * k, r.h * k);
+        stage.part(part, Vec4::W * tiga::REACH, &cam, &[actor], &self.fx, a.t, false);
+        a.flat()
     }
     /// Dark spots under the soles tie the feet to the floor.
     fn soles(&mut self, stance: &[Stance; 2], hero: [Option<usize>; 2]) {
@@ -258,6 +351,7 @@ impl Laga {
         drag: [Vec3; 2],
         flash: [f32; 2],
         mut glow: [Vec4; 2],
+        giant: Option<(usize, f32)>,
     ) {
         let Some(stage) = &self.stage else {
             a.scene(a.bounds, 0, 0);
@@ -286,7 +380,24 @@ impl Laga {
                 glow: glow[i],
             })
         };
-        let actors: Vec<Actor> = [0, 1].into_iter().filter_map(actor).collect();
+        let mut actors: Vec<Actor> = [0, 1].into_iter().filter_map(actor).collect();
+        // The spirit stands behind its animal and grows out of the floor.
+        actors.extend(giant.and_then(|(i, k)| {
+            let r = &stance[i].1;
+            let d = 1. - 2. * i as f32;
+            let foot = r.place(i).transform_point3(Vec3::ZERO);
+            let place = Mat4::from_translation(vec3(-0.6 * d, 0., -1.8))
+                * Mat4::from_scale(Vec3::splat(3.3 * (0.6 + 0.4 * k)))
+                * Mat4::from_translation(-foot)
+                * r.place(i);
+            let tint = clear(HEROES[hero[i]?].tint, 1. + 0.8 * k).to_vec();
+            Some(Actor {
+                place,
+                glow: tint,
+                flash: 0.,
+                ..actor(i)?
+            })
+        }));
         stage.draw(cam, &actors, &self.fx, a.t)
     }
     /// Notices a new phase and gets its show ready.
@@ -382,8 +493,10 @@ impl Laga {
             play::countdown(g, a);
             return;
         }
-        let dance = b.phase == Phase::Over;
-        if !dance {
+        // The dance and the last blow have the whole screen.
+        let bare = b.phase == Phase::Over || finale(b);
+        let gag = matches!(b.phase, Phase::Act(k) if matches!(b.acts[k], Act::Slip { .. }));
+        if !bare {
             let held = (0..2).any(|i| b.open(i) && g.player[i].freeze > 0.);
             self.hud(b, a, s, dt, held)
         }
@@ -393,8 +506,16 @@ impl Laga {
                 question(g, a, i, card, tall, (1. - here) * (tall + 30.))
             }
         }
+        if gag {
+            // What would have been right stays on the screen.
+            for i in 0..2 {
+                let y = 684. + 80. * (1. - smooth(s / 0.25));
+                let r = center(328. + 624. * i as f32, y, 590., 48.);
+                play::choice(g, a, i, g.player[i].q.correct, r, true);
+            }
+        }
         g.sfx.append(&mut self.sfx);
-        if !dance {
+        if !bare {
             play::pause(g, a, center(640., 110., 122., 25.), "   ", 16., PAPER)
         }
         play::stopwatch(g, a, 160.)
@@ -449,6 +570,41 @@ impl Laga {
                 }
                 c
             }
+            Phase::Act(_) if finale(b) => {
+                let Some(w) = &self.show else { return };
+                let Some(Act::Hit { who, .. }) = act else {
+                    return;
+                };
+                let foe = spot[1 - who];
+                cut = (w.land - 0.25..w.land - 0.15).contains(&s);
+                if s > w.land - 0.25 {
+                    // On the one who comes down, then on both for the bow.
+                    let x = if s < w.len - 2.4 { foe.x } else { 0. };
+                    let mut c = lens(x, 628., 300., room);
+                    c.eye.x += 0.7 * ((s - w.land) * 0.8).cos();
+                    c
+                } else {
+                    // Around both, and after whoever flies.
+                    let near = 1. - ((s - w.peak).abs() / 0.5).min(1.);
+                    let tall = w.extras.iter().find_map(|&(at, _, e)| match e {
+                        Extra::Giant(n) if (at - 0.1..at + n + 0.7).contains(&s) => Some((3., 17.)),
+                        Extra::Ball(n, ..) if (at..at + n + 0.2).contains(&s) => Some((1.75, 10.5)),
+                        _ => None,
+                    });
+                    let jump = (spot[who].y - 1.).max(0.);
+                    let (up, far) = tall.unwrap_or((1.4 + 0.6 * jump, 8.6 - near));
+                    let (x, z) = (0.5 * ((s - 1.5) * 0.9).sin()).sin_cos();
+                    let to = smooth((foe.y - 1.) / 1.7);
+                    Cam {
+                        eye: vec3(mid.clamp(-0.6, 0.6) + far * x, 1.3, far * z),
+                        at: vec3(mid.clamp(-0.6, 0.6), up, 0.).lerp(foe, to),
+                        fov: 27.,
+                        roll: 0.,
+                    }
+                }
+            }
+            // Room for the words above and the answers below.
+            Phase::Act(_) if matches!(act, Some(Act::Slip { .. })) => lens(mid, 622., 300., room),
             _ => {
                 let near = self
                     .show
@@ -489,6 +645,7 @@ impl Laga {
         let mut shake = 0f32;
         let mut flash = [0f32; 2];
         let mut glow = [Vec4::ZERO; 2];
+        let mut giant = None;
         if let Some(w) = &self.show {
             let ult =
                 matches!(b.phase, Phase::Act(k) if matches!(b.acts[k], Act::Hit { ult: true, .. }));
@@ -682,6 +839,125 @@ impl Laga {
                         let from = |t: f32| limb(w, who, t.min(at + d), l);
                         fountain(&mut self.fx, shot, u, d, &|u| from(at + u))
                     }
+                    Extra::Giant(d) if u < d + 0.4 => {
+                        giant = Some((who, smooth(u / 0.5) * (1. - smooth((u - d) / 0.4))))
+                    }
+                    Extra::Twister(d) if u < d + 0.4 => {
+                        let k = smooth(u / 0.4) * (1. - smooth((u - d) / 0.4));
+                        let o = foot(s);
+                        let c = HEROES[self.hero[1 - who]].tint;
+                        let on = |f: f32, d: f32| {
+                            let far = k * (0.45 + 0.85 * f);
+                            o + vec3(d.cos() * far, 3.9 * f, d.sin() * far)
+                        };
+                        for n in 0..9 {
+                            let from = n as f32 / 9.;
+                            let pts: Vec<Vec3> = (0..=14)
+                                .map(|m| {
+                                    let f = m as f32 / 14.;
+                                    on(from + 0.16 * f, u * 11. + from * 17. + f * 4.2)
+                                })
+                                .collect();
+                            let c = clear([SNOW, c][n % 2], 0.75 * k);
+                            self.fx.ribbon(&pts, 0.16 + 0.12 * from, c)
+                        }
+                        for n in 0..16 {
+                            let h = hash(n as f32 * 4.3);
+                            let f = (u * 0.6 + h).fract();
+                            let p = on(f, u * 8. + TAU * hash(n as f32 * 8.9));
+                            let c = col([GOLD, SNOW, c][n % 3]);
+                            self.fx.star(p, 0.1 * k * (1.2 - f), u * 7. + h, c)
+                        }
+                    }
+                    Extra::Ball(throw, hit, end) => {
+                        let hand = |t| limb(w, who, t, Limb::Both) + vec3(0., 0.8, 0.);
+                        // It gets hold of the other one from below.
+                        let under = |t| place(w, 1 - who, t) + vec3(0., -0.55, 0.3);
+                        let goal = under(at + hit);
+                        let o = match u {
+                            _ if u < throw => hand(s),
+                            _ if u < hit => {
+                                let f = (u - throw) / (hit - throw);
+                                hand(at + throw).lerp(goal, f) + vec3(0., 0.8 * f * (1. - f), 0.)
+                            }
+                            _ => under(s.min(at + end)),
+                        };
+                        if u > end {
+                            firework(&mut self.fx, o, (u - end) / 1.1, 2., col(GOLD), 0.6);
+                            firework(
+                                &mut self.fx,
+                                o,
+                                (u - end - 0.15) / 1.1,
+                                2.,
+                                col(0x9fe0ff),
+                                1.,
+                            );
+                            continue;
+                        }
+                        let c = HEROES[self.hero[who]].tint;
+                        let k = smooth(u / throw) * (1. + 0.06 * (u * 23.).sin());
+                        let r = 0.62 * k;
+                        self.fx.glow(o, 2.6 * r, clear(c, 0.9));
+                        self.fx.puff(o, r, clear(c, 0.9));
+                        self.fx.glow(o + vec3(0., 0., r), 1.1 * r, clear(SNOW, 0.9));
+                        for n in 0..3 {
+                            let tilt = Quat::from_rotation_z(n as f32 * TAU / 6. + u)
+                                * Quat::from_rotation_x(1.2);
+                            let pts: Vec<Vec3> = (0..=18)
+                                .map(|m| {
+                                    let (y, x) = (u * 8. + m as f32 * 0.24).sin_cos();
+                                    o + tilt * vec3(x, y, 0.) * (1.35 * r)
+                                })
+                                .collect();
+                            self.fx
+                                .ribbon(&pts, 0.12 * k, clear([SNOW, GOLD][n % 2], 0.9))
+                        }
+                        for n in 0..14 {
+                            let h = hash(n as f32 * 4.3);
+                            let f = 1. - (u * 1.4 + h).fract();
+                            let (y, x) = (TAU * hash(n as f32 * 8.9) + u * 2.).sin_cos();
+                            let p = o + vec3(x, y, 0.3) * (r + 1.5 * f);
+                            self.fx
+                                .star(p, 0.08 * (1.2 - f), u * 6. + h, col([GOLD, SNOW][n % 2]))
+                        }
+                    }
+                    Extra::Twinkle(d) if u < d => {
+                        let o = place(w, who, s) + vec3(0., 0., 1.);
+                        let k = pop(u) * ((d - u) / 0.2).min(1.) * (1. + 0.16 * (u * 21.).sin());
+                        self.fx.glow(o, 9. * k, clear(SNOW, 0.9));
+                        self.fx.star(o, 2.3 * k, u * 1.6, col(GOLD));
+                        for n in 0..4 {
+                            let d = Vec2::from_angle(TAU * n as f32 / 8. + 0.4).extend(0.);
+                            let far = d * (if n % 2 == 0 { 6.5 } else { 4. }) * k;
+                            self.fx
+                                .ribbon(&[o - far, o, o + far], 0.3, clear(SNOW, 0.95))
+                        }
+                    }
+                    Extra::Birds(d) if u < d => {
+                        let k = (u / 0.2).min((d - u) / 0.2).min(1.);
+                        let (p, r) = stance[who];
+                        let o = r.place(who).transform_point3(p.head) + vec3(0., 0.5, 0.);
+                        for n in 0..3 {
+                            let d = -a.t * 3.4 + n as f32 * TAU / 3.;
+                            let go = vec3(d.sin(), 0., -d.cos());
+                            let p = vec3(d.cos(), 0.1 * (a.t * 6. + d).sin(), d.sin());
+                            let p = o + p * vec3(0.62, 1., 0.45);
+                            let c = [0xffe07a, 0x9fdcff, 0xffb3c8][n];
+                            self.fx.puff(p, 0.1 * k, col(c));
+                            self.fx
+                                .puff(p + (go * 0.1 + Vec3::Y * 0.07) * k, 0.07 * k, col(c));
+                            let beak = p + (go * 0.18 + Vec3::Y * 0.06) * k;
+                            self.fx.rock(beak, 0.03 * k, Quat::IDENTITY, col(0xff9d4d));
+                            let eye = p + go * 0.13 * k + vec3(0., 0.09, 0.05) * k;
+                            self.fx.puff(eye, 0.018 * k, col(INK));
+                            let flap = 0.13 * (a.t * 26. + d).sin();
+                            for z in [-1., 1.] {
+                                let side = vec3(go.z, 0., -go.x) * z;
+                                let tip = (side * 0.15 - go * 0.05 + Vec3::Y * flap) * k;
+                                self.fx.puff(p + tip, 0.05 * k, col(SNOW))
+                            }
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -689,27 +965,10 @@ impl Laga {
                 // Fireworks behind the last pose.
                 for n in 0..9 {
                     let f = (s - w.peak - 0.45 * n as f32) / 1.2;
-                    if !(0. ..1.).contains(&f) {
-                        continue;
-                    }
                     let h = |m: f32| hash(n as f32 * m + 0.7);
                     let o = vec3(-3.6 + 7.2 * h(3.1), 2.5 + 1.5 * h(5.7), -3.5);
                     let c = col([GOLD, 0xff9db0, 0x9fe0ff, 0xb6f0a8][n % 4]);
-                    let far = 1.5 * (1. - (1. - f).powi(3));
-                    self.fx.glow(
-                        o,
-                        far + 0.3,
-                        Color {
-                            a: 0.5 * (1. - f),
-                            ..c
-                        },
-                    );
-                    for k in 0..24 {
-                        let d = TAU * k as f32 / 12.;
-                        let far = far * [1., 0.55][k / 12];
-                        let p = vec3(d.cos() * far, d.sin() * far - 0.7 * f * f, 0.);
-                        self.fx.star(o + p, 0.17 * (1. - f * f), d + 5. * f, c)
-                    }
+                    firework(&mut self.fx, o, f, 1.5, c, 1.)
                 }
             }
         }
@@ -728,7 +987,7 @@ impl Laga {
             at: c.at + off,
             ..*c
         };
-        self.bodies(a, &cam, hero, stance, drag, flash, glow)
+        self.bodies(a, &cam, hero, stance, drag, flash, glow, giant)
     }
     /// Part of the damage that was dealt so far, for the one who takes it.
     fn landed(&self, s: f32) -> f32 {
@@ -750,12 +1009,9 @@ impl Laga {
             let side = &b.side[i];
             let x = |n: f32| 640. - d * (640. - n);
             let hp = lerp(self.old[i], side.hp as f32, done);
-            if self.trail[i] > hp {
-                self.trail[i] = (self.trail[i] - dt * 34.).max(hp)
-            } else {
-                self.trail[i] = hp
-            }
-            let low = hp <= 30.;
+            // What was lost shrinks away after the last blow.
+            let rest = if done < 0.99 { 0. } else { dt * 34. };
+            self.trail[i] = (self.trail[i] - rest).max(hp);
             // Health runs out towards the middle of the screen.
             let bar = |n: f32, c: u32| {
                 let w = 416. * (n / HP as f32).clamp(0., 1.);
@@ -765,18 +1021,13 @@ impl Laga {
             round(center(x(332.), 70.5, 428., 37.), 17., clear(INK, 0.35));
             round(center(x(332.), 68.5, 426., 35.), 17., col(SNOW));
             bar(HP as f32, 0xcfd9f0);
-            bar(self.trail[i], 0xffb3a8);
-            let pulse = low && (a.t * 7.).sin() > 0.;
-            bar(
-                hp,
-                if pulse {
-                    0xff7f8c
-                } else if low {
-                    0xffa0a0
-                } else {
-                    0x7fdcae
-                },
-            );
+            bar(self.trail[i], 0xfff6e6);
+            let calm = if hp > 25. {
+                0.
+            } else {
+                0.5 + 0.5 * (a.t * 5.).sin()
+            };
+            bar(hp, mix(health(hp / HP as f32), SNOW, 0.4 * calm));
             shout(a, self.name(i), x(168.), 32., 36., SNOW);
             a.label(
                 &((hp - 0.01).ceil() as i32).to_string(),
@@ -802,33 +1053,25 @@ impl Laga {
             );
             round(center(x(66.), 113., 50., 25.), 12., col(INK));
             a.label(&format!("P{}", i + 1), x(66.), 112., 44., 19., SIDES[i]);
-            // Three right answers fill the power for a special blow.
+            // Three right answers in a row light three flames, each one bigger.
             for k in 0..POWER {
-                let r = center(x(150. + 62. * k as f32), 99., 54., 13.);
-                let full = side.power == POWER;
+                let n = k as f32;
                 let on = k < side.power;
-                let beat = if full {
-                    2. * (a.t * 9.).sin().abs()
+                let beat = if side.power == POWER { 5. } else { 2. };
+                let beat = beat * (a.t * 9. + n).sin() * f32::from(on);
+                let h = 30. + 9. * n + beat;
+                let r = center(x(142. + (39. + 4. * n) * n), 120. - h / 2., h, h);
+                if on {
+                    a.flame(r)
                 } else {
-                    0.
-                };
-                round(
-                    grow(r, 2.5 + beat),
-                    9.,
-                    col(if full { 0xff9d5c } else { SNOW }),
-                );
-                round(r, 6., col(if on { GOLD } else { 0xb9c6e4 }))
-            }
-            if side.combo > 1 {
-                let f = 26. + 2. * (a.t * 8.).sin();
-                a.flame(center(x(336.), 100., f, f));
-                shout(a, &format!("x{}", side.combo), x(362.), 102., 22., SNOW)
+                    a.ember(r)
+                }
             }
             if side.dodge {
-                let r = center(x(452.), 101., 134., 25.);
+                let r = center(x(464.), 103., 134., 25.);
                 round(grow(r, 2.5), 15., col(SNOW));
                 round(r, 12., col(MINT));
-                a.label("Siap menghindar", x(452.), 100., 126., 16., INK)
+                a.label("Siap menghindar", x(464.), 102., 126., 16., INK)
             }
             for k in 0..STARS {
                 let at = x(566. - 27. * k as f32);
@@ -879,7 +1122,7 @@ impl Laga {
             Phase::Intro => {
                 let last = b.side.iter().all(|s| s.stars > 0);
                 let text = if last {
-                    "RONDE PENENTU".into()
+                    "RONDE TERAKHIR".into()
                 } else {
                     format!("RONDE {}", b.round)
                 };
@@ -929,6 +1172,28 @@ impl Laga {
             _ => {}
         }
     }
+    /// Wide screen, one soft flash and two letters for the blow that wins the duel.
+    fn curtain(&self, a: &Art, w: &Show, s: f32, who: usize) {
+        let r = a.bounds;
+        let u = (s - w.peak) / 0.14;
+        if (0. ..1.).contains(&u) {
+            let c = mix(HEROES[self.hero[who]].tint, SNOW, 0.5);
+            draw_rectangle(r.x, r.y, r.w, r.h, clear(c, 0.75 * (1. - u)))
+        }
+        let tall = 62. * smooth(s / 0.3) * smooth((w.len - s) / 0.3);
+        for y in [r.y, r.bottom() - tall] {
+            draw_rectangle(r.x, y, r.w, tall, col(INK))
+        }
+        flash(
+            a,
+            "K.O.!",
+            vec2(640., 190.),
+            190.,
+            SUN,
+            s - w.land - 0.1,
+            2.2,
+        )
+    }
     fn cheer(&self, b: &Bout, a: &Art, k: usize, s: f32) {
         let Some(w) = &self.show else { return };
         let see = |p: Vec3| {
@@ -956,29 +1221,45 @@ impl Laga {
                 dodged,
                 dmg,
                 ko,
+                finale,
             } => {
+                if ult && (0.1..1.6).contains(&s) {
+                    lines(a, s, SIDES[who], 1.)
+                }
+                if finale {
+                    self.curtain(a, w, s, who)
+                }
                 let both = b.side.iter().all(|s| s.right == Some(true));
                 let name = self.name(who);
                 if !ult {
                     note(
                         &match (k, both) {
                             (0, true) => format!("{name} lebih cepat!"),
+                            _ if b.side[who].right != Some(true) => {
+                                format!("{name} lebih kuat!")
+                            }
                             (0, _) => format!("{name} benar!"),
                             _ => format!("{name} membalas!"),
                         },
                         SIDES[who],
                     )
-                } else if (0.1..1.6).contains(&s) {
-                    lines(a, s, SIDES[who], 1.);
+                } else {
                     flash(
                         a,
-                        "JURUS PAMUNGKAS!",
+                        if finale {
+                            "PAMUNGKAS!"
+                        } else {
+                            "PUKULAN SUPER!"
+                        },
                         vec2(640., 600.),
                         100.,
                         SUN,
                         s - 0.25,
                         1.2,
                     )
+                }
+                if finale {
+                    return;
                 }
                 let d = 1. - 2. * who as f32;
                 // Blows that landed count up on the side of the attacker.
@@ -1020,35 +1301,64 @@ impl Laga {
                     1.1,
                 );
                 if ko {
-                    flash(a, "K.O.!", vec2(640., 270.), 190., SUN, t - 0.75, 9.)
+                    flash(a, "K.O.!", vec2(640., 235.), 180., SUN, s - w.land, 9.)
                 }
             }
             Act::Clash { .. } => {
                 note("Sama-sama cepat!", SUN);
                 flash(a, "BENTROK!", vec2(640., 250.), 128., SNOW, s - w.peak, 0.9)
             }
-            Act::Slip { seed, mute } => {
-                note(
-                    match mute {
-                        [true, true] => "Waktu habis!",
-                        [false, false] => "Dua-duanya belum tepat",
-                        _ => "Belum ada yang benar",
-                    },
-                    ICE,
-                );
-                if mute == [false; 2] {
-                    flash(a, "Ups!", vec2(640., 260.), 120., SNOW, s - w.peak, 0.95)
+            Act::Slip {
+                gag,
+                seed,
+                mute,
+                dmg,
+            } => {
+                let pairs = CHAT[gag as usize];
+                let n = pairs.len() - 1;
+                let late = mute != [false; 2];
+                let pair = pairs[if late { n } else { seed as usize / 2 % n }];
+                for (n, text) in pair.iter().enumerate() {
+                    // The same one starts that `gerak` lets move first.
+                    let i = (seed as usize + n) % 2;
+                    let head = self.last[i]
+                        .1
+                        .place(i)
+                        .transform_point3(self.last[i].0.head);
+                    let head = spot(&self.cam, head + vec3(0., 0.35, 0.), a.bounds);
+                    bubble(a, text, i, head, s - 0.12 - 0.9 * n as f32)
                 }
-                for i in (0..2).filter(|&i| mute[i]) {
-                    let text = GRR[(seed as usize / 8 + i * 2) % GRR.len()];
-                    let head = see(place(w, i, s) + vec3(0., 1.1, 0.));
-                    let shake = 5. * vec2((s * 61.).sin(), (s * 47.).cos());
-                    let t = s - 0.5 - 0.12 * i as f32;
-                    flash(a, text, head + shake + vec2(0., -30.), 84., SNOW, t, 1.3)
+                for i in 0..2 {
+                    let at = vec2(332. + 616. * i as f32, 112. + 8. * smooth(s / 0.9));
+                    flash(a, &format!("-{dmg}"), at, 46., 0xff8f8f, s - 0.2, 1.4)
                 }
             }
         }
     }
+}
+/// Something that player `i` says, with a tail down to its head.
+fn bubble(a: &Art, text: &str, i: usize, head: Vec2, t: f32) {
+    if t < 0. {
+        return;
+    }
+    let k = pop(t);
+    let w = (text.chars().count() as f32 * 21. + 70.).min(590.) * k;
+    let r = center(328. + 624. * i as f32, 200., w, 84. * k);
+    let x = head.x.clamp(r.x + 50., (r.right() - 50.).max(r.x + 50.));
+    let tip = vec2(x, r.bottom()).lerp(head, 0.75);
+    let tail = |d: f32, y: f32, tip: Vec2, c: u32| {
+        draw_triangle(vec2(x - d, y), vec2(x + d, y), tip, col(c))
+    };
+    round(grow(r, 5.), 30., col(INK));
+    tail(
+        27.,
+        r.bottom() + 1.,
+        tip + (tip - vec2(x, r.y)).normalize() * 9.,
+        INK,
+    );
+    round(r, 26., col(SNOW));
+    tail(19., r.bottom() - 4., tip, SNOW);
+    a.label(text, r.center().x, r.center().y, w - 36., 42. * k, INK)
 }
 /// Rays from the edge that point at the middle.
 fn lines(a: &Art, t: f32, c: u32, k: f32) {
@@ -1066,6 +1376,33 @@ fn lines(a: &Art, t: f32, c: u32, k: f32) {
             near,
             clear([SNOW, c][n % 2], 0.75 * k),
         )
+    }
+}
+/// The super blow that wins the duel is on.
+fn finale(b: &Bout) -> bool {
+    matches!(b.phase, Phase::Act(k) if matches!(b.acts[k], Act::Hit { finale: true, .. }))
+}
+/// Green, yellow and red, as on every traffic light.
+fn health(part: f32) -> u32 {
+    if part > 0.5 {
+        mix(0xffd257, 0x62d69a, ((part - 0.5) / 0.06).min(1.))
+    } else {
+        mix(0xff7d86, 0xffd257, ((part - 0.25) / 0.06).clamp(0., 1.))
+    }
+}
+/// Two rings of stars that fly apart while `f` goes from 0 to 1.
+fn firework(fx: &mut Fx, o: Vec3, f: f32, size: f32, c: Color, k: f32) {
+    if !(0. ..1.).contains(&f) {
+        return;
+    }
+    let far = size * k * (1. - (1. - f).powi(3));
+    let a = 0.5 * (1. - f);
+    fx.glow(o, far + 0.3, Color { a, ..c });
+    for n in 0..24 {
+        let d = TAU * n as f32 / 12.;
+        let far = far * [1., 0.55][n / 12];
+        let p = vec3(d.cos() * far, d.sin() * far - 0.7 * f * f, 0.);
+        fx.star(o + p, 0.17 * (1. - f * f), d + 5. * f, c)
     }
 }
 fn place_of(r: &Root, who: usize) -> Vec3 {
@@ -1258,17 +1595,24 @@ fn fountain(fx: &mut Fx, shot: Shot, u: f32, d: f32, from: &dyn Fn(f32) -> Vec3)
     }
 }
 /// One player's question, answers and help. `low` pushes it off the screen.
-fn question(g: &mut Game, a: &Art, i: usize, card: &Card, tall: f32, low: f32) {
-    let Some(b) = &g.bout else { return };
-    let side = b.side[i];
-    let tight = b.left <= RUSH;
-    let q = &g.player[i].q;
-    let x = 328. + 624. * i as f32;
+pub fn question(g: &mut Game, a: &Art, i: usize, card: &Card, tall: f32, low: f32) {
+    let p = &g.player[i];
+    let race = g.race.is_some();
+    let (right, tight) = match &g.bout {
+        Some(b) => (b.side[i].right, b.left <= RUSH),
+        // A kart does not wait for the others, its card shows the result by itself.
+        None => (
+            (p.feedback > 0.).then_some(p.chosen == Some(p.q.correct)),
+            false,
+        ),
+    };
+    let q = &p.q;
+    let x = if g.duel { 328. + 624. * i as f32 } else { 640. };
     let (w, left) = (606., x - 303.);
     let top = 712. - tall + low;
     a.look.set(g.looks(Some(i)));
-    let done = side.right.is_some();
-    let win = side.right == Some(true);
+    let done = right.is_some();
+    let win = right == Some(true);
     let body = rect(left, top, w, tall);
     if done {
         round(grow(body, 8.), 30., col(if win { MINT } else { ROSE }))
@@ -1277,7 +1621,7 @@ fn question(g: &mut Game, a: &Art, i: usize, card: &Card, tall: f32, low: f32) {
         round(grow(body, 5. + beat), 30., col(SUN))
     }
     panel(body, PAPER);
-    let tint = match side.right {
+    let tint = match right {
         Some(true) => MINT,
         Some(false) => ROSE,
         None => SIDES[i],
@@ -1311,14 +1655,14 @@ fn question(g: &mut Game, a: &Art, i: usize, card: &Card, tall: f32, low: f32) {
         || v["route"].is_array()
         || v["peraga"].is_object();
     let mut hit = None;
-    if side.right == Some(false) {
+    if right == Some(false) {
         // Reading why comes first now. Only pictures stay, they are part of it.
         let mut r = if seen { words } else { all };
         if seen {
             let more = (70. - r.h).max(0.);
             r.h += more;
             let view = rect(view.x, view.y + more, view.w, view.h - more);
-            play::visual(a, g, i, view);
+            play::visual(a, g, i, view, None);
         }
         round(r, 14., col(0xfff3cc));
         a.text(&q.explain, grow(r, -8.), 27., INK, false)
@@ -1338,7 +1682,7 @@ fn question(g: &mut Game, a: &Art, i: usize, card: &Card, tall: f32, low: f32) {
                 false,
             )
         } else if pic > 0. {
-            hit = play::visual(a, g, i, view)
+            hit = play::visual(a, g, i, view, None)
         }
     }
     let n = card.wide;
@@ -1357,6 +1701,7 @@ fn question(g: &mut Game, a: &Art, i: usize, card: &Card, tall: f32, low: f32) {
             .as_ref()
             .is_some_and(|b| b.side.iter().all(|s| s.right.is_some()));
         let text = match (win, g.player[i].chosen) {
+            (true, _) if race => "Benar! Senjatamu datang...",
             (true, _) if both => "Benar!",
             (true, _) => "Benar! Siap menyerang...",
             (_, None) => "Waktu habis!",
@@ -1365,16 +1710,36 @@ fn question(g: &mut Game, a: &Art, i: usize, card: &Card, tall: f32, low: f32) {
         a.label(text, x + 65., top + 18., 430., 23., INK);
         return;
     }
-    if low < 1. && play::aids(g, a, i, center(x + 65., top + 19., 456., 28.), all) {
+    if !race && low < 1. && play::aids(g, a, i, center(x + 65., top + 19., 456., 28.), all) {
         return;
     }
     if let Some(k) = hit.filter(|_| low < 1.) {
-        if g.kb {
+        if g.kb || race {
             g.answer(i, Some(k))
         } else if !g.player[i].hidden.contains(&k) {
             g.player[i].cursor = k;
             g.player[i].aim = None;
             g.player[i].moved = true
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Short, friendly, and never the same words in two scenes.
+    #[test]
+    fn obrolan_ramah() {
+        let pairs: Vec<_> = CHAT.iter().flat_map(|p| p.iter()).collect();
+        assert!(pairs.len() >= 12 && CHAT.iter().all(|p| p.len() >= 3));
+        for line in pairs.into_iter().flatten() {
+            let low = line.to_lowercase();
+            assert!((2..=5).contains(&line.split(' ').count()), "{line}");
+            assert!(line.chars().count() <= 24, "{line}");
+            for bad in [
+                "bodoh", "payah", "goblok", "tolol", "bego", "lemah", "kalah",
+            ] {
+                assert!(!low.contains(bad), "{line}")
+            }
         }
     }
 }

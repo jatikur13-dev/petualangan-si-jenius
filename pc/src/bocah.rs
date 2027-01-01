@@ -2,8 +2,8 @@
 //! The tests let it loose on the rules, `--uji-bocah` on the drawn game.
 use crate::{
     app::*,
+    balap::Drive,
     bank::{COURSES, LISTEN},
-    cermat::ASKS,
     pads::Key::{self, *},
     tarung::HP,
 };
@@ -39,7 +39,7 @@ impl Seen {
 pub struct Bocah {
     pub dice: RandGenerator,
     /// Sticks that are plugged in right now.
-    here: Vec<u32>,
+    pub here: Vec<u32>,
     /// What the child does for the next frames, and with which stick and key.
     habit: (u32, u32, u32, usize),
     trail: VecDeque<String>,
@@ -73,33 +73,32 @@ impl Bocah {
         self.here.iter().map(|&id| name(id)).collect()
     }
     /// Everything a click can reach on this page.
-    fn buttons(g: &Game) -> Vec<usize> {
+    pub fn buttons(g: &Game) -> Vec<usize> {
         let free = g.seats == [None; 2];
         match g.page {
             Page::Home | Page::Chapter => (0..7).collect(),
             Page::Grade | Page::Level => (0..3).collect(),
             Page::Course => (0..COURSES.len()).collect(),
             Page::Book => (0..9).collect(),
-            Page::Mode => (0..g.modes()).collect(),
+            Page::Mode => (0..g.modes().len()).collect(),
             Page::Lobby => (2..13).filter(|&k| k != 3 || free).collect(),
             Page::Hero => (0..CAST + 2).collect(),
-            Page::Arena => (0..PLACES).collect(),
+            Page::Arena => (0..=g.lands().len()).collect(),
             Page::Pause => (0..6).filter(|&k| k != 3 || g.swaps()).collect(),
-            Page::Result => (0..4).filter(|&k| k != 2 || g.duel).collect(),
+            Page::Result => (0..6).filter(|&k| k != 2 || g.duel).collect(),
             Page::Review => (0..g.player[g.review].mistakes.len().max(1)).collect(),
             Page::Help | Page::Error => vec![0],
             Page::Play => vec![],
         }
     }
     /// Any round of any mode, alone or with two of the devices.
-    fn round(&mut self, g: &mut Game) {
-        use ModeKind::*;
+    pub fn round(&mut self, g: &mut Game) {
         g.reset_seats();
         (g.duel, g.resume, g.chapter) = (self.n(4) > 0, false, 0);
         g.course = self.n(COURSES.len());
         g.grade = [0; 2].map(|_| 4 + self.n(3) as u8);
         g.level = self.n(3);
-        g.mode = [Learn, Challenge, Survival, Fight, Buzz][self.n(g.modes())];
+        g.mode = g.modes()[self.n(g.modes().len())];
         g.alt = [0; 2].map(|_| self.n(2) == 0);
         if g.duel {
             g.seats = [Some(1), Some(2 * self.n(2) as u32)]
@@ -145,6 +144,25 @@ impl Bocah {
         if left && g.page == Page::Play {
             self.note("pindah jendela".into());
             g.back()
+        }
+        if g.race.is_some() && self.n(8) == 0 {
+            // Keen ones mostly follow the road, so that they see the finish.
+            let wild = !self.keen || self.n(4) == 0;
+            for i in 0..2 {
+                let Some(race) = &mut g.race else { break };
+                let Some(k) = race.of(i) else { continue };
+                g.drive[i] = match wild {
+                    true => Drive {
+                        steer: self.n(5) as f32 / 2. - 1.,
+                        gas: self.n(5) > 0,
+                        brake: self.n(7) == 0,
+                        slide: [self.n(3) == 0, self.n(4) == 0],
+                        fire: self.n(4) == 0,
+                        back: self.n(2) == 0,
+                    },
+                    false => race.auto(k, dt),
+                }
+            }
         }
         g.device_update(self.list());
         let mut events = vec![];
@@ -212,6 +230,7 @@ impl Bocah {
             let who = if g.duel { "berdua" } else { "sendiri" };
             let name = match g.page {
                 Page::Result if g.bout.as_ref().is_some_and(|b| b.done()) => "Juara Tarung".into(),
+                Page::Result if g.race.as_ref().is_some_and(|r| r.over()) => "Juara Balapan".into(),
                 Page::Result | Page::Play => format!("{:?} {:?} {who}", g.page, g.mode),
                 _ => format!("{:?}", g.page),
             };
@@ -265,7 +284,7 @@ impl Bocah {
         }
         if let Some(quiz) = &g.quiz {
             let [a, b] = &g.player;
-            fail(a.q.id != b.q.id || quiz.asked > ASKS, "Soal tidak sama")?;
+            fail(a.q.id != b.q.id || quiz.asked > quiz.asks, "Soal tidak sama")?;
             fail(
                 a.hits + b.hits > quiz.asked as usize,
                 "Satu soal, dua pemenang",

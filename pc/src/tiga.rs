@@ -1,6 +1,6 @@
 //! Small 3D painter for the fight: skinned animals, one arena and one batch of effects.
 //! Colours come in as sRGB, light is added in linear space and the picture leaves as sRGB.
-use crate::tokoh::{ARENAS, HEROES};
+use crate::tokoh::{place, ARENAS, HEROES};
 use macroquad::{
     miniquad::{RenderPass, *},
     prelude::*,
@@ -14,9 +14,9 @@ use std::{
 };
 
 pub const BONES: usize = 26;
-/// Side of the shadow map in texels, and how far from the centre it reaches in metres.
+/// Side of the shadow map in texels, and how far from its centre it reaches in metres.
 const MAP: u32 = 2048;
-const REACH: f32 = 6.;
+pub const REACH: f32 = 6.;
 /// Towards the sun. The shaders repeat it.
 const SUN: Vec3 = vec3(-0.4031, 0.735, 0.5453);
 /// Room for one frame of effects. What does not fit is left out.
@@ -135,6 +135,10 @@ pub struct Model {
     index: BufferId,
 }
 impl Model {
+    /// A model that is neither an animal nor an arena.
+    pub fn read(path: &Path) -> Result<Model, String> {
+        Model::load(unsafe { get_internal_gl() }.quad_context, path)
+    }
     fn load(ctx: &mut dyn RenderingBackend, path: &Path) -> Result<Model, String> {
         let data = fs::read(path).map_err(|e| format!("{} • {e}", path.display()))?;
         let m = Mesh::read(&data).map_err(|e| format!("{} • {e}", path.display()))?;
@@ -164,7 +168,8 @@ pub struct Actor<'a> {
     pub show: u32,
     /// 0 to 1, white when hit.
     pub flash: f32,
-    /// Colour and strength of a glowing outline.
+    /// Colour and strength of a glowing outline. Above 1 the whole body is a spirit that
+    /// one can see through, solid at 2.
     pub glow: Vec4,
 }
 pub struct Cam {
@@ -448,6 +453,7 @@ pub struct Stage {
     cast: (Pipeline, RenderPass),
     solid: Pipeline,
     cloth: Pipeline,
+    spirit: Pipeline,
     air: Pipeline,
     batch: RefCell<Batch>,
     dots: BufferId,
@@ -529,6 +535,7 @@ impl Stage {
             BlendFactor::OneMinusValue(BlendValue::SourceAlpha),
         );
         let cast = pipe(&skin, cast, CullFace::Nothing, None);
+        let spirit = pipe(&skin, solid, CullFace::Back, Some(mixed));
         let cloth = pipe(&skin, solid, CullFace::Nothing, None);
         let solid = pipe(&skin, solid, CullFace::Back, None);
         let air = pipe(&dot, air, CullFace::Nothing, Some(mixed));
@@ -540,6 +547,7 @@ impl Stage {
             cast: (cast, pass),
             solid,
             cloth,
+            spirit,
             air,
             batch: RefCell::default(),
             dots: ctx.new_buffer(
@@ -557,27 +565,24 @@ impl Stage {
     /// Gets these ready. What is missing or broken is replaced by the first of its kind.
     pub fn load(&mut self, heroes: &[usize], arena: usize) -> Result<(), String> {
         let ctx = unsafe { get_internal_gl() }.quad_context;
-        let mut model = |file: &str| {
-            Model::load(ctx, &self.dir.join(format!("{file}.bin"))).or_else(|e| {
+        // A race shows six animals twice, so it has simpler ones.
+        let light = if arena < ARENAS.len() { "" } else { "ringan-" };
+        let mut model = |kind: &str, file: &str, first: &str| {
+            Model::load(ctx, &self.dir.join(format!("{kind}{file}.bin"))).or_else(|e| {
                 eprintln!("{e}");
-                let first = if HEROES.iter().any(|h| h.file == file) {
-                    HEROES[0].file
-                } else {
-                    ARENAS[0].file
-                };
                 Model::load(ctx, &self.dir.join(format!("{first}.bin")))
             })
         };
         for &k in heroes {
             if self.fighter[k].is_none() {
-                self.fighter[k] = Some(model(HEROES[k].file)?)
+                self.fighter[k] = Some(model(light, HEROES[k].file, HEROES[0].file)?)
             }
         }
         if self.arena.as_ref().is_some_and(|a| a.0 == arena) {
             return Ok(());
         }
-        let new = model(ARENAS[arena].file)?;
-        let name = |k: usize| self.dir.join(format!("lantai-{}.png", ARENAS[k].file));
+        let new = model("", place(arena).file, ARENAS[0].file)?;
+        let name = |k: usize| self.dir.join(format!("lantai-{}.png", place(k).file));
         let floor = tiles(ctx, &name(arena)).or_else(|_| tiles(ctx, &name(0)))?;
         if let Some((_, old, floor)) = self.arena.replace((arena, new, floor)) {
             ctx.delete_buffer(old.verts);
@@ -600,14 +605,14 @@ impl Stage {
         floor: TextureId,
         show: u32,
         look: &mut Look,
-        cast: bool,
+        pipe: Option<&Pipeline>,
     ) {
         for p in &m.parts {
             if p.group > 0 && show >> p.group & 1 == 0 {
                 continue;
             }
-            ctx.apply_pipeline(match (cast, p.stuff) {
-                (true, _) => &self.cast.0,
+            ctx.apply_pipeline(match (pipe, p.stuff) {
+                (Some(all), _) => all,
                 (_, 5) => &self.cloth,
                 _ => &self.solid,
             });
@@ -622,27 +627,50 @@ impl Stage {
         }
     }
     /// Fills the window. Draw the 2D parts after it.
-    /// It borrows itself lightly, because the actors hold on to `fighter`.
     pub fn draw(&self, cam: &Cam, actors: &[Actor], fx: &Fx, t: f32) {
+        let (w, h) = window::screen_size();
+        let all = Rect::new(0., 0., w, h);
+        self.part(all, Vec4::W * REACH, cam, actors, fx, t, true)
+    }
+    /// Fills a part of the window, in pixels from its top left corner. `sun` is the
+    /// middle of the shadows and how far they reach.
+    /// It borrows itself lightly, because the actors hold on to `fighter`.
+    /// Without `land` the animals stand on whatever is painted there already.
+    #[allow(clippy::too_many_arguments)]
+    pub fn part(
+        &self,
+        r: Rect,
+        sun: Vec4,
+        cam: &Cam,
+        actors: &[Actor],
+        fx: &Fx,
+        t: f32,
+        land: bool,
+    ) {
         let mut gl = unsafe { get_internal_gl() };
         gl.flush();
         let ctx = gl.quad_context;
-        let (w, h) = window::screen_size();
+        let (w, h) = (r.w, r.h);
         let ahead = (cam.at - cam.eye).normalize_or_zero();
-        let Some((place, arena, floor)) = &self.arena else {
+        let Some((at, arena, floor)) = &self.arena else {
             return;
         };
         if w < 1. || h < 1. || ahead == Vec3::ZERO {
             return;
         }
-        let place = &ARENAS[*place];
+        let place = place(*at);
         let up = Quat::from_axis_angle(ahead, cam.roll) * Vec3::Y;
         let side = ahead.cross(up).normalize_or_zero();
         let fov = cam.fov.to_radians();
         let view =
             Mat4::perspective_rh_gl(fov, w / h, 0.1, 400.) * Mat4::look_to_rh(cam.eye, ahead, up);
-        let sun = Mat4::orthographic_rh_gl(-REACH, REACH, -REACH, REACH, -12., 12.)
-            * Mat4::look_to_rh(Vec3::ZERO, -SUN, Vec3::Y);
+        let turn = Mat4::look_to_rh(Vec3::ZERO, -SUN, Vec3::Y);
+        // Whole texels, or the edges of the shadows would crawl along with the middle.
+        let (step, d) = (2. * sun.w / MAP as f32, sun.w);
+        let c = turn.transform_point3(sun.truncate());
+        let (x, y) = ((c.x / step).round() * step, (c.y / step).round() * step);
+        let sun =
+            Mat4::orthographic_rh_gl(x - d, x + d, y - d, y + d, -c.z - 12., -c.z + 12.) * turn;
         let mut look = Look {
             bones: [Mat4::IDENTITY; BONES],
             view: sun,
@@ -665,10 +693,12 @@ impl Stage {
             look.tone = vec4(0., a.place.determinant().signum(), 1., a.flash);
             look.glow = a.glow
         };
+        let (spirits, actors): (Vec<&Actor>, Vec<&Actor>) =
+            actors.iter().partition(|a| a.glow.w > 1.);
         ctx.begin_pass(Some(self.cast.1), PassAction::clear_color(1., 1., 1., 1.));
-        for a in actors {
+        for a in &actors {
             pose(&mut look, a);
-            self.paint(ctx, a.model, *floor, a.show, &mut look, true)
+            self.paint(ctx, a.model, *floor, a.show, &mut look, Some(&self.cast.0))
         }
         ctx.end_render_pass();
         ctx.begin_default_pass(PassAction::Clear {
@@ -676,18 +706,29 @@ impl Stage {
             depth: Some(1.),
             stencil: None,
         });
-        ctx.apply_viewport(0, 0, w as i32, h as i32);
-        ctx.apply_scissor_rect(0, 0, w as i32, h as i32);
+        let foot = window::screen_size().1 - r.bottom();
+        ctx.apply_viewport(r.x as i32, foot as i32, w as i32, h as i32);
+        ctx.apply_scissor_rect(r.x as i32, foot as i32, w as i32, h as i32);
         look.view = view;
         // Near things first: what they cover is never shaded.
-        for a in actors {
+        for a in &actors {
             pose(&mut look, a);
-            self.paint(ctx, a.model, *floor, a.show, &mut look, false)
+            self.paint(ctx, a.model, *floor, a.show, &mut look, None)
         }
         look.bones[0] = Mat4::IDENTITY;
         look.tone = vec4(0., 1., 0., 0.);
         look.glow = Vec4::ZERO;
-        self.paint(ctx, arena, *floor, 0, &mut look, false);
+        if land {
+            self.paint(ctx, arena, *floor, 0, &mut look, None)
+        }
+        for a in spirits {
+            pose(&mut look, a);
+            // First only its depth, or an arm in front of the body would count twice.
+            for seen in [0, 1] {
+                unsafe { gl::glColorMask(seen, seen, seen, seen) }
+                self.paint(ctx, a.model, *floor, a.show, &mut look, Some(&self.spirit))
+            }
+        }
         let lens = h * 0.5 / (fov * 0.5).tan();
         let mut batch = self.batch.borrow_mut();
         batch.build(fx, cam.eye, side, side.cross(ahead), lens);
@@ -855,7 +896,8 @@ void main() {
     q = finish(q);
     q = mix(q, vec3(1.), tone.w * .8);
     q = mix(q, glow.rgb, clamp(glow.w * (.12 + 1.2 * rim * rim), 0., 1.));
-    gl_FragColor = vec4(q, 1.);
+    float a = glow.w > 1. ? (glow.w - 1.) * (.5 + .5 * rim) : 1.;
+    gl_FragColor = vec4(q * a, a);
 }";
 const AIR_VERTEX: &str = "#version 100
 attribute vec3 pos;
@@ -1005,7 +1047,7 @@ mod tests {
         for (file, bones) in HEROES
             .iter()
             .map(|h| (h.file, BONES))
-            .chain(ARENAS.iter().map(|a| (a.file, 0)))
+            .chain(ARENAS.iter().chain(&crate::tokoh::TRACKS).map(|a| (a.file, 0)))
         {
             let data = fs::read(dir.join(format!("{file}.bin"))).expect(file);
             let m = Mesh::read(&data).expect(file);

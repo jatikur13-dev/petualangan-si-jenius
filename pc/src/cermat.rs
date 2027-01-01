@@ -2,13 +2,15 @@
 //! The rules live in `Game::answer` and `Game::buzz`. Here are their numbers and the screen.
 use crate::paint::BLUE;
 use crate::{
-    app::{Game, Look},
+    app::{heat, Game, Look},
+    laga::Laga,
     menu::SIDES,
     paint::*,
-    play::visual,
+    play::{blaze, fly, hue, score, visual},
 };
 use macroquad::prelude::*;
-pub const ASKS: u8 = 15;
+/// Nobody is told how many questions there are, so who is behind never gives up.
+pub const ASKS: std::ops::RangeInclusive<u8> = 15..=20;
 pub const LIMIT: f32 = 25.;
 /// Seconds for the other player once the first one was wrong.
 pub const TURN: f32 = 10.;
@@ -18,6 +20,8 @@ pub const WIN: i32 = 250;
 pub const LOSS: i32 = 100;
 pub struct Quiz {
     pub asked: u8,
+    /// How many there will be. Never shown.
+    pub asks: u8,
     pub left: f32,
 }
 /// One side of the stage: the owl, the points and how it stands.
@@ -29,6 +33,8 @@ fn desk(g: &Game, a: &Art, i: usize) {
     let card = center(x, 397., 236., 590.);
     if g.open(i) && foe.chosen.is_some() {
         round(grow(card, 6. + 3. * (a.t * 7.).sin()), 31., col(SUN))
+    } else if heat(p.streak) > 2 {
+        round(grow(card, 6.), 30., col(hue(heat(p.streak), a.t * 0.5)))
     }
     panel(card, PAPER);
     round(rect(card.x, card.y, card.w, 74.), 25., col(SIDES[i]));
@@ -42,23 +48,16 @@ fn desk(g: &Game, a: &Art, i: usize) {
         25.,
         INK,
     );
+    blaze(a, p, rect(x - 86., 308., 172., 134.));
     let owl = center(x, 275., 170., 144.);
     match (shown, p.chosen) {
         (true, Some(_)) => a.pose(owl, if right { 2 } else { 5 }, 1. - p.feedback / SHOW),
         _ => a.buddy(owl),
     }
-    let points = p.score.to_string();
-    let size = if points.len() > 4 { 62. } else { 78. };
-    a.figure(
-        &points,
-        x,
-        398.,
-        size,
-        if p.score < 0 { 0xc4405a } else { INK },
-    );
+    score(a, p, x, 398., if p.score < -999 { 62. } else { 78. });
     a.label("poin", x, 452., 150., 25., BLUE);
     let (word, fill) = match p.chosen {
-        Some(_) if right => (format!("Benar  +{WIN}"), MINT),
+        Some(_) if right => (format!("{}  +{WIN}", p.lit().unwrap_or("Benar")), MINT),
         Some(_) => (format!("Salah  -{LOSS}"), ROSE),
         None if shown && foe.chosen == Some(p.q.correct) => ("Kalah cepat".into(), 0xe4e8f2),
         None if shown => ("Waktu habis".into(), 0xe4e8f2),
@@ -142,13 +141,13 @@ fn answer(g: &Game, a: &Art, k: usize, b: Rect) {
         if g.kb && i == 1 {
             a.label(["1", "2", "3", "4"][k], x, y - 1., 40., 28., 0xb8396b)
         } else if g.alt[i] && !p.moved {
-            a.pad(k, x, y, 38.)
+            a.pad(a.look.get().order()[k], x, y, 38.)
         } else if at(i) {
             a.pad(0, x, y, 38.)
         }
     }
 }
-pub fn draw(g: &Game, a: &Art) {
+pub fn draw(g: &Game, a: &Art, laga: &mut Laga) {
     let Some(quiz) = &g.quiz else { return };
     let p = &g.player[0];
     let q = &p.q;
@@ -185,11 +184,15 @@ pub fn draw(g: &Game, a: &Art) {
     } else {
         a.text(&q.text, ask, 28., INK, true)
     }
-    visual(a, g, 0, center(640., 325., 700., 188.));
+    visual(a, g, 0, center(640., 325., 700., 188.), Some(laga));
     for k in 0..4 {
         answer(g, a, k, center(640., 455. + 62. * k as f32, 580., 50.))
     }
     for i in 0..2 {
         desk(g, a, i)
+    }
+    for (i, p) in g.player.iter().enumerate() {
+        let from = vec2(640., 455. + 62. * p.press as f32);
+        fly(a, p, from, vec2([134., 1146.][i], 398.))
     }
 }
