@@ -12,6 +12,16 @@ Tutup game sebelum mengubah data. Cadangkan berkas asli di luar folder bank. Gun
 
 Setiap folder pelajaran memiliki `kelas-4.jsonl`, `kelas-5.jsonl`, dan `kelas-6.jsonl`. Folder pelajaran baru adalah `pancasila`, `ipas`, `koding`, `pjok`, `musik`, dan `religiusitas`. Koding hanya punya kelas 5 dan 6, jadi kelas 4 memakai soal kelas 5. Campuran mengambil soal dari semua pelajaran selain Listening, yang memakai daftar kata tersendiri.
 
+## Soal yang disimpan untuk SMP
+
+Soal yang keluar dari bank SD tidak dibuang. Soal itu pindah ke `../bank-smp`, dengan susunan folder dan bentuk baris yang sama. Game tidak membaca folder itu, dan pemasang tidak membawanya. Isinya belum disaring: ada yang setingkat SMP, ada juga yang dulu keluar karena terlalu mirip atau bahasanya kaku.
+
+Sesudah mengeluarkan soal dari `bank`, jalankan perintah ini dari folder `pc`. Isi dengan tag atau commit yang masih memuat soalnya.
+
+```
+python simpan_smp.py v5.4.0
+```
+
 ## Menambah satu soal
 
 Misalnya tambahkan baris ini ke `ipa/kelas-4.jsonl`.
@@ -20,7 +30,7 @@ Misalnya tambahkan baris ini ke `ipa/kelas-4.jsonl`.
 {"id":"ipa/daun/001","topik":"Tumbuhan","soal":"Bagian mana yang paling banyak membuat makanan pada tanaman mangga?","pilihan":["Daun","Akar","Batang","Bunga"],"jawaban":"Daun","petunjuk":["Cari bagian yang lebar dan hijau."],"bahasan":"Daun menangkap cahaya matahari untuk membuat makanan bagi tanaman.","visual":{},"bab":0}
 ```
 
-- Pertahankan ID saat menyunting. Untuk menambah soal, gunakan ID baru yang unik dalam berkas itu. Untuk menghapus soal, hapus satu baris utuh.
+- Pertahankan ID saat menyunting. Untuk menambah soal, gunakan ID baru yang unik dalam berkas itu. Untuk mengeluarkan soal, hapus satu baris utuh, lalu simpan soalnya untuk SMP (lihat bagian berikut).
 - Tulis empat pilihan berbeda. Isi jawaban harus sama persis dengan salah satunya. Urutan diacak saat dimainkan.
 - Petunjuk berbentuk daftar teks. Tulis bahasan singkat yang menjelaskan mengapa jawabannya benar.
 - Gunakan `visual.prompt` untuk bacaan atau tabel, `visual.photo` untuk nama foto tanpa ekstensi di assets/foto, atau `visual.diagram` untuk kunci gambar di assets/math4.json dan berkas sejenis. Untuk peta, ikuti contoh data wilayah, pin, koordinat, dan pilihan nama kota dalam bank map.
