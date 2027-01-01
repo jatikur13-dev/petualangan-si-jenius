@@ -168,6 +168,18 @@ def terlalu_sulit(r):
     return None
 
 
+# Angka, satuan, dan tanda hitung tidak dihitung sebagai kata.
+BUKAN_KATA = re.compile(r'\W*([\d.,:/]*\W*(mm|cm|m|km|cm²|m²|mg|g|kg|mL|ml|L|°C|°)?|Rp[\d.]+)\W*')
+
+
+def terlalu_panjang(r, kelas):
+    """Kelas 4 paling panjang 10 kata, kelas 5 dan 6 paling panjang 14 kata. Soal peraga dan cerita memuat datanya sendiri, jadi dihitung tiap kalimat."""
+    kalimat = re.split(r'(?<=[.?!])\s+', r['soal']) if 'peraga' in r['visual'] or r.get('bentuk') in AKSI else [r['soal']]
+    batas = 10 if kelas == '4' else 14
+    n = max(sum(not BUKAN_KATA.fullmatch(k) for k in x.split()) for x in kalimat)
+    return f'soal {n} kata, batas {batas}' if n > batas else None
+
+
 def periksa(folder):
     galat, ingat, ids, soal_semua = [], [], {}, {}
     fakta_folder, fakta_luas = {}, {}
@@ -189,6 +201,8 @@ def periksa(folder):
                     salah(f'{alasan}: {r["id"]}')
                 if sulit := terlalu_sulit(r):
                     salah(f'{sulit}: {r["id"]}')
+                if kepanjangan := terlalu_panjang(r, berkas.stem[-1]):
+                    salah(f'{kepanjangan}: {r["id"]}')
                 if topik_bocor(r):
                     salah(f'topik "{r["topik"]}" menyebut jawaban {r["jawaban"]}: {r["id"]}')
                 if re.search(r'\bNone\b|Pulau Pulau', r['soal'] + r['bahasan'] + ' '.join(r['petunjuk'])):
@@ -339,6 +353,8 @@ if __name__ == '__main__':
     assert terlalu_sulit(contoh('Mana urutan nomor yang benar?')) and terlalu_sulit(contoh('Kota mana yang seprovinsi?'))
     assert terlalu_sulit(contoh('Apa itu suhu 0 kelvin?')) and terlalu_sulit(contoh('Apa ini?', 'Air → es.'))
     assert not terlalu_sulit(contoh('Siapa panglima yang ditandu?', 'Ia tetap berjuang walau sakit.'))
+    assert terlalu_panjang(contoh('satu ' * 11), '4') and not terlalu_panjang(contoh('satu ' * 11), '5')
+    assert not terlalu_panjang(contoh('Keliling persegi panjang 13 cm × 6 cm adalah 19 cm.'), '4')
     assert topik_bocor({'topik': 'Serbuk sari', 'jawaban': 'Serbuk sari', 'pilihan': ['Serbuk sari', 'Angin']})
     assert not topik_bocor({'topik': 'Hutan dan laut', 'jawaban': 'Di laut', 'pilihan': ['Di laut', 'Laut dan hutan']})
     assert langkah_robot({'petak': [2, 1], 'awal': [0, 0, 'kanan'], 'tujuan': [1, 0], 'halang': [[1, 0]]}) is None

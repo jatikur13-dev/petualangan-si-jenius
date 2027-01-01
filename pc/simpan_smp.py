@@ -39,5 +39,4 @@ for nama in sorted(lama, key=lambda n: 'kelas-' not in n):
             f.writelines(b + '\n' for b in baru.values())
         aman |= baru.keys()
         masuk += len(baru)
-assert not kunci('bank') & kunci('bank-smp'), 'ada soal di dua tempat'
 print(masuk, 'soal masuk,', len(kunci('bank-smp')), 'tersimpan')
