@@ -2,13 +2,13 @@
 
 Kuis untuk anak kelas 4–6 SD. Jelajahi peta Indonesia, hitung kembalian di kios, atau bedakan bunyi *listen* dan *lesson*. Main sendiri atau berlomba di satu PC dengan dua stik. Kedua pemain bisa memilih kelas berbeda.
 
-## Versi terbaru: 5.2.0
+## Versi terbaru: 5.3.0
 
-**[Pasang di Windows x64 (5.2.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.2.0/Petualangan-Si-Jenius-5.2.0-Setup.exe) · [ZIP portabel (5.2.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.2.0/Petualangan-Si-Jenius-5.2.0-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
+**[Pasang di Windows x64 (5.3.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.3.0/Petualangan-Si-Jenius-5.3.0-Setup.exe) · [ZIP portabel (5.3.0)](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v5.3.0/Petualangan-Si-Jenius-5.3.0-Portable.zip) · [APK Android 4.1](https://github.com/jatikur13-dev/petualangan-si-jenius/releases/download/v4.1/Petualangan-Si-Jenius-4.1.apk)**
 
-Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.2.0, unduh lagi dari sini.
+Nomor versi tampil di pojok kiri atas menu game. Jika angkanya lebih kecil dari 5.3.0, unduh lagi dari sini.
 
-## Windows 5.2.0 dalam Rust
+## Windows 5.3.0 dalam Rust
 
 ![Duel dua pemain kelas 4 dan 6 dengan peta regional](docs/30-Duel-Rust.png)
 
@@ -40,9 +40,9 @@ Di Bahasa Jawa bab **Aksara Jawa**, contekan aksara, pasangan dan sandhangan sel
 |---|---|
 | ![Dua pemain berebut satu soal Matematika](docs/39-Cerdas-Cermat.png) | ![Papan pengungkit miring setelah dijawab](docs/40-Peraga-3D.png) |
 
-Ada tujuh belas pelajaran dan satu pilihan Campuran. Banknya berisi lebih dari 234.000 soal, sebagian berupa variasi dari soal yang sama. Seni Musik, PJOK, Pancasila, dan Religiusitas masih yang paling sedikit, sekitar seribu soal per pelajaran, dan akan ditambah. Sebagian soal memakai peraga 3D yang bergerak. Tersedia juga 128 rekaman Listening ElevenLabs dan musik ElevenLabs Music yang berbeda di tiap pelajaran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
+Ada tujuh belas pelajaran dan satu pilihan Campuran. Banknya berisi lebih dari 219.000 soal berbeda, sebagian berupa variasi dari soal yang sama. Seni Musik, PJOK, Pancasila, dan Religiusitas masih yang paling sedikit, sekitar seribu soal per pelajaran, dan akan ditambah. Sebagian soal memakai peraga 3D yang bergerak. Tersedia juga 128 rekaman Listening ElevenLabs dan musik ElevenLabs Music yang berbeda di tiap pelajaran. Game bisa dimainkan luring. Untuk ZIP, ekstrak seluruh folder sebelum membuka EXE. Tidak perlu memasang Rust atau WebView2 untuk bermain. Pemasang mempertahankan instalasi lama.
 
-[Panduan PC 5.2.0](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
+[Panduan PC 5.3.0](pc/Cara-Main.txt) · [Cara menyunting bank](pc/bank/README.md) · [Kode Rust dan panduan build](pc) · [Semua rilis](https://github.com/jatikur13-dev/petualangan-si-jenius/releases)
 
 ## Lisensi
 

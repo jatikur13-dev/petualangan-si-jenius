@@ -110,7 +110,8 @@ Situs yang paling banyak dipakai:
 | --- | --- |
 | Keseharian (`daily`) | luk.tsipil.ugm.ac.id, cdc.gov, id.wikipedia.org |
 | Inggris (`en`) | simple.wiktionary.org, cambridgeenglish.org, British Council |
-| Geografi (`geo`), Peta (`map`), Sejarah, IPAS | en.wikipedia.org, id.wikipedia.org |
+| Geografi (`geo`) | en.wikipedia.org, id.wikipedia.org, education.nationalgeographic.org |
+| Peta (`map`), Sejarah, IPAS | en.wikipedia.org, id.wikipedia.org |
 | Indonesia (`id`) | kbbi.co.id, ejaan.kemendikdasmen.go.id, id.wikipedia.org |
 | IPA (`ipa`) | en.wikipedia.org, animals.sandiegozoo.org, nasa.gov |
 | Jawa (`jawa`) | media.sabda.org (Bausastra), id.wikipedia.org, penerbit.brin.go.id |

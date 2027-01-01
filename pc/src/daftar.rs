@@ -167,7 +167,14 @@ fn remove(dir: &Path, undo: bool) -> io::Result<()> {
 pub fn leave(dir: Option<&str>) -> io::Result<()> {
     let Some(dir) = dir.map(Path::new) else {
         let me = env::current_exe()?;
-        let copy = env::temp_dir().join("Hapus-Petualangan-Si-Jenius.exe");
+        // A new folder each time: Windows also loads DLLs that lie beside an exe.
+        let now = std::time::UNIX_EPOCH
+            .elapsed()
+            .unwrap_or_default()
+            .as_nanos();
+        let own = env::temp_dir().join(format!("psj-hapus-{now}"));
+        fs::create_dir(&own)?;
+        let copy = own.join("Hapus-Petualangan-Si-Jenius.exe");
         fs::copy(&me, &copy)?;
         let mut run = Command::new(copy);
         run.arg("--hapus").arg(me.parent().unwrap());

@@ -175,6 +175,27 @@ def periksa(folder):
                 peraga = r['visual'].get('peraga')
                 if peraga and (r['visual'].get('prompt') or len(peraga.get('hasil', '')) > 26):
                     salah('soal peraga tidak boleh memakai prompt, dan hasil paling panjang 26 huruf')
+                if peraga and peraga['model'] == 'batang':
+                    nama = peraga['nama']
+                    if folder == 'jawa':
+                        salah('peraga batang tidak terbaca di kartu Bahasa Jawa yang sempit; tulis datanya di prompt')
+                    if len(nama) > 4 and max(len(x + y) for x, y in zip(nama, nama[1:])) > 80 // len(nama):
+                        salah(f'nama batang yang berdampingan bersentuhan; paling banyak {80 // len(nama)} huruf bila batangnya {len(nama)}')
+                if peraga and peraga['model'] == 'kartu':
+                    # Teks "bawah" baru tampil sesudah dijawab, jadi angkanya harus ada di kartu atau tepat sesudah namanya di soal.
+                    for nama, teks in zip(peraga['kartu'], peraga.get('bawah', [])):
+                        if re.search(r'\d', teks) and not re.search(r'\d', nama) and not re.search(re.escape(nama) + r' \d', r['soal']):
+                            salah(f'angka "{teks}" milik kartu {nama} baru tampil sesudah dijawab; tulis di soal')
+                if peraga and peraga['model'] == 'roda' and re.match(r'\d+ kali$', r['jawaban']):
+                    # Puluhan gigi kecil terlalu lama dihitung di gambar.
+                    if not all(re.search(rf'\b{g}\b', r['soal']) for g in (peraga['gigi'][0], peraga['gigi'][-1])):
+                        salah('soal hitungan roda gigi harus menuliskan jumlah gigi roda pertama dan terakhir')
+                if peraga and peraga['model'] == 'tuas':
+                    # Berat dan jarak tertulis di papan sejak awal. Hanya berat kanan yang bisa ditutup, dengan "tanya": true.
+                    (bk, jk), (bn, jn) = peraga['kiri'], peraga['kanan']
+                    label = [x for x in (f'{bk} kg', f'{jk} m') if x not in r['soal']] + [f'{jn} m'] + [f'{bn} kg'] * (not peraga.get('tanya'))
+                    if r['jawaban'].removeprefix('Jarak ') in label:
+                        salah('jawaban sudah tertulis di papan tuas; untuk berat kanan pakai "tanya": true')
                 aneh = {c for c in baris if ord(c) > 126 and not (folder == 'jawa' and 'ꦀ' <= c <= '꧟')} - HURUF
                 if aneh:
                     salah(f'huruf tidak didukung {sorted(aneh)}')

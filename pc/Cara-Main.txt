@@ -1,4 +1,4 @@
-PETUALANGAN SI JENIUS 5.2.0    |    PC WINDOWS x64
+PETUALANGAN SI JENIUS 5.3.0    |    PC WINDOWS x64
 
 MULAI
 Jalankan Setup untuk memasang ke akun Windows dan membuat pintasan menu Mulai.

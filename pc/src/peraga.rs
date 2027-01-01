@@ -739,7 +739,12 @@ fn lever(s: &mut Scene, v: &Value, t: f32, open: f32) {
         let size = 0.2 + 0.025 * m;
         let o = vec3(way * d * step, 0.05 + size, 0.);
         s.cuboid(o, vec3(size.min(0.24), size, size), c);
-        s.say(o + vec3(0., size + 0.2, 0.), &format!("{m} kg"), 21.);
+        let kg = if way > 0. && v["tanya"] == true && open <= 0. {
+            "? kg".into()
+        } else {
+            format!("{m} kg")
+        };
+        s.say(o + vec3(0., size + 0.2, 0.), &kg, 21.);
         s.say(vec3(way * d * step, -0.12, 0.34), &format!("{d} m"), 17.)
     }
 }

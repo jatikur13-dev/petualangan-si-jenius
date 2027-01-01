@@ -46,7 +46,7 @@ Model digambar dan digerakkan langsung oleh mesin permainan, jadi tidak perlu be
 | `jaring` | `petak`: enam [x, y]. `huruf`: enam teks. `sorot`: dua nomor petak yang berhadapan, mulai dari 0 | Jaring terlipat menjadi kubus |
 | `roda` | `gigi`: banyak gigi tiap roda, 6 sampai 40, paling banyak 5 roda. `arah` roda A: `kanan` (searah jarum jam) atau `kiri` | Semua roda berputar |
 | `timbangan` | `kiri`, `kanan`: daftar `["kubus", 3]`, `["bola", 2]`, `["tabung", 1]`, `["kerucut", 1]`, `["kg", 6]`. `miring`: −1 sampai 1, positif berarti sisi kanan turun. `tebak`: `true` agar baru miring setelah dijawab | |
-| `tuas` | `kiri`, `kanan`: [berat 1 sampai 10, jarak 1 sampai 4] | Papan miring ke sisi yang lebih kuat |
+| `tuas` | `kiri`, `kanan`: [berat 1 sampai 10, jarak 1 sampai 4]. `tanya`: `true` bila yang ditanyakan berat kanan, agar tertulis "? kg" sampai dijawab | Papan miring ke sisi yang lebih kuat |
 | `dadu` | `dadu`: 1 sampai 3 dadu berisi titik [atas, depan, kanan]. `samping`: `true` bila soalnya tentang sisi belakang atau kiri | Dadu berguling dan sisi bawah terlihat, atau berputar ke samping |
 | `pecahan` | `potong` 2 sampai 12, `ambil` | Potongan terangkat |
 | `jam` | `jam`, `menit`, `tambah` menit (boleh negatif) | Jarum berputar sebanyak `tambah` |
@@ -55,8 +55,8 @@ Model digambar dan digerakkan langsung oleh mesin permainan, jadi tidak perlu be
 | `planet` | `sorot`: 0 Merkurius sampai 7 Neptunus | Nama planet muncul |
 | `bulan` | `fase`: 0 baru, 1 sabit, 2 separuh, 3 cembung, 4 purnama, lalu 5 sampai 7 kebalikannya | |
 | `zat` | `dari`, `ke`: `padat`, `cair`, `gas`. `ulang`: `true` agar perubahannya diputar terus sebelum dijawab | Partikel berubah wujud |
-| `kartu` | `kartu`: 2 sampai 7 kata, `urut`: nomor kartu dalam urutan benar mulai dari 0 (kartu yang tidak disebut akan jatuh), `bawah`: keterangan tiap kartu (boleh kosong). Jumlah lebar `0,56 + 0,16 × banyak huruf` paling besar 7,6 | Kartu menyusun diri |
-| `batang` | `nilai`, `nama`: 2 sampai 6 batang, `skala`: nilai satu balok (paling banyak 8 balok), `sorot`: nomor batang yang angkanya muncul | Angka batang muncul |
+| `kartu` | `kartu`: 2 sampai 7 kata, `urut`: nomor kartu dalam urutan benar mulai dari 0 (kartu yang tidak disebut akan jatuh), `bawah`: keterangan tiap kartu (boleh kosong), baru tampil sesudah dijawab, jadi angkanya harus tertulis juga di soal. Jumlah lebar `0,56 + 0,16 × banyak huruf` paling besar 7,6 | Kartu menyusun diri |
+| `batang` | `nilai`, `nama`: 2 sampai 6 batang, `skala`: nilai satu balok (paling banyak 8 balok), `sorot`: nomor batang yang angkanya muncul. Bila batangnya lima atau lebih, dua nama yang berdampingan paling banyak 16 huruf (enam batang: 13 huruf). Jangan dipakai di Bahasa Jawa, karena kartunya sempit | Angka batang muncul |
 | `balap` | `mobil`: 2 sampai 4 × [nama, laju, jarak awal], `jarak`, `lama`, `satuan` | Mobil melaju selama `lama`, lalu jaraknya muncul |
 | `gelas` | `isi`: paling banyak 3 gelas, `penuh`, `garis` (nilai garis kecil), `angka` (nilai antarangka), `gabung`: `true` agar semua dituang ke gelas kosong | Angka muncul atau air dituang |
 | `apung` | `benda`: 1 sampai 4 × [nama, massa jenis dibanding air] | Benda jatuh ke air, lalu terapung, melayang, atau tenggelam |
