@@ -244,6 +244,28 @@ mod tests {
             hero
         );
         assert_eq!(ask("en", "x", "Apa arti “matahari” di sini?", none), None);
+        let root = ask("math", "x", "Berapa akar pangkat dua dari 49?", none);
+        assert_eq!(root, None, "akar tanaman di soal hitungan");
+    }
+    /// Without its margin a diagram is larger, and nothing of the drawing is cut off.
+    #[test]
+    fn soal_diagram_dipotong_rapi() {
+        use resvg::usvg::{Options, Tree};
+        let art = |body: &str| {
+            let head = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 600 360\">";
+            let (s, w, h) = crate::paint::trim(&format!("{head}{body}</svg>"), &Options::default());
+            let t = Tree::from_str(&s, &Options::default()).unwrap();
+            (w, h, t.size(), t.root().abs_stroke_bounding_box())
+        };
+        let (w, h, size, b) = art("<rect x=\"100\" y=\"90\" width=\"400\" height=\"184\"/>");
+        assert_eq!((w, h), (900, 433));
+        assert!(b.left() == 8. && b.top() == 8.);
+        assert!(b.right() == size.width() - 8. && b.bottom() == size.height() - 8.);
+        // A small mark stays at most twice as large, a full picture stays as it was.
+        let mark = art("<rect x=\"290\" y=\"170\" width=\"20\" height=\"20\"/>");
+        assert_eq!(mark.2.to_int_size().dimensions(), (300, 180));
+        let full = art("<rect width=\"600\" height=\"360\"/>");
+        assert_eq!(full.2.to_int_size().dimensions(), (600, 360));
     }
     #[test]
     fn semua_gambar_sah() {

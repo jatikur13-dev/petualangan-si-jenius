@@ -240,6 +240,21 @@ pub const MAP: f32 = 25.6;
 fn javanese(s: &str) -> bool {
     s.chars().any(|x| ('\u{a980}'..='\u{a9df}').contains(&x))
 }
+/// Cuts the empty margin off a 600 x 360 diagram, so small cards draw it as large as they can.
+/// Returns the picture and its pixel size.
+pub fn trim(s: &str, opts: &resvg::usvg::Options) -> (String, u16, u16) {
+    let b = resvg::usvg::Tree::from_str(s, opts).map(|t| t.root().abs_stroke_bounding_box());
+    let (x, y, r, d) = b.map_or((0., 0., 600., 360.), |b| {
+        let (x, y) = ((b.left() - 8.).max(0.), (b.top() - 8.).max(0.));
+        (x, y, (b.right() + 8.).min(600.), (b.bottom() + 8.).min(360.))
+    });
+    // At most twice as large: one short number should not fill the card.
+    let (w, h) = ((r - x).max(300.), (d - y).max(180.));
+    let (x, y) = ((x + r - w) / 2., (y + d - h) / 2.);
+    let k = (900. / w).min(540. / h);
+    let s = s.replacen("viewBox=\"0 0 600 360\"", &format!("viewBox=\"{x} {y} {w} {h}\""), 1);
+    (s, (w * k).round() as u16, (h * k).round() as u16)
+}
 impl Art {
     pub fn new(root: PathBuf) -> Self {
         let mut opts = resvg::usvg::Options::default();
@@ -402,7 +417,12 @@ impl Art {
                 .unwrap_or(Value::Null)
         });
         if let Some(s) = set[key].as_str() {
-            self.svg(&format!("{name}-{key}"), s, 900, 540, r, false)
+            let id = format!("{name}-{key}");
+            if self.cache.borrow().contains_key(&id) {
+                return self.svg(&id, s, 0, 0, r, false);
+            }
+            let (s, w, h) = trim(s, &self.opts);
+            self.svg(&id, &s, w, h, r, false)
         }
     }
     /// Crib for the Javanese script chapter: letters, stacked letters and marks.
